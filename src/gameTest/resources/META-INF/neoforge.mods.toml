@@ -10,6 +10,6 @@ displayName = "Mekanism: Enthalpy Game Tests"
 [[dependencies.mekenthalpytest]]
 modId = "mekenthalpy"
 type = "required"
-versionRange = "[0.1.0-alpha.2,)"
+versionRange = "[0.1.0-alpha,)"
 ordering = "AFTER"
 side = "BOTH"
