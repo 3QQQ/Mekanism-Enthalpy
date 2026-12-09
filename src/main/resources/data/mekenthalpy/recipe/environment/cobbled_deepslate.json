@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:rock_generating",
+  "adjacent": "minecraft:packed_ice",
+  "result": {
+    "id": "minecraft:cobbled_deepslate"
+  },
+  "ticks": 20
+}

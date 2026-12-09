@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:gems/cinnabar",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:cinnabar_dust",
+    "count": 1
+  }
+}

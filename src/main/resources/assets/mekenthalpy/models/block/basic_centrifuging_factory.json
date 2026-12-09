@@ -1,0 +1,15 @@
+{
+  "parent": "mekenthalpy:block/machine/factory",
+  "loader": "neoforge:composite",
+  "children": {
+    "machine": {
+      "parent": "mekenthalpy:block/machine/factory",
+      "textures": {
+        "front": "mekenthalpy:block/machine/centrifuge"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/basic"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "mekenthalpy:block/reinforced_glass_base",
+  "textures": {
+    "framed": "mekenthalpy:block/glass/lumium/framed",
+    "horizontal_edge": "mekenthalpy:block/glass/lumium/horizontal_edge",
+    "vertical_edge": "mekenthalpy:block/glass/lumium/vertical_edge",
+    "inside_corner": "mekenthalpy:block/glass/lumium/inside_corner",
+    "clear": "mekenthalpy:block/glass/lumium/clear"
+  }
+}

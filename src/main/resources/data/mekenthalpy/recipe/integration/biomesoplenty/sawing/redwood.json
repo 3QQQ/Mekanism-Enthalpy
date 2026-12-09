@@ -1,0 +1,32 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "tag": "biomesoplenty:redwood_logs",
+    "count": 1
+  },
+  "main_output": {
+    "id": "biomesoplenty:redwood_planks",
+    "count": 6
+  },
+  "secondary_output": {
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25,
+  "secondary_minimum": 1,
+  "replaces": "mekanism:compat/biomesoplenty/sawing/log/redwood",
+  "experience_hundredths": 15,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:redwood_log"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:redwood_planks"
+    }
+  ]
+}

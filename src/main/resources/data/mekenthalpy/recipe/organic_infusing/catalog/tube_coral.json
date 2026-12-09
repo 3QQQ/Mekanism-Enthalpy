@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {"item": "minecraft:tube_coral", "count": 1},
+  "nutrient": {"item": "minecraft:bone_meal", "count": 1},
+  "liquid": {"tag": "minecraft:water", "amount": 375},
+  "harvest": {"id": "minecraft:tube_coral", "count": 2},
+  "ticks": 80,
+  "energy_per_tick": 45,
+  "allow_seed_recovery": true,
+  "resume_only": true
+}

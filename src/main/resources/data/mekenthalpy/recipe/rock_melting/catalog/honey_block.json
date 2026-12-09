@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:rock_melting",
+  "input": {
+    "item": "minecraft:honey_block",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:honey",
+    "amount": 1000
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "minimum_batch_energy": 2000
+}

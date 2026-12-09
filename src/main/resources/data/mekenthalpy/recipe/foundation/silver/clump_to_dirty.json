@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:clumps/silver",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:dirty_dust_silver"
+  }
+}

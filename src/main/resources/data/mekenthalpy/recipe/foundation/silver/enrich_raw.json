@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:raw_materials/silver",
+    "count": 3
+  },
+  "output": {
+    "id": "mekenthalpy:silver_dust",
+    "count": 4
+  }
+}

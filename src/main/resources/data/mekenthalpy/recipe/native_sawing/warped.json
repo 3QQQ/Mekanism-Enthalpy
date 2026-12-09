@@ -1,0 +1,18 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "tag": "minecraft:warped_stems",
+    "count": 1
+  },
+  "main_output": {
+    "id": "minecraft:warped_planks",
+    "count": 6
+  },
+  "secondary_output": {
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25,
+  "secondary_minimum": 1,
+  "replaces": "mekanism:sawing/log/warped",
+  "experience_hundredths": 15
+}

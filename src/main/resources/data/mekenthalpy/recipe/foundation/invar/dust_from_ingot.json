@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/invar",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:invar_dust"
+  }
+}

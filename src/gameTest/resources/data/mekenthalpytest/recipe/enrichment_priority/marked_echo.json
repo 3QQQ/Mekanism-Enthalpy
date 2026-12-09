@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "type": "neoforge:components",
+    "items": "minecraft:echo_shard",
+    "components": {
+      "minecraft:custom_data": {
+        "enrichment_priority": "marked"
+      }
+    },
+    "count": 1
+  },
+  "output": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 4
+  }
+}

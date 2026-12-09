@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "type": "neoforge:components",
+    "items": "minecraft:recovery_compass",
+    "components": {
+      "minecraft:custom_data": {
+        "approved": "adaptive"
+      }
+    },
+    "count": 1
+  },
+  "output": {
+    "id": "minecraft:quartz",
+    "count": 2
+  }
+}

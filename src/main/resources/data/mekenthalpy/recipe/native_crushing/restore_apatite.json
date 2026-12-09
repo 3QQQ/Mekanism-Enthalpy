@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:dusts/apatite",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:apatite",
+    "count": 1
+  }
+}

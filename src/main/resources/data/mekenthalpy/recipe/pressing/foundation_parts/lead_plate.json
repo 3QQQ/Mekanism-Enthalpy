@@ -1,0 +1,18 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:ingots/lead",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:forming_mold"
+  },
+  "primary": {
+    "id": "mekenthalpy:lead_plate"
+  },
+  "ticks": 40,
+  "energy_per_tick": 40,
+  "resume_only": {
+    "if_item_exists": "immersiveengineering:plate_lead"
+  }
+}

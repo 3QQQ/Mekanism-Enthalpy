@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:rock_generating",
+  "adjacent": "minecraft:blue_ice",
+  "below": "minecraft:soul_soil",
+  "result": {
+    "id": "minecraft:basalt"
+  },
+  "ticks": 20
+}

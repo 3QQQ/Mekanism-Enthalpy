@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:slime_ball",
+    "count": 9
+  },
+  "primary": {
+    "id": "minecraft:slime_block",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

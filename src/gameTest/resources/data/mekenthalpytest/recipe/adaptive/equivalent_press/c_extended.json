@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "mekenthalpytest:equivalent_press_extended",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:forming_mold"
+  },
+  "primary": {
+    "id": "minecraft:flint"
+  },
+  "ticks": 8,
+  "energy_per_tick": 12
+}

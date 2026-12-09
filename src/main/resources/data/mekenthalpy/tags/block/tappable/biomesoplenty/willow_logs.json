@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:willow_log",
+      "required": false
+    }
+  ]
+}

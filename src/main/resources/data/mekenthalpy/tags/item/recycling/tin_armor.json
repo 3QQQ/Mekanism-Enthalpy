@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/tin",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/tin",
+      "required": false
+    }
+  ]
+}

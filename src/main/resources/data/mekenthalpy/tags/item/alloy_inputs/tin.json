@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots/tin",
+    {
+      "id": "#c:dusts/tin",
+      "required": false
+    }
+  ]
+}

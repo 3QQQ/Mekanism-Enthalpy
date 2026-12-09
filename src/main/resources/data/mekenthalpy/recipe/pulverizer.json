@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PIP",
+    "CMC",
+    "GSG"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "I": {
+      "item": "mekanism:alloy_infused"
+    },
+    "C": {
+      "item": "mekanism:basic_control_circuit"
+    },
+    "M": {
+      "item": "mekanism:crusher"
+    },
+    "G": {
+      "item": "minecraft:flint"
+    },
+    "S": {
+      "item": "mekanism:steel_casing"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:pulverizer",
+    "count": 1
+  }
+}

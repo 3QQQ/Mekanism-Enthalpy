@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "component": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:lightning_tnt"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "component"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:explosives/lightning_tnt_minecart"
+    ]
+  }
+}

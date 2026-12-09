@@ -1,0 +1,11 @@
+{
+  "parent": "mekenthalpy:block/mechanical_press",
+  "textures": {
+    "front": "mekenthalpy:block/machine/mechanical_press_active",
+    "up": "mekanism:block/osmium_compressor/top_active",
+    "south": "mekanism:block/osmium_compressor/back_active",
+    "east": "mekanism:block/osmium_compressor/left_active",
+    "west": "mekanism:block/osmium_compressor/right_active",
+    "sides": "mekanism:block/osmium_compressor/right_active"
+  }
+}

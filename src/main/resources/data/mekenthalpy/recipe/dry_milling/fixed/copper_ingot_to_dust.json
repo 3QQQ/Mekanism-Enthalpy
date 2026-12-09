@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ingots/copper",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:dust_copper",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

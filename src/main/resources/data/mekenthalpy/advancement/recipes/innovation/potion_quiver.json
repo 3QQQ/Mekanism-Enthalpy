@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:arrow"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredient"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:innovation/potion_quiver"
+    ]
+  }
+}

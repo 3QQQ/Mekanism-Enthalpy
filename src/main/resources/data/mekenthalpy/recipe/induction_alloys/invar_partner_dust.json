@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:ingots/iron",
+    "count": 2
+  },
+  "flux": {
+    "tag": "c:dusts/nickel",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:invar_ingot",
+    "count": 3
+  },
+  "ticks": 80,
+  "energy_per_tick": 60
+}

@@ -1,0 +1,30 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "create:zinc_nugget",
+    "count": 9
+  },
+  "primary": {
+    "id": "create:zinc_ingot",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_nugget"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_ingot"
+    }
+  ]
+}

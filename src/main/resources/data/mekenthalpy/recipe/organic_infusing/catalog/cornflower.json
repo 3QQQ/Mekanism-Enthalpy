@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {"item": "minecraft:cornflower", "count": 1},
+  "nutrient": {"item": "minecraft:bone_meal", "count": 1},
+  "liquid": {"tag": "minecraft:water", "amount": 250},
+  "harvest": {"id": "minecraft:cornflower", "count": 2},
+  "ticks": 80,
+  "energy_per_tick": 30,
+  "allow_seed_recovery": true,
+  "resume_only": true
+}

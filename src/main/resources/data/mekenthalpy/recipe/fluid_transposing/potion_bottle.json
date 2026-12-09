@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {"item": "minecraft:glass_bottle", "count": 1},
+  "fluid_input": {"fluid": "mekenthalpy:potion", "amount": 250},
+  "result": {"id": "minecraft:potion", "count": 1},
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "copy_potion_contents": true
+}

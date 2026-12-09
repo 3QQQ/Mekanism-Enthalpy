@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "immersiveengineering:ore_aluminum",
+      "required": false
+    },
+    {
+      "id": "immersiveengineering:deepslate_ore_aluminum",
+      "required": false
+    }
+  ]
+}

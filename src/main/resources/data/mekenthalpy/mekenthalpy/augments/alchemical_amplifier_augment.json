@@ -1,0 +1,10 @@
+{
+  "equipment_types": ["mekenthalpy:potion_infuser", "mekenthalpy:potion_quiver"],
+  "machine_types": [
+    "mekenthalpy:decoctive_diffuser"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 4,
+  "specialization": "alchemical_amplifier",
+  "potion_amplifier_bonus": 1
+}

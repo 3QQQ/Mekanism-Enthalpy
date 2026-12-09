@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:spinach"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredient"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:cultivation/spring_salad",
+      "mekenthalpy:cultivation/hearty_stew",
+      "mekenthalpy:cultivation/xp_stew"
+    ]
+  }
+}

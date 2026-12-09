@@ -1,0 +1,21 @@
+{
+  "machine_kinds": ["custom_machine"],
+  "machine_tags": [
+    "mekenthalpy:energy_coil_hosts"
+  ],
+  "equipment_types": [
+    "mekenthalpy:energy_minecart",
+    "mekenthalpy:flux_drill",
+    "mekenthalpy:flux_saw",
+    "mekenthalpy:flux_capacitor",
+    "mekenthalpy:flux_magnet",
+    "mekenthalpy:potion_infuser",
+    "mekenthalpy:potion_quiver"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "machine",
+  "specialization": "energy_coil",
+  "energy_capacity_multiplier": 6,
+  "energy_transfer_multiplier": 2
+}

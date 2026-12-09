@@ -1,0 +1,7 @@
+{
+  "parent": "mekenthalpy:block/machine/dynamo",
+  "textures": {
+    "front": "mekenthalpy:block/machine/lava_dynamo",
+    "fuel_indicator": "minecraft:block/cyan_concrete"
+  }
+}

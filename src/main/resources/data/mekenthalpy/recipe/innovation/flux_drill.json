@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " SC",
+    "TES",
+    " IS"
+  ],
+  "key": {
+    "S": {
+      "item": "mekanism:steel_casing"
+    },
+    "C": {
+      "item": "mekanism:basic_control_circuit"
+    },
+    "T": {
+      "tag": "c:ingots/tin"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "I": {
+      "item": "minecraft:iron_pickaxe"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:flux_drill"
+  }
+}

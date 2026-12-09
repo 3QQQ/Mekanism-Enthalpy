@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "minecraft:heavy_core",
+    "count": 3
+  },
+  "result": {
+    "id": "minecraft:emerald"
+  },
+  "ticks": 5,
+  "energy_per_tick": 17,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

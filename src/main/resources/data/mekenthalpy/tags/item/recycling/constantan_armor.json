@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/constantan",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/constantan",
+      "required": false
+    }
+  ]
+}

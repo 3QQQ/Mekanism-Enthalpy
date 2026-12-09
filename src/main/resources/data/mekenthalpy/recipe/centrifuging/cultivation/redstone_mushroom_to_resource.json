@@ -1,0 +1,12 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "mekenthalpy:redstone_mushroom_spores",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:redstone"
+  },
+  "ticks": 80,
+  "energy_per_tick": 50
+}

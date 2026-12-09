@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:jar"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredient"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:cultivation/jelly",
+      "mekenthalpy:cultivation/peanut_butter",
+      "mekenthalpy:cultivation/tomato_sauce"
+    ]
+  }
+}

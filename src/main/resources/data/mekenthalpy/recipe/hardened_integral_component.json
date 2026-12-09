@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SCS",
+    " S "
+  ],
+  "key": {
+    "S": {"tag": "c:ingots/steel"},
+    "C": {"item": "mekanism:basic_control_circuit"}
+  },
+  "result": {"id": "mekenthalpy:hardened_integral_component"}
+}

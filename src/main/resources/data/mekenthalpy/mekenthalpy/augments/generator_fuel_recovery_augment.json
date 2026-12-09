@@ -1,0 +1,15 @@
+{
+  "machine_types": [
+    "mekenthalpy:combustion_dynamo",
+    "mekenthalpy:lava_dynamo",
+    "mekenthalpy:liquid_fuel_dynamo",
+    "mekenthalpy:food_dynamo",
+    "mekenthalpy:gem_dynamo",
+    "mekenthalpy:coin_dynamo",
+    "mekenthalpy:disenchantment_dynamo"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 4,
+  "specialization": "generator_fuel_recovery",
+  "fuel_duration_multiplier": 1.25
+}

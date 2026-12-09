@@ -1,0 +1,16 @@
+{
+  "machine_types": [
+    "mekanism:energized_smelter",
+    "mekanism:basic_smelting_factory"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "process",
+  "energy_usage_multiplier": 0.75,
+  "requires_augments": [
+    "minecraft:blue_dye"
+  ],
+  "conflicts_with": [
+    "minecraft:glow_ink_sac"
+  ]
+}

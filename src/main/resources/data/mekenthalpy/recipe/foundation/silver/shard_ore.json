@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:injecting",
+  "item_input": {
+    "tag": "c:ores/silver",
+    "count": 1
+  },
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:hydrogen_chloride"
+  },
+  "output": {
+    "id": "mekenthalpy:shard_silver",
+    "count": 4
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots/silver",
+    "#c:ingots/nickel",
+    "#c:ingots/invar",
+    "#c:ingots/electrum",
+    "#c:ingots/constantan",
+    "#c:ingots/signalum",
+    "#c:ingots/lumium",
+    "#c:ingots/enderium",
+    "#c:ingots/rose_gold"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:ores/nickel",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:nickel_ingot",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:copper_ingot",
+      "count": 1
+    },
+    "chance_per_10000": 2000
+  },
+  "mineral_yield": {
+    "tailings": {
+      "stack": {
+        "id": "mekenthalpy:rich_slag",
+        "count": 1
+      },
+      "chance_per_10000": 2000,
+      "allow_slag_sorting": true
+    }
+  },
+  "experience_hundredths": 50
+}

@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:functional_storage",
+  "category": "misc",
+  "pattern": [
+    "BD"
+  ],
+  "key": {
+    "B": {
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "c:storage_blocks/enderium"
+      },
+      "subtracted": {
+        "item": "mekenthalpy:enderium_block"
+      }
+    },
+    "D": {
+      "item": "mekenthalpy:packing_3x3_die"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:enderium_block"
+  }
+}

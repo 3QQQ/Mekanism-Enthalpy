@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:rock_melting",
+  "input": {
+    "item": "minecraft:redstone_block",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:redstone",
+    "amount": 900
+  },
+  "ticks": 144,
+  "energy_per_tick": 500,
+  "minimum_batch_energy": 54000,
+  "heat_retention_ticks": 80
+}

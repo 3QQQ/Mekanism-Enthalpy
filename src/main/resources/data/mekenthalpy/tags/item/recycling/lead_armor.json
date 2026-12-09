@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/lead",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/lead",
+      "required": false
+    }
+  ]
+}

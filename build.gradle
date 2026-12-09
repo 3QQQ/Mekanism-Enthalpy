@@ -1,0 +1,153 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+// Gradle records stale task outputs under its project cache. Isolate both for background runs.
+def qaCacheDir = gradle.startParameter.projectCacheDir?.canonicalFile
+if (qaCacheDir?.parentFile == file('run/qa-gradle-state').canonicalFile) {
+    layout.buildDirectory.set(layout.projectDirectory.dir("run/qa-build/${qaCacheDir.name}"))
+}
+
+group = 'dev.mekenthalpy'
+version = mod_version
+
+base {
+    archivesName = 'mekenthalpy'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+sourceSets {
+    gameTest
+}
+
+def processingBoostChecks = providers.gradleProperty('processingBoostChecks').map { it.toBoolean() }.orElse(false).get()
+if (!processingBoostChecks) {
+    tasks.named('processGameTestResources', ProcessResources) {
+        // Historical cost and progress fixtures use the pre-amplifier and pre-alignment balance.
+        from('src/gameTest/fixtures/legacy_integrals')
+        from('src/main/resources') {
+            include 'data/mekenthalpy/recipe/organic_infusing/**/*.json'
+            exclude 'data/mekenthalpy/recipe/organic_infusing/cultivation/**'
+            exclude 'data/mekenthalpy/recipe/organic_infusing/additional/**'
+            filter { String line -> line.replace('"resume_only": true', '"resume_only": false') }
+        }
+        from('src/main/resources') {
+            include 'data/mekenthalpy/recipe/organic_infusing/cultivation/*.json'
+            include 'data/mekenthalpy/recipe/organic_infusing/additional/*.json'
+            filter { String line -> line == '{' ? '{"type":"mekenthalpy:organic_infusing","neoforge:conditions":[{"type":"neoforge:false"}]}' : null }
+        }
+    }
+}
+
+configurations.gameTestRuntimeOnly.extendsFrom(configurations.runtimeOnly)
+configurations.gameTestCompileOnly.extendsFrom(configurations.compileOnly)
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'ModMaven'
+                url = 'https://modmaven.dev/'
+            }
+        }
+        filter {
+            includeGroup('mekanism')
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared'
+                url = 'https://maven.blamejared.com/'
+            }
+        }
+        filter {
+            includeGroup('mezz.jei')
+            includeModule('com.almostreliable.mods', 'almostunified-neoforge')
+        }
+    }
+}
+
+dependencies {
+    compileOnly "mekanism:Mekanism:${mekanism_artifact_version}"
+    runtimeOnly "mekanism:Mekanism:${mekanism_artifact_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_api_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
+    compileOnly("com.almostreliable.mods:almostunified-neoforge:${almost_unified_version}:api") { transitive = false }
+    gameTestImplementation sourceSets.main.output
+}
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+
+    mods {
+        mekenthalpy {
+            sourceSet sourceSets.main
+        }
+        mekenthalpytest {
+            sourceSet sourceSets.gameTest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods.mekenthalpy]
+            gameDirectory = file('run/client')
+            taskBefore(tasks.named('classes'))
+        }
+        server {
+            server()
+            loadedMods = [mods.mekenthalpy]
+            gameDirectory = file('run/server')
+            taskBefore(tasks.named('classes'))
+            programArgument '--nogui'
+        }
+        phase2GameTestServer {
+            type = 'gameTestServer'
+            ideName = 'Phase 2 Game Tests'
+            sourceSet = sourceSets.gameTest
+            loadedMods = [mods.mekenthalpy, mods.mekenthalpytest]
+            gameDirectory = file('run/phase2-tests')
+            taskBefore(tasks.named('gameTestClasses'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', processingBoostChecks ? 'mekenthalpyboostqa,mekenthalpycoverageqa,mekenthalpyspeedqa'
+                    : 'mekenthalpytest,mekenthalpycreateqa,mekenthalpyforgeboundqa'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def modMetadata = [
+    mod_version           : version,
+    minecraft_version     : minecraft_version,
+    neo_version_range     : neo_version_range,
+    mekanism_version_range: mekanism_version_range,
+]
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(modMetadata)
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(modMetadata)
+    }
+}
+
+tasks.named('jar', Jar) {
+    from('LICENSE')
+}
+
+tasks.register('packAuthoringExample', Zip) {
+    archiveFileName = 'mke-pack-balance.zip'
+    destinationDirectory = layout.buildDirectory.dir('examples')
+    from('examples/pack-authoring/mke-pack-balance')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

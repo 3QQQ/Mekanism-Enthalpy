@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {"item": "minecraft:golden_shovel", "count": 1},
+  "flux": {"tag": "minecraft:sand", "count": 1},
+  "result": {"id": "minecraft:gold_nugget", "count": 4},
+  "ticks": 64,
+  "energy_per_tick": 50
+}

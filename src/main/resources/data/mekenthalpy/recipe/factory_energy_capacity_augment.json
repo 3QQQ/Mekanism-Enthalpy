@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SES",
+    "TCT",
+    "SES"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "T": {
+      "item": "mekanism:basic_universal_cable"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:factory_energy_capacity_augment"
+  }
+}

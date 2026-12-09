@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": [
+    {
+      "item": "mekenthalpy:apatite_ore"
+    },
+    {
+      "item": "mekenthalpy:deepslate_apatite_ore"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:apatite",
+    "count": 1
+  },
+  "experience": 0.5,
+  "cookingtime": 100
+}

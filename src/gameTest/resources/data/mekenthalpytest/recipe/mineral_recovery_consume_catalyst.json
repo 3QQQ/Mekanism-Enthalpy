@@ -1,0 +1,7 @@
+{
+  "type": "mekenthalpy:induction_catalyst",
+  "ingredient": {"item": "minecraft:prismarine_shard"},
+  "primary_multiplier": 20000,
+  "energy_multiplier": 20000,
+  "use_chance": 10000
+}

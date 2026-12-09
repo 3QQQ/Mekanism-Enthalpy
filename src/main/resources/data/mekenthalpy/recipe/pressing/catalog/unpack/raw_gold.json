@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:raw_gold_block",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:raw_gold",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

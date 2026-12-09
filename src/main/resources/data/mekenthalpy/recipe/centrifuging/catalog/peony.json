@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:peony",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:pink_dye",
+    "count": 6
+  },
+  "ticks": 80,
+  "energy_per_tick": 40,
+  "experience_hundredths": 20
+}

@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:ores/nickel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:nickel_dust",
+    "count": 2
+  }
+}

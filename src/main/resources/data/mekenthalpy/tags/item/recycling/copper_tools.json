@@ -1,0 +1,80 @@
+{
+  "values": [
+    {
+      "id": "#c:tools/copper",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/copper",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_axe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_hoe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_pickaxe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_shears",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_shovel",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_sword",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_axe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_hoe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_pickaxe",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_shears",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_shovel",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_sword",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:coppertools_axe",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:coppertools_hoe",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:coppertools_pickaxe",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:coppertools_shovel",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:coppertools_sword",
+      "required": false
+    }
+  ]
+}

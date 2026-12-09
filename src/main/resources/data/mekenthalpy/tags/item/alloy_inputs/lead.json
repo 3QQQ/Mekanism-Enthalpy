@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots/lead",
+    {
+      "id": "#c:dusts/lead",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/hive_hopper",
+  "textures": {
+    "front": "mekenthalpy:block/machine/hive_hopper_active"
+  }
+}

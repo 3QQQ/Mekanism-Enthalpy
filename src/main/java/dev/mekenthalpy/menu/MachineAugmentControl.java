@@ -1,0 +1,248 @@
+package dev.mekenthalpy.menu;
+
+import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
+import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
+import dev.mekenthalpy.machine.ExperienceSource;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
+import dev.mekenthalpy.upgrade.UpgradeTooltips;
+import io.netty.buffer.ByteBuf;
+import java.util.Arrays;
+import mekanism.api.security.IBlockSecurityUtils;
+import mekanism.common.Mekanism;
+import mekanism.common.inventory.container.SelectedWindowData;
+import mekanism.common.inventory.container.sync.SyncableByteArray;
+import mekanism.common.inventory.container.sync.SyncableItemStack;
+import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import org.jetbrains.annotations.Nullable;
+
+public final class MachineAugmentControl {
+    public static final int EJECTION_PART = MachineUpgrades.EJECTION_SOCKET + 1;
+    public static final int PARTS = MachineUpgrades.AUGMENT_SLOT_COUNT + 1;
+
+    private MachineAugmentControl() {
+    }
+
+    public static void register(IEventBus bus) {
+        bus.addListener(MachineAugmentControl::registerPackets);
+    }
+
+    private static void registerPackets(RegisterPayloadHandlersEvent event) {
+        event.registrar("2")
+                .playToServer(PartClick.TYPE, PartClick.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        handle(player, packet);
+                    }
+                })
+                .playToServer(SortToggle.TYPE, SortToggle.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        toggleSorting(player, packet.menuId());
+                    }
+                })
+                .playToServer(ExperienceClaim.TYPE, ExperienceClaim.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        claimExperience(player, packet.menuId());
+                    }
+                });
+    }
+
+    public static void toggleSorting(ServerPlayer player, int menuId) {
+        var menu = usableMenu(player, menuId);
+        if (menu != null && menu.getTileEntity() instanceof EnthalpyConfigurableTile tile) {
+            tile.setSorting(!tile.isSorting());
+        }
+    }
+
+    public static void handle(ServerPlayer player, PartClick packet) {
+        var menu = usableMenu(player, packet.menuId());
+        if (menu == null || packet.slot() < 0 || packet.slot() >= PARTS) {
+            return;
+        }
+        var machine = menu.getTileEntity();
+        if (!MekanismMachineSupport.supports(machine)) {
+            return;
+        }
+        if (!packet.filter()) {
+            changePart(menu, machine, packet.slot(), player);
+            menu.broadcastChanges();
+        } else if (packet.slot() > 0 && packet.slot() < EJECTION_PART && menu.getCarried().isEmpty()) {
+            IngressFilterMenu.openInstalled(player, machine, packet.slot() - 1);
+        }
+    }
+
+    public static boolean claimExperience(ServerPlayer player, int menuId) {
+        var menu = usableMenu(player, menuId);
+        if (menu == null || !MekanismMachineSupport.supports(menu.getTileEntity())) {
+            return false;
+        }
+        var source = experienceSource(menu.getTileEntity());
+        return source != null && source.claimStoredExperience(player);
+    }
+
+    @Nullable
+    private static MekanismTileContainer<?> usableMenu(ServerPlayer player, int menuId) {
+        return player.containerMenu instanceof MekanismTileContainer<?> menu && menu.containerId == menuId
+                && canUse(player, menu.getTileEntity()) ? menu : null;
+    }
+
+    @Nullable
+    static ExperienceSource experienceSource(TileEntityMekanism machine) {
+        return machine instanceof ExperienceSource source ? source : NativeProcessingExperience.find(machine);
+    }
+
+    static boolean canUse(Player player, TileEntityMekanism machine) {
+        var level = machine.getLevel();
+        var pos = machine.getBlockPos();
+        return level != null && !player.isSpectator() && !machine.isRemoved() && player.level() == level
+                && player.canInteractWithBlock(pos, 0) && level.hasChunkAt(pos) && level.getBlockEntity(pos) == machine
+                && IBlockSecurityUtils.INSTANCE.canAccess(player, level, pos, machine);
+    }
+
+    static boolean canEquip(TileEntityMekanism machine) {
+        return MekanismMachineSupport.supports(machine) && MachineUpgrades.canInstall(machine);
+    }
+
+    private static void changePart(AbstractContainerMenu menu, TileEntityMekanism machine, int slot, ServerPlayer player) {
+        var carried = menu.getCarried();
+        if (carried.isEmpty()) {
+            menu.setCarried(slot == 0 ? MachineUpgrades.removeComponent(machine) : MachineUpgrades.removeAugment(machine, slot - 1));
+        } else if (canEquip(machine)) {
+            var result = MachineUpgrades.installMachinePart(machine, carried, slot - 1);
+            if (result == MachineUpgrades.InstallResult.INSTALLED) {
+                // Give menu synchronization a fresh cursor value after the one-item install.
+                menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried.copy());
+            } else {
+                player.displayClientMessage(UpgradeTooltips.installationFailure(player.serverLevel(), carried, result), true);
+            }
+        } else {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.recovery_only"), true);
+        }
+    }
+
+    /** Route native upgrade-slot pickup and shift-click from the player's inventory through the same installation rules. */
+    public static boolean handleNativePartClick(MekanismTileContainer<?> menu, int slotId, int button, ClickType action, Player player) {
+        if (slotId < 0 || slotId >= menu.slots.size() || button < 0 || button > 1) return false;
+        var tile = menu.getTileEntity();
+        if (tile.getBlockState().getBlockHolder().unwrapKey().filter(key -> key.location().getNamespace().equals(Mekanism.MODID)).isEmpty()) return false;
+        var window = player instanceof ServerPlayer ? menu.getSelectedWindow(player.getUUID()) : menu.getSelectedWindow();
+        Slot slot = menu.getSlot(slotId);
+        boolean fromInventory = action == ClickType.QUICK_MOVE && slot.container == player.getInventory()
+                && slot.getContainerSlot() < 36 && slot.mayPickup(player);
+        if (fromInventory) {
+            if (window != null && window.type != SelectedWindowData.WindowType.UPGRADE && window.type != SelectedWindowData.WindowType.UNSPECIFIED) return false;
+        } else if (action != ClickType.PICKUP || slot != menu.getUpgradeSlot() || window == null
+                || window.type != SelectedWindowData.WindowType.UPGRADE) {
+            return false;
+        }
+        var source = fromInventory ? slot.getItem() : menu.getCarried();
+        if (source.isEmpty()) return false;
+        // The server sends the exact remainder through normal menu synchronization.
+        if (!(player instanceof ServerPlayer serverPlayer)) return UpgradeTooltips.isClientMachinePart(source);
+        if (!MachineUpgrades.isMachinePart(serverPlayer.serverLevel(), source)) return false;
+        if (serverPlayer.containerMenu != menu || !canUse(player, tile)) return true;
+        var remainder = source.copy();
+        var result = MachineUpgrades.installMachinePart(tile, remainder, -1);
+        if (result == MachineUpgrades.InstallResult.INSTALLED) {
+            var left = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
+            if (fromInventory) slot.setByPlayer(left);
+            else menu.setCarried(left);
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", source.getHoverName()), true);
+        } else {
+            player.displayClientMessage(UpgradeTooltips.installationFailure(serverPlayer.serverLevel(), source, result), true);
+        }
+        return true;
+    }
+
+    public interface MenuView {
+        View mekenthalpy$parts();
+    }
+
+    public static final class View {
+        private final ItemStack[] parts = new ItemStack[PARTS];
+        private MachineAugmentPreview preview = MachineAugmentPreview.EMPTY;
+
+        public View(MekanismTileContainer<?> menu) {
+            Arrays.fill(parts, ItemStack.EMPTY);
+            var machine = menu.getTileEntity();
+            for (int slot = 0; slot < parts.length; slot++) {
+                int index = slot;
+                menu.track(SyncableItemStack.create(
+                        () -> index == 0 ? MachineUpgrades.component(machine) : MachineUpgrades.augment(machine, index - 1),
+                        stack -> parts[index] = stack));
+            }
+            menu.track(SyncableByteArray.create(() -> MachineAugmentPreview.capture(machine).pack(),
+                    data -> preview = MachineAugmentPreview.unpack(data)));
+        }
+
+        public ItemStack part(int slot) {
+            return parts[slot];
+        }
+
+        public boolean showTab() {
+            return !preview.recoveryOnly() || preview.experience() > 0 || Arrays.stream(parts).anyMatch(stack -> !stack.isEmpty());
+        }
+
+        public boolean usable(int slot) {
+            return !preview.recoveryOnly() && (slot == EJECTION_PART ? preview.ejectionSocket() : preview.sockets() >= slot);
+        }
+
+        public boolean active(int slot) {
+            return slot == 0 ? usable(0) : usable(slot) && (preview.activeMask() & 1 << (slot - 1)) != 0;
+        }
+
+        public MachineAugmentPreview preview() {
+            return preview;
+        }
+    }
+
+    public record PartClick(int menuId, int slot, boolean filter) implements CustomPacketPayload {
+        public static final Type<PartClick> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_part_click"));
+        private static final StreamCodec<ByteBuf, PartClick> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, PartClick::menuId,
+                ByteBufCodecs.VAR_INT, PartClick::slot,
+                ByteBufCodecs.BOOL, PartClick::filter,
+                PartClick::new);
+
+        @Override
+        public Type<PartClick> type() {
+            return TYPE;
+        }
+    }
+
+    public record SortToggle(int menuId) implements CustomPacketPayload {
+        public static final Type<SortToggle> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "factory_sort_toggle"));
+        private static final StreamCodec<ByteBuf, SortToggle> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, SortToggle::menuId, SortToggle::new);
+
+        @Override
+        public Type<SortToggle> type() {
+            return TYPE;
+        }
+    }
+
+    public record ExperienceClaim(int menuId) implements CustomPacketPayload {
+        public static final Type<ExperienceClaim> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_experience_claim"));
+        private static final StreamCodec<ByteBuf, ExperienceClaim> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, ExperienceClaim::menuId, ExperienceClaim::new);
+
+        @Override
+        public Type<ExperienceClaim> type() {
+            return TYPE;
+        }
+    }
+}

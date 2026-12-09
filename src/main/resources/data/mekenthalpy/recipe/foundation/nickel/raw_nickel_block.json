@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:raw_materials/nickel"
+    },
+    "I": {
+      "item": "mekenthalpy:raw_nickel"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:raw_nickel_block"
+  }
+}

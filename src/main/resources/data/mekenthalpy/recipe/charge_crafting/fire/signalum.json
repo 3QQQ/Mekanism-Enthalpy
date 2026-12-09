@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/silver"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:signalum_ingot",
+    "count": 4
+  }
+}

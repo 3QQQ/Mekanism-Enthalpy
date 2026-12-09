@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:raw_materials/nickel",
+    "count": 3
+  },
+  "output": {
+    "id": "mekenthalpy:nickel_dust",
+    "count": 4
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crystallizing",
+  "input": {
+    "amount": 200,
+    "chemical": "mekenthalpy:clean_silver"
+  },
+  "output": {
+    "id": "mekenthalpy:crystal_silver"
+  }
+}

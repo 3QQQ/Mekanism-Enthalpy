@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ores/silver",
+    "#c:ores/nickel",
+    "#c:ores/apatite",
+    "#c:ores/cinnabar",
+    "#c:ores/niter",
+    "#c:ores/sulfur",
+    "#c:ores/ruby",
+    "#c:ores/sapphire"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IGI",
+    "PTP",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/invar"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "T": {
+      "item": "mekanism:energy_tablet"
+    },
+    "C": {
+      "item": "mekanism:basic_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:charge_bench"
+  }
+}

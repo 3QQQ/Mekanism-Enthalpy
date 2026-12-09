@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ELE",
+    "GHG",
+    "ELE"
+  ],
+  "key": {
+    "E": {
+      "tag": "c:ingots/enderium"
+    },
+    "L": {
+      "tag": "c:gears/lumium"
+    },
+    "G": {
+      "item": "mekenthalpy:enderium_glass"
+    },
+    "H": {
+      "item": "mekenthalpy:reinforced_integral_component"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:resonant_integral_component"
+  }
+}

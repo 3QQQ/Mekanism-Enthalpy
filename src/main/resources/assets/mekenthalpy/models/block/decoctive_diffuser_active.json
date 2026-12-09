@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/decoctive_diffuser",
+  "textures": {
+    "front": "mekenthalpy:block/machine/decoctive_diffuser_active"
+  }
+}

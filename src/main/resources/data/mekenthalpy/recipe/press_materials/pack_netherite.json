@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PIP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:nuggets/netherite"
+    },
+    "I": {
+      "item": "mekenthalpy:netherite_nugget"
+    }
+  },
+  "result": {
+    "id": "minecraft:netherite_ingot"
+  }
+}

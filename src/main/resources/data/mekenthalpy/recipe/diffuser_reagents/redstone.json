@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:diffuser_reagent",
+  "ingredient": {
+    "item": "minecraft:redstone"
+  },
+  "pulses": 16,
+  "amplifier": 0,
+  "duration_multiplier": 2
+}

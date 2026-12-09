@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:recycling/iron_armor",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "ticks": 80,
+  "energy_per_tick": 60,
+  "experience_hundredths": 90,
+  "recover_enchantments": true
+}

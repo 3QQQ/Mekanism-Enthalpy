@@ -1,0 +1,49 @@
+package dev.mekenthalpy.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
+import dev.mekenthalpy.item.Holding;
+import mekanism.api.energy.IEnergyContainer;
+import mekanism.common.attachments.containers.ComponentBackedContainer;
+import mekanism.common.attachments.containers.energy.AttachedEnergy;
+import mekanism.common.attachments.containers.energy.ComponentBackedEnergyContainer;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(value = ComponentBackedEnergyContainer.class, remap = false)
+abstract class NativeCarriedEnergyCubeMixin extends ComponentBackedContainer<Long, AttachedEnergy> implements IEnergyContainer {
+    protected NativeCarriedEnergyCubeMixin(ItemStack attachedTo, int containerIndex) {
+        super(attachedTo, containerIndex);
+    }
+
+    @Shadow protected abstract long getNeeded(long stored);
+
+    @Override
+    public long getNeeded() {
+        return getNeeded(getEnergy());
+    }
+
+    @ModifyReturnValue(method = "getMaxEnergy", at = @At("RETURN"))
+    private long mekenthalpy$holdingCapacity(long capacity) {
+        return mekenthalpy$isNativeCube() ? Holding.capacity(attachedTo, capacity, capacity) : capacity;
+    }
+
+    @ModifyReturnValue(method = "getNeeded(J)J", at = @At("RETURN"))
+    private long mekenthalpy$blockOverCapacityInput(long needed) {
+        return mekenthalpy$isNativeCube() ? Math.max(0, needed) : needed;
+    }
+
+    @ModifyReturnValue(method = "clampEnergy", at = @At("RETURN"))
+    private long mekenthalpy$preserveExcessWhileDraining(long clamped, long requested) {
+        return mekenthalpy$isNativeCube() && requested > clamped
+                ? Math.max(clamped, Math.min(requested, getEnergy())) : clamped;
+    }
+
+    @Unique
+    private boolean mekenthalpy$isNativeCube() {
+        return NativeStorageHolding.supportsEnergyCube(attachedTo.getItem());
+    }
+}

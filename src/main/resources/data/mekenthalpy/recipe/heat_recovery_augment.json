@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "IMI",
+    " R "
+  ],
+  "key": {
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "I": {
+      "item": "mekanism:alloy_infused"
+    },
+    "M": {
+      "item": "minecraft:magma_cream"
+    },
+    "R": {
+      "item": "mekanism:basic_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:heat_recovery_augment"
+  }
+}

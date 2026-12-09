@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:potato_block"
+    }
+  ],
+  "result": {
+    "id": "minecraft:potato",
+    "count": 9
+  }
+}

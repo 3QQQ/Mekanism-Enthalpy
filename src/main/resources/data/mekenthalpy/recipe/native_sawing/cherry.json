@@ -1,0 +1,18 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "tag": "minecraft:cherry_logs",
+    "count": 1
+  },
+  "main_output": {
+    "id": "minecraft:cherry_planks",
+    "count": 6
+  },
+  "secondary_output": {
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25,
+  "secondary_minimum": 1,
+  "replaces": "mekanism:sawing/log/cherry",
+  "experience_hundredths": 15
+}

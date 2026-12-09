@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:raw_materials/silver",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:silver_dust",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "byproduct": {
+    "stack": {
+      "id": "mekanism:dust_lead",
+      "count": 1
+    },
+    "chance_per_10000": 500
+  },
+  "mineral_yield": {
+    "primary_bonus_per_10000": 2500
+  },
+  "experience_hundredths": 10
+}

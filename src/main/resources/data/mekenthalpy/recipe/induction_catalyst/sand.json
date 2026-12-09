@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:induction_catalyst",
+  "ingredient": {
+    "tag": "c:sands"
+  },
+  "primary_multiplier": 17500,
+  "secondary_multiplier": 17500,
+  "energy_multiplier": 12500,
+  "minimum_chance": 500,
+  "use_chance": 4000
+}

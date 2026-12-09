@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:barley_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:barley",
+    "count": 9
+  }
+}

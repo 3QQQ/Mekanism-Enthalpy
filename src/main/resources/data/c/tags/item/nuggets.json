@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#c:nuggets/silver",
+    "#c:nuggets/nickel",
+    "#c:nuggets/invar",
+    "#c:nuggets/electrum",
+    "#c:nuggets/constantan",
+    "#c:nuggets/signalum",
+    "#c:nuggets/lumium",
+    "#c:nuggets/enderium",
+    "#c:nuggets/netherite",
+    "#c:nuggets/rose_gold"
+  ]
+}

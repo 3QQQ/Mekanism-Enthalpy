@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:organic_catalyst",
+  "ingredient": {
+    "item": "create:tree_fertilizer"
+  },
+  "substitutes_for": {
+    "item": "minecraft:bone_meal"
+  },
+  "harvest_multiplier": 20000,
+  "byproduct_multiplier": 15000,
+  "energy_multiplier": 6000,
+  "minimum_chance": 2000,
+  "use_chance": 6000,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:tree_fertilizer"
+    }
+  ]
+}

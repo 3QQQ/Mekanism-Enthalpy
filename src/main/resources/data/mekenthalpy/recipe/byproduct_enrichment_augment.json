@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "CRC",
+    "STS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/signalum"
+    },
+    "T": {
+      "tag": "c:gears/silver"
+    },
+    "C": {
+      "item": "minecraft:redstone"
+    },
+    "R": {
+      "item": "mekanism:advanced_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:byproduct_enrichment_augment"
+  }
+}

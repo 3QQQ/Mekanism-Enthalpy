@@ -1,0 +1,14 @@
+{
+  "equipment_types": ["mekenthalpy:flux_drill", "mekenthalpy:flux_saw", "mekenthalpy:flux_magnet", "mekenthalpy:watering_can"],
+  "machine_types": [
+    "mekenthalpy:phyto_soil_infuser",
+    "mekenthalpy:aquatic_entangler",
+    "mekenthalpy:vacuumulator",
+    "mekenthalpy:decoctive_diffuser",
+    "mekenthalpy:insightful_condenser"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 4,
+  "specialization": "radial_enhancement",
+  "area_radius_bonus": 2
+}

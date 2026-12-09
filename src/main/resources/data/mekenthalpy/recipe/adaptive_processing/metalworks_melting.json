@@ -1,0 +1,6 @@
+{
+  "type": "mekenthalpy:adaptive_processing",
+  "enabled": true,
+  "ticks": 100,
+  "energy_per_tick": 80
+}

@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {"item": "minecraft:wet_sponge", "count": 1},
+  "fluid_output": {"id": "minecraft:water", "amount": 1000},
+  "result": {"id": "minecraft:sponge", "count": 1},
+  "ticks": 80,
+  "energy_per_tick": 30
+}

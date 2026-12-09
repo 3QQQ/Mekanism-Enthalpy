@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:plates/nickel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:nickel_dust",
+    "count": 1
+  }
+}

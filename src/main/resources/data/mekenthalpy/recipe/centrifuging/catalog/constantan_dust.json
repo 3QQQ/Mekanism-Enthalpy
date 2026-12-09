@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "tag": "c:dusts/constantan",
+    "count": 2
+  },
+  "primary": {
+    "id": "mekanism:dust_copper",
+    "count": 1
+  },
+  "secondary": {
+    "id": "mekenthalpy:nickel_dust",
+    "count": 1
+  },
+  "ticks": 50,
+  "energy_per_tick": 40
+}

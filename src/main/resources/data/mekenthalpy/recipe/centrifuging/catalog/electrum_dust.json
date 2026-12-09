@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "tag": "c:dusts/electrum",
+    "count": 2
+  },
+  "primary": {
+    "id": "mekanism:dust_gold",
+    "count": 1
+  },
+  "secondary": {
+    "id": "mekenthalpy:silver_dust",
+    "count": 1
+  },
+  "ticks": 50,
+  "energy_per_tick": 40
+}

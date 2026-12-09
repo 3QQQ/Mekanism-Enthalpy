@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:purifying",
+  "item_input": {
+    "tag": "c:storage_blocks/raw_silver",
+    "count": 1
+  },
+  "chemical_input": {
+    "amount": 2,
+    "chemical": "mekanism:oxygen"
+  },
+  "output": {
+    "id": "mekenthalpy:clump_silver",
+    "count": 18
+  },
+  "per_tick_usage": true
+}

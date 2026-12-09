@@ -1,0 +1,27 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "minecraft:andesite",
+    "count": 1
+  },
+  "flux": {
+    "tag": "mekenthalpy:alloy_inputs/andesite_alloy_metal",
+    "count": 1
+  },
+  "result": {
+    "id": "create:andesite_alloy",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 80,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:andesite_alloy"
+    }
+  ]
+}

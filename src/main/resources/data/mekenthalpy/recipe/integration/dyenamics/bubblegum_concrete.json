@@ -1,0 +1,32 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "item": "dyenamics:bubblegum_concrete_powder",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 1000
+  },
+  "result": {
+    "id": "dyenamics:bubblegum_concrete",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "experience_hundredths": 10,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dyenamics"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "dyenamics:bubblegum_concrete_powder"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "dyenamics:bubblegum_concrete"
+    }
+  ]
+}

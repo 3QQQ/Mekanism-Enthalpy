@@ -1,0 +1,18 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "tag": "minecraft:dark_oak_logs",
+    "count": 1
+  },
+  "main_output": {
+    "id": "minecraft:dark_oak_planks",
+    "count": 6
+  },
+  "secondary_output": {
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25,
+  "secondary_minimum": 1,
+  "replaces": "mekanism:sawing/log/dark_oak",
+  "experience_hundredths": 15
+}

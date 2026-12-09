@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "item": "mekanism:salt",
+    "count": 1
+  },
+  "fluid_input": {
+    "fluid": "mekenthalpy:concentrated_brine",
+    "amount": 500
+  },
+  "primary": {
+    "id": "mekanism:salt",
+    "count": 2
+  },
+  "ticks": 60,
+  "energy_per_tick": 60
+}

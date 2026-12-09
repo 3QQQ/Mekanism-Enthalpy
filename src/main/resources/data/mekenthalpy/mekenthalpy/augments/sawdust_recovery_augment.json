@@ -1,0 +1,12 @@
+{
+  "machine_types": [
+    "mekanism:precision_sawmill",
+    "mekanism:basic_sawing_factory",
+    "mekanism:advanced_sawing_factory",
+    "mekanism:elite_sawing_factory",
+    "mekanism:ultimate_sawing_factory"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "specialization": "sawdust_recovery"
+}

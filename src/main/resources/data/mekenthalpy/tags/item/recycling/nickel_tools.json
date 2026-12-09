@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:tools/nickel",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/nickel",
+      "required": false
+    }
+  ]
+}

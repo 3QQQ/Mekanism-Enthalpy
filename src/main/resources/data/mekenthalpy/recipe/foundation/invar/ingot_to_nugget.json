@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:invar_ingot"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:invar_nugget",
+    "count": 9
+  }
+}

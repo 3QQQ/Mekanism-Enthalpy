@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:induction_catalyst",
+  "ingredient": {
+    "item": "minecraft:calcite"
+  },
+  "primary_multiplier": 20000,
+  "secondary_multiplier": 15000,
+  "energy_multiplier": 12500,
+  "minimum_chance": 1000,
+  "use_chance": 1000
+}

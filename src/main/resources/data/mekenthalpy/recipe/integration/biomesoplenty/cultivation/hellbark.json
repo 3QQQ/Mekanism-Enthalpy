@@ -1,0 +1,46 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "biomesoplenty:hellbark_sapling",
+    "count": 1
+  },
+  "nutrient": {
+    "tag": "mekenthalpy:organic_nutrients",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 750
+  },
+  "harvest": {
+    "id": "biomesoplenty:hellbark_log",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 90,
+  "allow_seed_recovery": true,
+  "cultivation": {
+    "harvest_per_10000": 60000,
+    "seed_return": {
+      "stack": {
+        "id": "biomesoplenty:hellbark_sapling",
+        "count": 1
+      },
+      "per_10000": 11000
+    }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:hellbark_sapling"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:hellbark_log"
+    }
+  ]
+}

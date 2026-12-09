@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekenthalpy:block/energy_limiter"
+    },
+    "facing=east": {
+      "model": "mekenthalpy:block/energy_limiter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekenthalpy:block/energy_limiter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekenthalpy:block/energy_limiter",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:light_oil",
+    "mekenthalpy:flowing_light_oil"
+  ]
+}

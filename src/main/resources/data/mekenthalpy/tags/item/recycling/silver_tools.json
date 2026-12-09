@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:tools/silver",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/silver",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:injecting",
+  "item_input": {
+    "tag": "c:raw_materials/nickel",
+    "count": 3
+  },
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:hydrogen_chloride"
+  },
+  "output": {
+    "id": "mekenthalpy:shard_nickel",
+    "count": 8
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,11 @@
+{
+  "machine_types": [
+    "mekanism:energized_smelter",
+    "mekanism:basic_smelting_factory"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "machine",
+  "specialization": "energy_capacity",
+  "energy_capacity_multiplier": 1.25
+}

@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "tag": "c:dusts/diamond",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 2000
+  },
+  "primary": {
+    "id": "minecraft:diamond"
+  },
+  "ticks": 100,
+  "energy_per_tick": 200
+}

@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:dusts/gold",
+    "count": 1
+  },
+  "flux": {
+    "tag": "mekenthalpy:alloy_inputs/silver",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:electrum_ingot",
+    "count": 2
+  },
+  "ticks": 80,
+  "energy_per_tick": 60
+}

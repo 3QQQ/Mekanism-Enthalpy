@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "mekenthalpy:block/sugar_cane_block"
+    },
+    "axis=x": {
+      "model": "mekenthalpy:block/sugar_cane_block",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "mekenthalpy:block/sugar_cane_block",
+      "x": 90
+    }
+  }
+}

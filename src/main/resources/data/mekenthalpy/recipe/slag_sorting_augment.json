@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" N ", "ICI", " S "],
+  "key": {
+    "N": {"item": "minecraft:iron_nugget"},
+    "I": {"item": "mekanism:alloy_infused"},
+    "C": {"item": "mekanism:basic_control_circuit"},
+    "S": {"item": "minecraft:comparator"}
+  },
+  "result": {"id": "mekenthalpy:slag_sorting_augment"}
+}

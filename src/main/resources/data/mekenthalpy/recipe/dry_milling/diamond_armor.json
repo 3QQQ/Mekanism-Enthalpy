@@ -1,0 +1,18 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "mekenthalpy:milling_inputs/diamond_armor",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:diamond",
+    "count": 3
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "allow_catalyst": false
+  },
+  "experience_hundredths": 150,
+  "recover_enchantments": true
+}

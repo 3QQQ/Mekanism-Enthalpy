@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "tag": "c:dusts/niter",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 500
+  },
+  "primary": {
+    "id": "mekenthalpy:niter"
+  },
+  "ticks": 50,
+  "energy_per_tick": 100
+}

@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {"item": "minecraft:mud", "count": 4},
+  "fluid_output": {"id": "minecraft:water", "amount": 500},
+  "result": {"id": "minecraft:dirt", "count": 4},
+  "ticks": 60,
+  "energy_per_tick": 40
+}

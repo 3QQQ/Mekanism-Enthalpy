@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#c:gems/apatite",
+    "#c:gems/cinnabar",
+    "#c:gems/sulfur",
+    "#c:gems/ruby",
+    "#c:gems/sapphire"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:recycling/steel_tools",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:ingot_steel",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 60,
+  "experience_hundredths": 40,
+  "recover_enchantments": true,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "mekenthalpy:recycling/steel_tools"
+      }
+    }
+  ]
+}

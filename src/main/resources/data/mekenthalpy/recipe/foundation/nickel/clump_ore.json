@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:purifying",
+  "item_input": {
+    "tag": "c:ores/nickel",
+    "count": 1
+  },
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:oxygen"
+  },
+  "output": {
+    "id": "mekenthalpy:clump_nickel",
+    "count": 3
+  },
+  "per_tick_usage": true
+}

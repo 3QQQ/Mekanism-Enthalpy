@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ores/fluorite",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:fluorite_gem",
+    "count": 6
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:gravel",
+      "count": 1
+    },
+    "chance_per_10000": 2000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_bonus_per_10000": 5000
+  },
+  "experience_hundredths": 50
+}

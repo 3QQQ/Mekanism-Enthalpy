@@ -1,0 +1,51 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "minecraft:tuff",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:copper_nugget",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:gold_nugget",
+      "count": 1
+    },
+    "chance_per_10000": 1000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_guaranteed": false,
+    "primary_bonus_per_10000": 1000,
+    "tailings": {
+      "stack": {
+        "id": "minecraft:iron_nugget",
+        "count": 1
+      },
+      "chance_per_10000": 1000
+    },
+    "extra_tailings": {
+      "stack": {
+        "id": "create:zinc_nugget",
+        "count": 1
+      },
+      "chance_per_10000": 1000
+    }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_nugget"
+    }
+  ],
+  "resume_only": {
+    "if_item_exists": "create:copper_nugget"
+  }
+}

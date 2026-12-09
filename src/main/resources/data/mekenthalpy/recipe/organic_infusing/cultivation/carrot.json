@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "minecraft:carrot",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 500
+  },
+  "harvest": {
+    "id": "minecraft:carrot"
+  },
+  "ticks": 500,
+  "energy_per_tick": 100,
+  "allow_seed_recovery": true,
+  "cultivation": {
+    "harvest_per_10000": 25000,
+    "experience_hundredths": 15
+  }
+}

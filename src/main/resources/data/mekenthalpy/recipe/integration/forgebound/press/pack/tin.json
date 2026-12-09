@@ -1,0 +1,31 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "forgebound:tin_ingot",
+    "count": 9
+  },
+  "primary": {
+    "id": "forgebound:tin_block",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "forgebound"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "forgebound:tin_ingot"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "forgebound:tin_block"
+    }
+  ]
+}
+

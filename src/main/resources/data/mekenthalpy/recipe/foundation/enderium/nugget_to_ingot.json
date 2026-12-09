@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:nuggets/enderium"
+    },
+    "I": {
+      "item": "mekenthalpy:enderium_nugget"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:enderium_ingot"
+  }
+}

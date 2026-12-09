@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "SCS",
+    " L "
+  ],
+  "key": {
+    "L": {
+      "tag": "c:plates/lead"
+    },
+    "S": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "C": {
+      "item": "mekenthalpy:energy_coil_augment"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:stabilized_energy_coil_augment"
+  }
+}

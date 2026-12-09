@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:ingots/electrum",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:forming_mold"
+  },
+  "primary": {
+    "id": "mekenthalpy:electrum_plate"
+  },
+  "ticks": 40,
+  "energy_per_tick": 40
+}

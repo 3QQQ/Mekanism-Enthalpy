@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:ender_pearl_dust",
+    {
+      "id": "ae2:ender_dust",
+      "required": false
+    }
+  ]
+}

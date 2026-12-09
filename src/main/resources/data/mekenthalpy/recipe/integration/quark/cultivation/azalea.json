@@ -1,0 +1,49 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "minecraft:azalea",
+    "count": 1
+  },
+  "nutrient": {
+    "tag": "mekenthalpy:organic_nutrients",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 750
+  },
+  "harvest": {
+    "id": "quark:azalea_log",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 98,
+  "allow_seed_recovery": true,
+  "cultivation": {
+    "harvest_per_10000": 60000,
+    "seed_return": {
+      "stack": {
+        "id": "minecraft:azalea",
+        "count": 1
+      },
+      "per_10000": 11000
+    },
+    "byproduct": {
+      "stack": {
+        "id": "minecraft:hanging_roots",
+        "count": 1
+      },
+      "per_10000": 12500
+    }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "quark"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "quark:azalea_log"
+    }
+  ]
+}

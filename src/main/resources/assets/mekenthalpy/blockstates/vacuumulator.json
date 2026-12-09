@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,active=false": {
+      "model": "mekenthalpy:block/vacuumulator"
+    },
+    "facing=east,active=false": {
+      "model": "mekenthalpy:block/vacuumulator",
+      "y": 90
+    },
+    "facing=south,active=false": {
+      "model": "mekenthalpy:block/vacuumulator",
+      "y": 180
+    },
+    "facing=west,active=false": {
+      "model": "mekenthalpy:block/vacuumulator",
+      "y": 270
+    },
+    "facing=north,active=true": {
+      "model": "mekenthalpy:block/vacuumulator_active"
+    },
+    "facing=east,active=true": {
+      "model": "mekenthalpy:block/vacuumulator_active",
+      "y": 90
+    },
+    "facing=south,active=true": {
+      "model": "mekenthalpy:block/vacuumulator_active",
+      "y": 180
+    },
+    "facing=west,active=true": {
+      "model": "mekenthalpy:block/vacuumulator_active",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:storage_blocks/raw_nickel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:nickel_dust",
+    "count": 12
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:packed_mud",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:dirt",
+    "count": 1
+  },
+  "secondary": {
+    "id": "minecraft:wheat",
+    "count": 1
+  },
+  "liquid": {
+    "id": "minecraft:water",
+    "amount": 125
+  },
+  "ticks": 50,
+  "energy_per_tick": 60
+}

@@ -1,0 +1,12 @@
+{
+  "type": "mekenthalpy:hive_harvesting",
+  "hives": "minecraft:beehives",
+  "result": {
+    "id": "minecraft:honeycomb",
+    "count": 2
+  },
+  "fluid": {
+    "id": "mekenthalpy:honey",
+    "amount": 250
+  }
+}

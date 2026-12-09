@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:sap",
+    "mekenthalpy:flowing_sap"
+  ]
+}

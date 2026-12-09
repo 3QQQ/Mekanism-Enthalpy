@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:red_maple_leaves",
+      "required": false
+    }
+  ]
+}

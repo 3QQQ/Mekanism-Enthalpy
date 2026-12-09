@@ -1,0 +1,11 @@
+{
+  "inherits": "mekenthalpy:hardened_integral_component",
+  "augment_slots": 2,
+  "energy_capacity_multiplier": 2,
+  "device_rate_multiplier": 1.75,
+  "device_tank_multiplier": 2,
+  "processing_fluid_capacity_multiplier": 1.25,
+  "processing_chemical_capacity_multiplier": 1.25,
+  "satchel_rows": 3,
+  "equipment_integral": { "capacity_multiplier": 3, "transfer_multiplier": 1.5 }
+}

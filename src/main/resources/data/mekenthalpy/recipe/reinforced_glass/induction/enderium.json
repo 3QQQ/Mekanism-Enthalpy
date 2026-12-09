@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "mekenthalpy:obsidian_glass",
+    "count": 2
+  },
+  "flux": {
+    "tag": "mekenthalpy:glass_inputs/enderium",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:enderium_glass",
+    "count": 2
+  },
+  "ticks": 80,
+  "energy_per_tick": 60
+}

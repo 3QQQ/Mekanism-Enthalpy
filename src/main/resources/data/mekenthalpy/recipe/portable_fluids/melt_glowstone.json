@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:rock_melting",
+  "input": {
+    "item": "minecraft:glowstone",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:glowstone",
+    "amount": 1000
+  },
+  "ticks": 200,
+  "energy_per_tick": 1600,
+  "minimum_batch_energy": 240000,
+  "heat_retention_ticks": 80
+}

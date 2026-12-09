@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:muddy_mangrove_roots",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:mud",
+    "count": 1
+  },
+  "secondary": {
+    "id": "minecraft:mangrove_roots",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 100
+}

@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:diffuser_reagent",
+  "ingredient": {
+    "item": "minecraft:glowstone_dust"
+  },
+  "pulses": 16,
+  "amplifier": 1,
+  "duration_multiplier": 0.75
+}

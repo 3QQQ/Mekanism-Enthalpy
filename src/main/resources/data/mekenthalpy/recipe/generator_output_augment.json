@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RKR",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "R": {
+      "item": "mekanism:advanced_control_circuit"
+    },
+    "K": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:generator_output_augment"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/steel",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/steel",
+      "required": false
+    },
+    {
+      "id": "#c:armors/steel",
+      "required": false
+    },
+    {
+      "id": "#forge:armors/steel",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:steel_boots",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:steel_chestplate",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:steel_helmet",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:steel_leggings",
+      "required": false
+    }
+  ]
+}

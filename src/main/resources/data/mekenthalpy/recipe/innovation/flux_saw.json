@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " SI",
+    "CES",
+    " T "
+  ],
+  "key": {
+    "S": {
+      "item": "mekanism:steel_casing"
+    },
+    "I": {
+      "item": "minecraft:iron_axe"
+    },
+    "C": {
+      "item": "mekanism:basic_control_circuit"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "T": {
+      "tag": "c:ingots/tin"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:flux_saw"
+  }
+}

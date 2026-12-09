@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:lily_of_the_valley",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:white_dye",
+    "count": 3
+  },
+  "ticks": 40,
+  "energy_per_tick": 40,
+  "experience_hundredths": 10
+}

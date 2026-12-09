@@ -1,0 +1,37 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "minecraft:barrier",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:iron_nugget",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:flint",
+      "count": 1
+    },
+    "chance_per_10000": 10000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "allow_catalyst": false,
+    "tailings": {
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      },
+      "chance_per_10000": 10000
+    },
+    "extra_tailings": {
+      "stack": {
+        "id": "minecraft:emerald",
+        "count": 1
+      },
+      "chance_per_10000": 10000
+    }
+  }
+}

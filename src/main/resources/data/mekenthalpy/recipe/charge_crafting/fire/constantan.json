@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/nickel"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:constantan_ingot",
+    "count": 2
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots/silver",
+    {
+      "id": "#c:dusts/silver",
+      "required": false
+    }
+  ]
+}

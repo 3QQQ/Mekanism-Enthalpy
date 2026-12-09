@@ -1,0 +1,23 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "tag": "c:seeds/gunpowder_mushroom",
+    "count": 1
+  },
+  "nutrient": {
+    "item": "minecraft:bone_meal",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 250
+  },
+  "harvest": {
+    "id": "mekenthalpy:gunpowder_mushroom_spores",
+    "count": 2
+  },
+  "ticks": 160,
+  "energy_per_tick": 60,
+  "allow_seed_recovery": false,
+  "resume_only": true
+}

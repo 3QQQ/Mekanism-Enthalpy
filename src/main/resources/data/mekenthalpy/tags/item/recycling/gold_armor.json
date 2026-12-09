@@ -1,0 +1,24 @@
+{
+  "values": [
+    "minecraft:golden_helmet",
+    "minecraft:golden_chestplate",
+    "minecraft:golden_leggings",
+    "minecraft:golden_boots",
+    {
+      "id": "#c:armor/gold",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/gold",
+      "required": false
+    },
+    {
+      "id": "#c:armors/gold",
+      "required": false
+    },
+    {
+      "id": "#forge:armors/gold",
+      "required": false
+    }
+  ]
+}

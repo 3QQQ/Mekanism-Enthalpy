@@ -1,0 +1,703 @@
+package dev.mekenthalpy.machine;
+
+import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
+import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
+import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
+import dev.mekenthalpy.recipe.BulkBrewingRecipe;
+import dev.mekenthalpy.recipe.MachineRecipeIndex;
+import dev.mekenthalpy.recipe.SolidProcessingRecipe;
+import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
+import dev.mekenthalpy.recipe.SolidProcessingRecipe.OutputCounts;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
+import java.util.ArrayList;
+import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.api.SerializationConstants;
+import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
+import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
+import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
+import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
+import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
+import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.container.sync.SyncableLong;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
+import mekanism.common.inventory.slot.OutputInventorySlot;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.FluidSlotInfo;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.util.MekanismUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import org.jetbrains.annotations.Nullable;
+
+public final class SolidProcessorTile extends ExperienceProducerTile
+        implements MachineUpgrades.CyclicalProcessingHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.ByproductEnrichmentHost {
+    private static final String WORK = "mekenthalpy_solid_processing_work";
+    private final MachineRecipeIndex<SingleRecipeInput, SolidProcessingRecipe> recipes;
+    private final MachineRecipeIndex<BulkBrewingRecipe.Input, BulkBrewingRecipe> bulkRecipes;
+
+    private AugmentableMachineEnergy<SolidProcessorTile> energy;
+    private IExtendedFluidTank liquid;
+    private IExtendedFluidTank brewOutput;
+    private EnergyInventorySlot charger;
+    private SealableInputSlot sharedItem;
+    private OutputInventorySlot sharedOutput;
+    private List<Line> lines;
+    private ResourceLocation activeRecipe;
+    private String signature = "";
+    private boolean bulkWork;
+    private int firstLine;
+    private long energyUsed;
+
+    public SolidProcessorTile(BlockPos pos, BlockState state) {
+        super(state.getBlockHolder(), pos, state);
+        var kind = variant().kind();
+        recipes = kind == Kind.PRESSING
+                ? new MachineRecipeIndex<>(AdaptivePressingRecipes::recipes, SolidProcessingRecipe.signatureCodecFor(kind))
+                : new MachineRecipeIndex<>(kind::type, SolidProcessingRecipe.signatureCodecFor(kind));
+        bulkRecipes = kind == Kind.BREWING ? new MachineRecipeIndex<>(BulkBrewingRecipe.TYPE, BulkBrewingRecipe.CODEC.codec()) : null;
+        var items = configComponent.getConfig(TransmissionType.ITEM);
+        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.input).toList()));
+        DataType primary = kind.hasSecondary() ? DataType.OUTPUT_1 : DataType.OUTPUT;
+        items.addSlotInfo(primary, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.primary).toList()));
+        if (kind.hasExtraOutput()) {
+            var secondarySlots = new ArrayList<IInventorySlot>(lineCount() + 1);
+            if (kind.hasSecondary()) {
+                lines.forEach(line -> secondarySlots.add(line.secondary));
+            }
+            secondarySlots.add(sharedOutput);
+            items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, secondarySlots));
+            items.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
+        }
+        if (kind.hasSharedItem()) {
+            items.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, sharedItem));
+            items.setDataType(DataType.EXTRA, RelativeSide.RIGHT);
+        }
+        items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, charger));
+        MachinePortRoles.items(items);
+        items.setDataType(DataType.INPUT, RelativeSide.LEFT);
+        items.setDataType(primary, RelativeSide.FRONT);
+        items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
+
+        if (bulkRecipes != null) {
+            var fluids = configComponent.getConfig(TransmissionType.FLUID);
+            fluids.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, liquid));
+            fluids.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, brewOutput));
+            MachinePortRoles.fluids(fluids);
+            fluids.setDataType(DataType.INPUT, RelativeSide.BACK);
+            fluids.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
+        } else if (kind.hasTank()) {
+            var fluids = configComponent.getConfig(TransmissionType.FLUID);
+            boolean input = kind.hasFluidInput();
+            DataType port = input ? DataType.INPUT : DataType.OUTPUT;
+            fluids.addSlotInfo(port, new FluidSlotInfo(input, !input, liquid));
+            fluids.setDataType(port, RelativeSide.BACK);
+        }
+        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
+        power.setDataType(DataType.INPUT, RelativeSide.TOP);
+        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+
+        ejectorComponent = new TileComponentEjector(this);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+        if (kind.hasFluidOutput() || bulkRecipes != null) {
+            ejectorComponent.setOutputData(configComponent, TransmissionType.FLUID);
+        }
+    }
+
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        var holder = EnergyContainerHelper.forSideWithConfig(this);
+        energy = new AugmentableMachineEnergy<>(this, listener);
+        holder.addContainer(energy);
+        return holder.build();
+    }
+
+    @Override
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
+        var kind = variant().kind();
+        if (!kind.hasTank() && kind != Kind.BREWING) {
+            return super.getInitialFluidTanks(listener);
+        }
+        var holder = FluidTankHelper.forSideWithConfig(this);
+        int capacity = SolidProcessingRecipe.TANK_CAPACITY * variant().lines();
+        liquid = holder.addTank(kind.hasFluidInput() || kind == Kind.BREWING
+                ? AugmentableFluidTank.input(this, capacity, this::acceptsLiquid, listener)
+                : AugmentableFluidTank.output(this, capacity, listener));
+        if (kind == Kind.BREWING) {
+            brewOutput = holder.addTank(AugmentableFluidTank.output(this, capacity, listener));
+        }
+        return holder.build();
+    }
+
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        var holder = InventorySlotHelper.forSideWithConfig(this);
+        var variant = variant();
+        boolean factory = variant.lines() > 1;
+        boolean hasSharedItem = variant.kind().hasSharedItem();
+        var layout = variant.layout();
+        int inputX = hasSharedItem ? 64 : 56;
+        charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
+                factory ? FactoryGridLayout.POWER_SLOT_X : hasSharedItem ? 39 : 56,
+                factory ? FactoryGridLayout.PRIMARY_INPUT_Y : hasSharedItem ? 35 : 53);
+        var allocated = new ArrayList<Line>(variant.lines());
+        for (int i = 0; i < variant.lines(); i++) {
+            int x = FactoryGridLayout.processX(i, variant.lines());
+            var input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : inputX,
+                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 17);
+            var primary = OutputInventorySlot.at(listener, factory ? x : 116, factory ? layout.outputY() : 35);
+            holder.addSlot(input);
+            holder.addSlot(primary);
+            OutputInventorySlot secondary = null;
+            if (variant.kind().hasSecondary()) {
+                secondary = OutputInventorySlot.at(listener, factory ? x : 134, factory ? layout.secondaryOutputY() : 35);
+                holder.addSlot(secondary);
+            }
+            allocated.add(new Line(input, primary, secondary));
+            if (i == 0) {
+                holder.addSlot(charger);
+                if (hasSharedItem) {
+                    sharedItem = new SealableInputSlot(this::acceptsSharedItem, listener, factory ? 7 : 64, factory ? layout.outputY() : 53);
+                    sharedItem.setSlotType(ContainerSlotType.EXTRA);
+                    holder.addSlot(sharedItem);
+                }
+            }
+        }
+        lines = List.copyOf(allocated);
+        if (variant.kind().hasExtraOutput()) {
+            int y = factory ? (variant.kind().hasSecondary() ? layout.secondaryOutputY() : layout.outputY()) : 57;
+            sharedOutput = OutputInventorySlot.at(listener, factory ? 7 : 116, y);
+            holder.addSlot(sharedOutput);
+        }
+        return holder.build();
+    }
+
+    public SolidProcessorBlocks.Variant variant() {
+        return ((SolidProcessorBlocks.ProcessorBlock) getBlockHolder().value()).variant();
+    }
+
+    @Override
+    public boolean supportsByproductOverflow() {
+        return variant().kind().hasExtraOutput();
+    }
+
+    @Override
+    public boolean supportsByproductEnrichment() {
+        return variant().kind().hasExtraOutput();
+    }
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        charger.fillContainerOrConvert();
+        var level = (ServerLevel) getLevel();
+        var stats = MachineUpgrades.stats(this);
+        energyUsed = 0;
+        boolean enabled = canFunction();
+        var bulk = bulkWork ? selectBulk(level) : null;
+        if (bulkWork && bulk == null) {
+            lines.forEach(Line::clearWork);
+            bulkWork = false;
+            activeRecipe = null;
+            signature = "";
+            markForSave();
+        }
+        if (bulk == null) {
+            var indexed = recipes.entries(level);
+            if (isSorting()) {
+                var shared = sharedItem == null ? ItemStack.EMPTY : sharedItem.recipeStack();
+                FactoryInputSorting.single(lines.stream().filter(line -> line.progress == 0).map(line -> line.input).toList(),
+                        stack -> indexed.stream().map(entry -> entry.holder().value())
+                                .filter(recipe -> !recipe.resumeOnly() && recipe.input().ingredient().test(stack)
+                                        && recipe.mold().map(ingredient -> ingredient.test(shared)).orElse(true)
+                                        && recipe.reagent().map(ingredient -> ingredient.test(shared)).orElse(true))
+                                .mapToInt(recipe -> recipe.input().count()).min().orElse(0));
+            }
+            var match = selectRecipe(indexed, stats);
+            if (match != null) {
+                if (enabled) {
+                    int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1
+                            : stats.processingOperations(this, match.holder().value().ticks());
+                    ProcessingRounds.shared(rounds, () -> energyUsed, () -> advance(match, indexed, stats));
+                }
+            } else if (bulkRecipes != null && enabled) {
+                bulk = selectBulk(level);
+            }
+        }
+        if (bulk != null && enabled) {
+            var batch = bulk;
+            int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1 : stats.processingOperations(this, batch.rule().ticks());
+            ProcessingRounds.shared(rounds, () -> energyUsed, () -> advanceBulk(batch, stats));
+        }
+        firstLine = (firstLine + 1) % lineCount();
+        if (lines.stream().noneMatch(line -> line.progress > 0)) {
+            bulkWork = false;
+            activeRecipe = null;
+            signature = "";
+        }
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private BulkBatch selectBulk(ServerLevel level) {
+        var reagent = sharedItem.recipeStack();
+        if (liquid.isEmpty() || reagent.isEmpty()) {
+            return null;
+        }
+        var input = new BulkBrewingRecipe.Input(liquid.getFluid(), reagent);
+        BulkBatch standard = null;
+        for (var entry : bulkRecipes.entries(level)) {
+            ResourceLocation id = entry.holder().id();
+            if (bulkWork && !id.equals(activeRecipe)) {
+                continue;
+            }
+            var rule = entry.holder().value();
+            if (!bulkWork && (input.liquid().getAmount() < rule.batchVolume() || input.reagent().getCount() < rule.reagentCount())) {
+                continue;
+            }
+            var output = rule.brew(input, level);
+            if (output.isEmpty()) {
+                continue;
+            }
+            var registries = level.registryAccess();
+            String batchSignature = entry.signature() + input.liquid().copyWithAmount(1).save(registries) + output.save(registries);
+            var batch = new BulkBatch(id, batchSignature, rule, output);
+            if (bulkWork) {
+                return batchSignature.equals(signature) ? batch : null;
+            }
+            if (rule.transformation().isPresent()) {
+                return batch;
+            }
+            if (standard == null) {
+                standard = batch;
+            }
+        }
+        return standard;
+    }
+
+    private void advanceBulk(BulkBatch batch, MachineUpgrades.Stats stats) {
+        var output = batch.output();
+        if (!brewOutput.isEmpty() && !FluidStack.isSameFluidSameComponents(brewOutput.getFluid(), output)) {
+            return;
+        }
+        var rule = batch.rule();
+        int volume = rule.batchVolume();
+        int available = Math.min(Math.min(liquid.getFluidAmount() / volume, brewOutput.getNeeded() / volume),
+                sharedItem.getCount() / rule.reagentCount());
+        int duration = stats.processingTicks(MekanismUtils.getTicks(this, rule.ticks()));
+        long fee = stats.processingEnergyPerTick(this, rule.ticks(), MekanismUtils.getEnergyPerTick(this, rule.energyPerTick()));
+        int paidMask = 0;
+        for (int i = 0; i < lineCount(); i++) {
+            var line = lines.get(i);
+            if (line.progress > 0) {
+                paidMask |= 1 << i;
+                // A paused batch still owns one dose of the shared inputs and outlet room.
+                if (line.input.sealed()) {
+                    available--;
+                }
+            }
+        }
+
+        // Paid lanes have first claim on the shared reagent, fluid and outlet room.
+        for (int pass = 0; pass < 2; pass++) {
+            boolean resume = pass == 0;
+            for (int offset = 0; offset < lineCount() && available > 0; offset++) {
+                int index = (firstLine + offset) % lineCount();
+                var line = lines.get(index);
+                if (line.input.sealed() || ((paidMask & (1 << index)) != 0) != resume) {
+                    continue;
+                }
+                if (resume) {
+                    available--;
+                }
+                long cost = resume ? line.fee : fee;
+                if (energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
+                    continue;
+                }
+                if (!resume) {
+                    available--;
+                    activeRecipe = batch.id();
+                    signature = batch.signature();
+                    bulkWork = true;
+                    line.duration = duration;
+                    line.fee = fee;
+                }
+                energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
+                energyUsed += cost;
+                if (++line.progress >= line.duration) {
+                    liquid.extract(volume, Action.EXECUTE, AutomationType.INTERNAL);
+                    sharedItem.shrinkStack(rule.reagentCount(), Action.EXECUTE);
+                    brewOutput.insert(output, Action.EXECUTE, AutomationType.INTERNAL);
+                    line.clearWork();
+                }
+                markForSave();
+            }
+        }
+    }
+
+    private record BulkBatch(ResourceLocation id, String signature, BulkBrewingRecipe rule, FluidStack output) {
+    }
+
+    private MachineRecipeIndex.Entry<SolidProcessingRecipe> selectRecipe(
+            List<MachineRecipeIndex.Entry<SolidProcessingRecipe>> indexed, MachineUpgrades.Stats stats) {
+        if (activeRecipe != null) {
+            var saved = indexed.stream().filter(entry -> entry.holder().id().equals(activeRecipe))
+                    .map(entry -> entry.paid(signature)).filter(entry -> entry != null && matchesMold(entry.holder().value())).findFirst().orElse(null);
+            boolean hasWork = false;
+            for (var line : lines) {
+                if (line.progress == 0) {
+                    continue;
+                }
+                if (saved == null || !saved.holder().value().input().test(line.input.recipeStack())
+                        || saved.holder().value().itemYields().isPresent()
+                        && (line.sample == null || !line.sample.fitsIn(saved.holder().value().maximumOutput()))) {
+                    line.clearWork();
+                    markForSave();
+                } else {
+                    hasWork = true;
+                }
+            }
+            if (hasWork) {
+                return saved;
+            }
+            activeRecipe = null;
+            signature = "";
+        }
+
+        for (var entry : indexed) {
+            var recipe = entry.holder().value();
+            if (recipe.resumeOnly() || !matchesMold(recipe) || availableSharedResource(recipe) < sharedAmountPerBatch(recipe)) {
+                continue;
+            }
+            for (var line : lines) {
+                if (recipe.input().test(line.input.recipeStack())
+                        && canOutput(line, recipe, recipe.maximumOutput(), stats.cyclicalProcessing() && hasFollowUp(indexed, recipe),
+                                    stats.byproductOverflow())) {
+                    return entry;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void advance(MachineRecipeIndex.Entry<SolidProcessingRecipe> match,
+                         List<MachineRecipeIndex.Entry<SolidProcessingRecipe>> indexed, MachineUpgrades.Stats stats) {
+        var recipe = match.holder().value();
+        int dose = sharedAmountPerBatch(recipe);
+        int available = availableSharedResource(recipe);
+        if (available < dose) {
+            return;
+        }
+        int duration = stats.processingTicks(MekanismUtils.getTicks(this, recipe.ticks()));
+        boolean cycle = stats.cyclicalProcessing() && !recipe.resumeOnly() && !match.historical() && hasFollowUp(indexed, recipe);
+        boolean overflow = stats.byproductOverflow();
+        long fee = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()));
+        var maximum = recipe.maximumOutput();
+        int paidMask = 0;
+        for (int i = 0; i < lineCount(); i++) {
+            if (lines.get(i).progress > 0) {
+                paidMask |= 1 << i;
+            }
+        }
+
+        // Reserve the shared input or outlet room for paid batches before new batches advance.
+        for (int pass = 0; pass < (recipe.resumeOnly() || match.historical() ? 1 : 2); pass++) {
+            boolean resume = pass == 0;
+            for (int offset = 0; offset < lineCount() && available >= dose; offset++) {
+                int i = (firstLine + offset) % lineCount();
+                var line = lines.get(i);
+                boolean paid = (paidMask & (1 << i)) != 0;
+                if (paid != resume || !recipe.input().test(line.input.recipeStack())) {
+                    continue;
+                }
+                if (paid) {
+                    available -= dose;
+                }
+                long cost = paid ? line.fee : fee;
+                int earned = line.progress + 1 >= (paid ? line.duration : duration) ? recipe.experienceHundredths() : 0;
+                var outputs = paid && recipe.itemYields().isPresent() ? line.sample : maximum;
+                if (!canOutput(line, recipe, outputs, cycle, overflow)
+                        || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
+                    continue;
+                }
+                if (!paid) {
+                    available -= dose;
+                    line.duration = duration;
+                    line.fee = fee;
+                    activeRecipe = match.holder().id();
+                    signature = match.signature();
+                }
+
+                energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
+                energyUsed += cost;
+                if (!paid && recipe.itemYields().isPresent()) {
+                    line.sample = recipe.sampleOutput(getLevel().getRandom(), stats.enrichmentChanceBonus());
+                    outputs = line.sample;
+                }
+                if (++line.progress >= line.duration) {
+                    var primary = recipe.primary().copyWithCount(outputs.primary());
+                    boolean returnPrimary = cycle && ProcessingReturn.fits(line.input, recipe.input().count(), primary);
+                    line.input.shrinkStack(recipe.input().count(), Action.EXECUTE);
+                    recipe.reagent().ifPresent(ingredient -> sharedItem.shrinkStack(ingredient.count(), Action.EXECUTE));
+                    if (returnPrimary) {
+                        ProcessingReturn.insert(line.input, primary);
+                    } else {
+                        insertOutput(line.primary, recipe.primary(), outputs.primary(), Action.EXECUTE);
+                    }
+                    insertOutput(line.secondary, recipe.secondary().orElse(ItemStack.EMPTY), outputs.secondary(), Action.EXECUTE);
+                    insertOutput(sharedOutput, recipe.sharedProduct(), outputs.shared(), Action.EXECUTE);
+                    recipe.fluidInput().ifPresent(feed -> liquid.extract(feed.amount(), Action.EXECUTE, AutomationType.INTERNAL));
+                    recipe.liquid().ifPresent(product -> liquid.insert(product, Action.EXECUTE, AutomationType.INTERNAL));
+                    storeExperienceHundredths(earned);
+                    line.clearWork();
+                }
+                markForSave();
+            }
+        }
+    }
+
+    private static int sharedAmountPerBatch(SolidProcessingRecipe recipe) {
+        return recipe.reagent().map(SizedIngredient::count)
+                .or(() -> recipe.fluidInput().map(SizedFluidIngredient::amount))
+                .orElseGet(() -> recipe.liquid().map(FluidStack::getAmount).orElse(0));
+    }
+
+    private int availableSharedResource(SolidProcessingRecipe recipe) {
+        if (recipe.reagent().isPresent()) {
+            var stock = sharedItem.recipeStack();
+            return recipe.reagent().orElseThrow().ingredient().test(stock) ? stock.getCount() : 0;
+        }
+        if (recipe.fluidInput().isPresent()) {
+            var feed = recipe.fluidInput().orElseThrow();
+            return feed.ingredient().test(liquid.getFluid()) ? liquid.getFluidAmount() : 0;
+        }
+        var output = recipe.liquid().orElse(FluidStack.EMPTY);
+        if (output.isEmpty()) {
+            return 0;
+        }
+        return liquid.isEmpty() || FluidStack.isSameFluidSameComponents(liquid.getFluid(), output)
+                ? Math.max(0, liquid.getCapacity() - liquid.getFluidAmount()) : 0;
+    }
+
+    private boolean hasFollowUp(List<MachineRecipeIndex.Entry<SolidProcessingRecipe>> indexed, SolidProcessingRecipe recipe) {
+        return indexed.stream().map(entry -> entry.holder().value()).anyMatch(candidate -> candidate != recipe
+                && !candidate.resumeOnly() && matchesMold(candidate) && candidate.input().ingredient().test(recipe.primary()));
+    }
+
+    private boolean canOutput(Line line, SolidProcessingRecipe recipe, OutputCounts outputs, boolean cycle, boolean overflow) {
+        boolean primaryReady = cycle && ProcessingReturn.fits(line.input, recipe.input().count(), recipe.primary().copyWithCount(outputs.primary()))
+                || insertOutput(line.primary, recipe.primary(), outputs.primary(), Action.SIMULATE);
+        return primaryReady && (overflow
+                || insertOutput(line.secondary, recipe.secondary().orElse(ItemStack.EMPTY), outputs.secondary(), Action.SIMULATE)
+                && insertOutput(sharedOutput, recipe.sharedProduct(), outputs.shared(), Action.SIMULATE));
+    }
+
+    private static boolean insertOutput(@Nullable OutputInventorySlot slot, ItemStack stack, int count, Action action) {
+        return count == 0 || slot != null && slot.insertItem(stack.copyWithCount(count), action, AutomationType.INTERNAL).isEmpty();
+    }
+
+    private boolean acceptsMaterial(ItemStack stack) {
+        return !(getLevel() instanceof ServerLevel level) || recipes.entries(level).stream()
+                .anyMatch(entry -> !entry.holder().value().resumeOnly() && entry.holder().value().input().ingredient().test(stack));
+    }
+
+    private boolean matchesMold(SolidProcessingRecipe recipe) {
+        return recipe.mold().isEmpty() || recipe.mold().orElseThrow().test(sharedItem.recipeStack());
+    }
+
+    private boolean acceptsSharedItem(ItemStack stack) {
+        return !(getLevel() instanceof ServerLevel level)
+                || bulkRecipes != null && bulkRecipes.entries(level).stream().anyMatch(entry -> entry.holder().value().acceptsReagent(stack, level))
+                || recipes.entries(level).stream()
+                .map(entry -> entry.holder().value())
+                .anyMatch(recipe -> recipe.mold().or(() -> recipe.reagent().map(SizedIngredient::ingredient))
+                        .filter(ingredient -> ingredient.test(stack)).isPresent());
+    }
+
+    private boolean acceptsLiquid(FluidStack stack) {
+        if (!(getLevel() instanceof ServerLevel level)) {
+            return true;
+        }
+        return bulkRecipes == null
+                ? recipes.entries(level).stream().anyMatch(entry -> entry.holder().value().fluidInput().orElseThrow().ingredient().test(stack))
+                : bulkRecipes.entries(level).stream().anyMatch(entry -> entry.holder().value().acceptsLiquid(stack));
+    }
+
+    public AugmentableMachineEnergy<SolidProcessorTile> energy() {
+        return energy;
+    }
+
+    public long energyUsed() {
+        return energyUsed;
+    }
+
+    public IExtendedFluidTank liquid() {
+        return liquid;
+    }
+
+    public IExtendedFluidTank brewedLiquid() {
+        return brewOutput;
+    }
+
+    public int lineCount() {
+        return lines.size();
+    }
+
+    public int progressTicks(int line) {
+        return lines.get(line).progress;
+    }
+
+    public double scaledProgress(int line) {
+        var state = lines.get(line);
+        return state.duration == 0 ? 0 : (double) state.progress / state.duration;
+    }
+
+    @Override
+    public void addContainerTrackers(MekanismContainer menu) {
+        super.addContainerTrackers(menu);
+        menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
+        for (var line : lines) {
+            menu.track(SyncableInt.create(() -> line.progress, value -> line.progress = value));
+            menu.track(SyncableInt.create(() -> line.duration, value -> line.duration = value));
+        }
+    }
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (activeRecipe != null) {
+            var work = new CompoundTag();
+            work.putString("recipe", activeRecipe.toString());
+            work.putString("signature", signature);
+            if (bulkWork) {
+                work.putBoolean("bulk", true);
+            }
+            var states = new ListTag();
+            lines.forEach(line -> states.add(line.save()));
+            work.put("lines", states);
+            tag.put(WORK, work);
+        }
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        var work = tag.getCompound(WORK);
+        activeRecipe = work.contains("recipe", Tag.TAG_STRING) ? ResourceLocation.tryParse(work.getString("recipe")) : null;
+        signature = work.getString("signature");
+        bulkWork = bulkRecipes != null && activeRecipe != null && work.getBoolean("bulk");
+        var states = work.getList("lines", Tag.TAG_COMPOUND);
+        for (int i = 0; i < lineCount(); i++) {
+            var line = lines.get(i);
+            line.clearWork();
+            if (activeRecipe != null && !signature.isEmpty() && i < states.size()) {
+                line.load(states.getCompound(i));
+            }
+        }
+    }
+
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new UpgradeData(saveWithoutMetadata(registries), sharedOutputIndex());
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
+        if (data instanceof UpgradeData snapshot) {
+            var state = snapshot.state().copy();
+            int target = sharedOutputIndex();
+            if (target >= 0 && snapshot.sharedOutputIndex() >= 0) {
+                for (Tag entry : state.getList(SerializationConstants.ITEMS, Tag.TAG_COMPOUND)) {
+                    var slot = (CompoundTag) entry;
+                    if (slot.getByte(SerializationConstants.SLOT) == snapshot.sharedOutputIndex()) {
+                        slot.putByte(SerializationConstants.SLOT, (byte) target);
+                    }
+                }
+            }
+            loadWithComponents(state, registries);
+        } else {
+            super.parseUpgradeData(registries, data);
+        }
+    }
+
+    private int sharedOutputIndex() {
+        return sharedOutput == null ? -1 : getInventorySlots(null).size() - 1;
+    }
+
+    private record UpgradeData(CompoundTag state, int sharedOutputIndex) implements IUpgradeData {
+    }
+
+    private static final class Line {
+        private final SealableInputSlot input;
+        private final OutputInventorySlot primary;
+        @Nullable
+        private final OutputInventorySlot secondary;
+        private int progress;
+        private int duration;
+        private long fee;
+        private OutputCounts sample;
+
+        private Line(SealableInputSlot input, OutputInventorySlot primary, @Nullable OutputInventorySlot secondary) {
+            this.input = input;
+            this.primary = primary;
+            this.secondary = secondary;
+        }
+
+        private void clearWork() {
+            progress = 0;
+            duration = 0;
+            fee = 0;
+            sample = null;
+        }
+
+        private CompoundTag save() {
+            var tag = new CompoundTag();
+            if (progress > 0) {
+                tag.putInt("progress", progress);
+                tag.putInt("duration", duration);
+                tag.putLong("fee", fee);
+                if (sample != null) {
+                    tag.putIntArray("item_sample", new int[]{sample.primary(), sample.secondary(), sample.shared()});
+                }
+            }
+            return tag;
+        }
+
+        private void load(CompoundTag tag) {
+            int savedProgress = tag.getInt("progress");
+            int savedDuration = tag.getInt("duration");
+            long savedFee = tag.getLong("fee");
+            if (savedProgress > 0 && savedProgress < savedDuration && savedDuration <= 72_000 && savedFee > 0) {
+                progress = savedProgress;
+                duration = savedDuration;
+                fee = savedFee;
+                int[] values = tag.getIntArray("item_sample");
+                if (values.length == 3) {
+                    sample = new OutputCounts(values[0], values[1], values[2]);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" B ", "SCS", " A "],
+  "key": {
+    "B": {"item": "minecraft:bone_meal"},
+    "S": {"item": "minecraft:wheat_seeds"},
+    "C": {"item": "mekanism:basic_control_circuit"},
+    "A": {"item": "mekanism:alloy_infused"}
+  },
+  "result": {"id": "mekenthalpy:seed_recovery_augment"}
+}

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/silver",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/silver",
+      "required": false
+    }
+  ]
+}

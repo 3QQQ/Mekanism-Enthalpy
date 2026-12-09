@@ -1,0 +1,13 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:plates/electrum",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:electrum_ingot",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 60
+}

@@ -1,0 +1,13 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:rose_bush",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:red_dye",
+    "count": 6
+  },
+  "ticks": 80,
+  "energy_per_tick": 40
+}

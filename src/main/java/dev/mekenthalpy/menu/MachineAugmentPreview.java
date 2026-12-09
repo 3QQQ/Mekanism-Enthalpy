@@ -1,0 +1,111 @@
+package dev.mekenthalpy.menu;
+
+import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.NativeBinStorage;
+import dev.mekenthalpy.integration.mekanism.NativeGenerator;
+import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
+import dev.mekenthalpy.integration.mekanism.NativeTankCapacity;
+import dev.mekenthalpy.machine.AquaticEntanglerTile;
+import dev.mekenthalpy.machine.BatchComposterTile;
+import dev.mekenthalpy.machine.CollectorTile;
+import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
+import dev.mekenthalpy.machine.ExperienceCondenserTile;
+import dev.mekenthalpy.machine.HiveHopperTile;
+import dev.mekenthalpy.machine.PotionDiffuserTile;
+import dev.mekenthalpy.machine.WorkbenchTile;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
+import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.server.level.ServerLevel;
+
+public record MachineAugmentPreview(int sockets, int activeMask, int capacity, int usage, boolean recoveryOnly,
+                                    int fuelDuration, int export, Mode mode, int experience, boolean ejectionSocket) {
+    static final int FIELDS = 10;
+    static final MachineAugmentPreview EMPTY = new MachineAugmentPreview(0, 0, 1_000, 1_000, true, 1_000, 1_000,
+            Mode.PROCESSOR, 0, false);
+
+    public enum Mode {
+        PROCESSOR, GENERATOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN
+    }
+
+    public static MachineAugmentPreview capture(TileEntityMekanism machine) {
+        if (!(machine.getLevel() instanceof ServerLevel)) {
+            return EMPTY;
+        }
+        var stats = MachineUpgrades.stats(machine);
+        var storage = NativeStorageHolding.kind(machine);
+        var mode = switch (machine) {
+            case EnvironmentalGeneratorTile generator -> generator.isWater() ? Mode.RATE_AND_TANK : Mode.RATE_ONLY;
+            case AquaticEntanglerTile ignored -> Mode.RATE_ONLY;
+            case BatchComposterTile ignored -> Mode.RATE_ONLY;
+            case HiveHopperTile ignored -> Mode.TANK_ONLY;
+            case CollectorTile ignored -> Mode.TANK_ONLY;
+            case PotionDiffuserTile ignored -> Mode.RATE_AND_TANK;
+            case ExperienceCondenserTile ignored -> Mode.TANK_ONLY;
+            case WorkbenchTile ignored -> Mode.WORKBENCH;
+            case MachineUpgrades.GeneratorHost ignored -> Mode.GENERATOR;
+            case NativeGenerator ignored -> Mode.GENERATOR_OUTPUT;
+            default -> switch (storage) {
+                case null -> Mode.PROCESSOR;
+                case ENERGY -> Mode.ENERGY_CUBE;
+                case BIN -> Mode.STORAGE_BIN;
+                case FLUID, CHEMICAL -> Mode.STORAGE_TANK;
+            };
+        };
+        boolean recovery = !MachineAugmentControl.canEquip(machine);
+        var capacity = switch (mode) {
+            case RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier();
+            case STORAGE_BIN -> NativeBinStorage.ratio(machine);
+            case STORAGE_TANK -> NativeTankCapacity.ratio(machine, storage);
+            default -> stats.capacityMultiplier();
+        };
+        var usage = switch (mode) {
+            case RATE_AND_TANK, TANK_ONLY -> stats.deviceTankMultiplier();
+            case WORKBENCH -> stats.capacityMultiplier();
+            case ENERGY_CUBE -> stats.energyTransferMultiplier();
+            default -> stats.effectiveUsageMultiplier();
+        };
+        var source = MachineAugmentControl.experienceSource(machine);
+        return new MachineAugmentPreview(recovery ? 0 : stats.slots(), recovery ? 0 : stats.activeAugmentMask(),
+                recovery ? 1_000 : partsPerThousand(capacity), recovery ? 1_000 : partsPerThousand(usage), recovery,
+                partsPerThousand(stats.fuelDurationMultiplier()), partsPerThousand(stats.exportMultiplier()), mode,
+                source == null ? 0 : source.storedExperience(),
+                !recovery && stats.slots() > 0 && MachineUpgrades.ejectionSocketUsable(machine));
+    }
+
+    private static int partsPerThousand(BigDecimal value) {
+        return value.movePointRight(3).intValue();
+    }
+
+    int[] values() {
+        return new int[]{sockets, activeMask, capacity, usage, recoveryOnly ? 1 : 0, fuelDuration, export, mode.ordinal(), experience,
+                ejectionSocket ? 1 : 0};
+    }
+
+    byte[] pack() {
+        var buffer = ByteBuffer.allocate(FIELDS * Integer.BYTES);
+        for (int value : values()) {
+            buffer.putInt(value);
+        }
+        return buffer.array();
+    }
+
+    static MachineAugmentPreview unpack(byte[] data) {
+        if (data.length != FIELDS * Integer.BYTES) {
+            return EMPTY;
+        }
+        var buffer = ByteBuffer.wrap(data);
+        int sockets = buffer.getInt();
+        int active = buffer.getInt();
+        int capacity = buffer.getInt();
+        int usage = buffer.getInt();
+        boolean recovery = buffer.getInt() != 0;
+        int fuel = buffer.getInt();
+        int export = buffer.getInt();
+        int mode = buffer.getInt();
+        var modes = Mode.values();
+        return new MachineAugmentPreview(sockets, active, capacity, usage, recovery, fuel, export,
+                mode >= 0 && mode < modes.length ? modes[mode] : Mode.PROCESSOR, buffer.getInt(), buffer.getInt() != 0);
+    }
+}

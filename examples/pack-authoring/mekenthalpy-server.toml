@@ -1,0 +1,7 @@
+[upgrades]
+enabled = true
+allowNativeMekanism = true
+allowSpecializations = false
+maxSlots = 1
+maxCapacityMultiplier = 1.25
+minEnergyUsageMultiplier = 0.9

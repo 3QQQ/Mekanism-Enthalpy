@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:cornflower",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:blue_dye",
+    "count": 3
+  },
+  "ticks": 40,
+  "energy_per_tick": 40,
+  "experience_hundredths": 10
+}

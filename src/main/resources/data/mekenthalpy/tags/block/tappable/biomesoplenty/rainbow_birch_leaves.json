@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:rainbow_birch_leaves",
+      "required": false
+    }
+  ]
+}

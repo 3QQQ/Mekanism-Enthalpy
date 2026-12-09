@@ -1,0 +1,20 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "minecraft:kelp",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 500
+  },
+  "harvest": {
+    "id": "minecraft:kelp"
+  },
+  "ticks": 500,
+  "energy_per_tick": 100,
+  "allow_seed_recovery": true,
+  "cultivation": {
+    "harvest_per_10000": 20000
+  }
+}

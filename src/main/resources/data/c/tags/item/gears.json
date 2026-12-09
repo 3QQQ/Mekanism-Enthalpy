@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "#c:gears/silver",
+    "#c:gears/nickel",
+    "#c:gears/invar",
+    "#c:gears/electrum",
+    "#c:gears/constantan",
+    "#c:gears/signalum",
+    "#c:gears/lumium",
+    "#c:gears/enderium",
+    "#c:gears/copper",
+    "#c:gears/gold",
+    "#c:gears/netherite",
+    "#c:gears/ruby",
+    "#c:gears/sapphire",
+    "#c:gears/rose_gold",
+    "#c:gears/steel",
+    "#c:gears/tin",
+    "#c:gears/lead",
+    "#c:gears/bronze",
+    "#c:gears/diamond",
+    "#c:gears/emerald",
+    "#c:gears/lapis",
+    "#c:gears/quartz"
+  ]
+}

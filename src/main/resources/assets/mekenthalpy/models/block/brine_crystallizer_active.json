@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/brine_crystallizer",
+  "textures": {
+    "front": "mekenthalpy:block/machine/brine_crystallizer_active"
+  }
+}

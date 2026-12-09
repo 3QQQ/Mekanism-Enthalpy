@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:quartz",
+    {
+      "id": "#c:gems/quartz",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/quartz",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/pulverizer_body",
+  "textures": {
+    "front": "mekenthalpy:block/machine/nullifier"
+  }
+}

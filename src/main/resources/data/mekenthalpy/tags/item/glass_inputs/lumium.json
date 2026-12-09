@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#c:ingots/lumium",
+    {
+      "id": "#c:dusts/lumium",
+      "required": false
+    }
+  ]
+}

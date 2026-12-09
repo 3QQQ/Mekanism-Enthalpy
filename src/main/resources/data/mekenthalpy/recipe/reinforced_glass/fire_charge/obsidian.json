@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "tag": "c:obsidians/normal"
+    },
+    {
+      "tag": "c:sands"
+    },
+    {
+      "tag": "mekenthalpy:glass_inputs/quartz"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:obsidian_glass",
+    "count": 2
+  }
+}

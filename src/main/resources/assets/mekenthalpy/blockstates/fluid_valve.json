@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekenthalpy:block/fluid_valve"
+    },
+    "facing=east": {
+      "model": "mekenthalpy:block/fluid_valve",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekenthalpy:block/fluid_valve",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekenthalpy:block/fluid_valve",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "mekanism:ingot_bronze",
+    "count": 1
+  },
+  "primary": {
+    "id": "mekanism:nugget_bronze",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

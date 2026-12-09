@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#c:ingots/signalum",
+    {
+      "id": "#c:dusts/signalum",
+      "required": false
+    }
+  ]
+}

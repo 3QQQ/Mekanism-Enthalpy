@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:injecting",
+  "item_input": {
+    "tag": "c:crystals/silver",
+    "count": 1
+  },
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:hydrogen_chloride"
+  },
+  "output": {
+    "id": "mekenthalpy:shard_silver"
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:purifying",
+  "item_input": {
+    "tag": "c:shards/nickel",
+    "count": 1
+  },
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:oxygen"
+  },
+  "output": {
+    "id": "mekenthalpy:clump_nickel"
+  },
+  "per_tick_usage": true
+}

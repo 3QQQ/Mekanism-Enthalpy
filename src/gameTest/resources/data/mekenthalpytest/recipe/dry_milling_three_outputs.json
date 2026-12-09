@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {"item": "minecraft:golden_carrot", "count": 1},
+  "result": {"id": "minecraft:sand", "count": 2},
+  "byproduct": {"stack": {"id": "minecraft:flint"}, "chance_per_10000": 10000},
+  "ticks": 40,
+  "energy_per_tick": 80,
+  "mineral_yield": {"tailings": {"stack": {"id": "minecraft:gravel"}, "chance_per_10000": 10000}}
+}

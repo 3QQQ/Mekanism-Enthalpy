@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:beetroot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:beetroot_block"
+  }
+}

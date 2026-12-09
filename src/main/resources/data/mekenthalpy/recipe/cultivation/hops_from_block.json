@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:hops_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:hops",
+    "count": 9
+  }
+}

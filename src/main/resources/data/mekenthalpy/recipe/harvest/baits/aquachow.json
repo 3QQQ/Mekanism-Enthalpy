@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:fishing_bait",
+  "ingredient": {
+    "item": "mekenthalpy:aquachow"
+  },
+  "rolls": 1.5,
+  "consume_chance": 0.5
+}

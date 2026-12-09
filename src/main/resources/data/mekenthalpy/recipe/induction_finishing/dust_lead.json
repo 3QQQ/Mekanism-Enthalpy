@@ -1,0 +1,13 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:dusts/lead",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:ingot_lead",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 60
+}

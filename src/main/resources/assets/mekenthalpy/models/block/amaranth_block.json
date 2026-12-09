@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "mekenthalpy:block/amaranth_block",
+    "end": "mekenthalpy:block/amaranth_block_end"
+  }
+}

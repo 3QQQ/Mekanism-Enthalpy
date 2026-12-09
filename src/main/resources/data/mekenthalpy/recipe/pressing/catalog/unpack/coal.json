@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:coal_block",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:coal",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

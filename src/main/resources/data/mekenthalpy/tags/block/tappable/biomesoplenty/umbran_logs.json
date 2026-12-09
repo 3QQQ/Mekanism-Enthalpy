@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:umbran_log",
+      "required": false
+    }
+  ]
+}

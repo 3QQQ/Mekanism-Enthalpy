@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/invar",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/invar",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "mekenthalpy:polished_rich_slag"
+  },
+  "result": {
+    "id": "mekenthalpy:chiseled_rich_slag",
+    "count": 1
+  }
+}

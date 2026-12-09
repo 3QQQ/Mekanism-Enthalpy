@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CGC",
+    "MIM",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "tag": "c:ingots/tin"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "M": {
+      "item": "minecraft:bricks"
+    },
+    "I": {
+      "item": "minecraft:lava_bucket"
+    },
+    "B": {
+      "item": "mekanism:basic_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:nullifier"
+  }
+}

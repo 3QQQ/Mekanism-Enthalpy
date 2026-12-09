@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "mekenthalpy:block/frost_melon_side",
+    "end": "mekenthalpy:block/frost_melon_top"
+  }
+}

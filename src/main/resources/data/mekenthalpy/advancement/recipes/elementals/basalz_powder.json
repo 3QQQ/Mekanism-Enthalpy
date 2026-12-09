@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "input": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:basalz_rod"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "input"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:elementals/basalz_powder"
+    ]
+  }
+}

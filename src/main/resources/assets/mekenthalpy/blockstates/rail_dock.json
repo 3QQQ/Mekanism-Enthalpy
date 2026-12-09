@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "unload=false": {
+      "model": "mekenthalpy:block/rail_dock"
+    },
+    "unload=true": {
+      "model": "mekenthalpy:block/rail_dock_unload"
+    }
+  }
+}

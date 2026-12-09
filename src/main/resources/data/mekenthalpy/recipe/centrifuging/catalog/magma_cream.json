@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:magma_cream",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:slime_ball",
+    "count": 1
+  },
+  "secondary": {
+    "id": "minecraft:blaze_powder",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 100
+}

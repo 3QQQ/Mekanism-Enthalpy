@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "mekenthalpy:block/phyto_tnt",
+    "top": "mekenthalpy:block/phyto_tnt_top",
+    "bottom": "mekenthalpy:block/phyto_tnt_top"
+  }
+}

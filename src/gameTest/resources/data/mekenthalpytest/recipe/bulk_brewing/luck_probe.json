@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:bulk_brewing",
+  "batch_volume": 500,
+  "ticks": 20,
+  "energy_per_tick": 40,
+  "transformation": {
+    "input": {"fluid": "minecraft:water", "amount": 500},
+    "reagent": {"item": "minecraft:paper", "count": 2},
+    "output": {"id": "mekenthalpy:potion", "amount": 500, "components": {"minecraft:potion_contents": "minecraft:luck"}}
+  }
+}

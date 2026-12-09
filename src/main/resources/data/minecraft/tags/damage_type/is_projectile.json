@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:basalz_projectile",
+    "mekenthalpy:blitz_projectile",
+    "mekenthalpy:blizz_projectile"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "mekenthalpy:compost_contribution",
+  "ingredient": {
+    "item": "mekenthalpy:flax"
+  },
+  "contribution": 650
+}

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:cobblestone",
+    {
+      "id": "#c:cobblestones",
+      "required": false
+    }
+  ]
+}

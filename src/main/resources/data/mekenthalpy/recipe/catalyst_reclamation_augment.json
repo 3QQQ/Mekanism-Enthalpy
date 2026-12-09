@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "LCL",
+    " G "
+  ],
+  "key": {
+    "G": { "tag": "c:gears/constantan" },
+    "L": { "tag": "c:ingots/lead" },
+    "C": { "item": "mekanism:basic_control_circuit" }
+  },
+  "result": {
+    "id": "mekenthalpy:catalyst_reclamation_augment"
+  }
+}

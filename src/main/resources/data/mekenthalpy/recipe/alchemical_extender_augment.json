@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:brewing_stand"
+    },
+    {
+      "item": "mekanism:alloy_infused"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:alchemical_extender_augment"
+  }
+}

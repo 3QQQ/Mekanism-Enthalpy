@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:nether_wart_block",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:nether_wart",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "resume_only": true
+}

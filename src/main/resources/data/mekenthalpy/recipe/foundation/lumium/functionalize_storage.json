@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:functional_storage",
+  "category": "misc",
+  "pattern": [
+    "BD"
+  ],
+  "key": {
+    "B": {
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "c:storage_blocks/lumium"
+      },
+      "subtracted": {
+        "item": "mekenthalpy:lumium_block"
+      }
+    },
+    "D": {
+      "item": "mekenthalpy:packing_3x3_die"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:lumium_block"
+  }
+}

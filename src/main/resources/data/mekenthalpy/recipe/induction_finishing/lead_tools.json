@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:recycling/lead_tools",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:ingot_lead",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 60,
+  "experience_hundredths": 20,
+  "recover_enchantments": true,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "mekenthalpy:recycling/lead_tools"
+      }
+    }
+  ]
+}

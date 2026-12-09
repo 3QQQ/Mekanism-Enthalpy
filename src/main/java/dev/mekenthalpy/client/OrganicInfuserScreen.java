@@ -1,0 +1,74 @@
+package dev.mekenthalpy.client;
+
+import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.machine.FactoryGridLayout;
+import dev.mekenthalpy.machine.OrganicInfuserBlocks;
+import dev.mekenthalpy.machine.OrganicInfuserTile;
+import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import mekanism.client.gui.element.gauge.GaugeType;
+import mekanism.client.gui.element.progress.GuiProgress;
+import mekanism.client.gui.element.progress.IProgressInfoHandler;
+import mekanism.client.gui.element.progress.ProgressType;
+import mekanism.client.gui.element.tab.GuiEnergyTab;
+import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+
+@EventBusSubscriber(modid = Enthalpy.MOD_ID, value = Dist.CLIENT)
+public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicInfuserTile> {
+    public OrganicInfuserScreen(MekanismTileContainer<OrganicInfuserTile> menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.DUAL_INPUT);
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterMenuScreensEvent event) {
+        event.register(OrganicInfuserBlocks.MENU.get(), OrganicInfuserScreen::new);
+        event.register(OrganicInfuserBlocks.FACTORY_MENU.get(), OrganicInfuserScreen::new);
+    }
+
+    @Override
+    protected void addGuiElements() {
+        super.addGuiElements();
+        addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
+        if (factory) {
+            addFactoryPower(tile.energy());
+            addFluidPort(Component.translatable("menu.mekenthalpy.fluid_in"), 1, tile::liquid);
+        } else {
+            addRenderableWidget(new FluidTankGauge(tile::liquid, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 22, 15));
+            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
+            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this, 81, 38) {
+                @Override
+                public void updateTooltip(int mouseX, int mouseY) {
+                    setTooltip(tile.recoveringSeed() ? Tooltip.create(laneStatus(0)) : null);
+                }
+            });
+        }
+    }
+
+    @Override
+    protected double laneProgress(int line) {
+        return tile.scaledProgress(line);
+    }
+
+    @Override
+    protected int fluidDockRight() {
+        return imageWidth - 73;
+    }
+
+    @Override
+    protected Component laneStatus(int line) {
+        return tile.recoveringSeed(line) ? Component.translatable("menu.mekenthalpy.seed_reuse") : Component.empty();
+    }
+
+    @Override
+    protected void drawSingleMachine(GuiGraphics graphics) {
+        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_seed"), 72, 21, titleTextColor(), false);
+        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_nutrient"), 72, 53, titleTextColor(), false);
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "mekenthalpy:functional_storage",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/enderium"
+    },
+    "I": {
+      "item": "mekenthalpy:enderium_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:enderium_block"
+  }
+}

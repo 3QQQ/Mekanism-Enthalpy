@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:plates/silver",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:silver_dust",
+    "count": 1
+  }
+}

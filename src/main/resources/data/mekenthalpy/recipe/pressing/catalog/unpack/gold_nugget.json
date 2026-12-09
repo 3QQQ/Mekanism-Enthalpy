@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:gold_nugget",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

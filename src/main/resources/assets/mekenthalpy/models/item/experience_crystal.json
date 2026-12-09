@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "mekenthalpy:item/experience_crystal"},
+  "overrides": [
+    {
+      "predicate": {"mekenthalpy:experience_fill": 0.0001},
+      "model": "mekenthalpy:item/experience_crystal_partial"
+    },
+    {
+      "predicate": {"mekenthalpy:experience_fill": 1.0},
+      "model": "mekenthalpy:item/experience_crystal_full"
+    }
+  ]
+}

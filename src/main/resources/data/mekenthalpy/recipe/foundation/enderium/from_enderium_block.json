@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:enderium_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:enderium_ingot",
+    "count": 9
+  }
+}

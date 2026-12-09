@@ -1,0 +1,24 @@
+{
+  "values": [
+    "minecraft:iron_helmet",
+    "minecraft:iron_chestplate",
+    "minecraft:iron_leggings",
+    "minecraft:iron_boots",
+    {
+      "id": "#c:armor/iron",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/iron",
+      "required": false
+    },
+    {
+      "id": "#c:armors/iron",
+      "required": false
+    },
+    {
+      "id": "#forge:armors/iron",
+      "required": false
+    }
+  ]
+}

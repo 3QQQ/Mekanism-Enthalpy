@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:plates/netherite",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanism:dust_netherite",
+    "count": 1
+  }
+}

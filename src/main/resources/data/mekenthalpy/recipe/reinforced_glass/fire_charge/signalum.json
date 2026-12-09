@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:obsidian_glass"
+    },
+    {
+      "item": "mekenthalpy:obsidian_glass"
+    },
+    {
+      "tag": "mekenthalpy:glass_inputs/signalum"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:signalum_glass",
+    "count": 2
+  }
+}

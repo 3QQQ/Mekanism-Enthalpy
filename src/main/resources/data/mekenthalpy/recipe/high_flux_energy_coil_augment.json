@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "LCL",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/signalum"
+    },
+    "L": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "C": {
+      "item": "mekenthalpy:energy_coil_augment"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:high_flux_energy_coil_augment"
+  }
+}

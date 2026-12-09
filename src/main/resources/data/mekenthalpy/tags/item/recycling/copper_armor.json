@@ -1,0 +1,72 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/copper",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/copper",
+      "required": false
+    },
+    {
+      "id": "#c:armors/copper",
+      "required": false
+    },
+    {
+      "id": "#forge:armors/copper",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_boots",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_chestplate",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_helmet",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_leggings",
+      "required": false
+    },
+    {
+      "id": "copperequipment:copper_horse_armor",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_boots",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_chestplate",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_helmet",
+      "required": false
+    },
+    {
+      "id": "copperequipment:waxed_copper_leggings",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:jikjj_armor_boots",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:jikjj_armor_chestplate",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:jikjj_armor_helmet",
+      "required": false
+    },
+    {
+      "id": "copper_tools_and_armour:jikjj_armor_leggings",
+      "required": false
+    }
+  ]
+}

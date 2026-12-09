@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:rabbit_hide",
+    "count": 3
+  },
+  "mold": {
+    "item": "mekenthalpy:forming_mold"
+  },
+  "primary": {
+    "id": "minecraft:flint"
+  },
+  "ticks": 8,
+  "energy_per_tick": 12
+}

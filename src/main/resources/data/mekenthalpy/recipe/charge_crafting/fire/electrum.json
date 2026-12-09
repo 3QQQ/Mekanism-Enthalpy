@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "mekenthalpy:alloy_inputs/gold"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/silver"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:electrum_ingot",
+    "count": 2
+  }
+}

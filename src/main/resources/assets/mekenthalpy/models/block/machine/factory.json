@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [26, 146, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.625, 0.625, 0.625]
+    }
+  },
+  "textures": {
+    "front": "mekenthalpy:block/machine/mechanical_press",
+    "particle": "#side",
+    "bottom": "mekanism:block/factory/enriching/enriching_factory_bottom",
+    "side": "mekenthalpy:block/machine/factory_side",
+    "back": "mekanism:block/factory/enriching/enriching_factory_back",
+    "cover": "mekanism:block/factory/compressing/compressing_factory_top",
+    "rim": "mekanism:block/enrichment_chamber/bottom",
+    "fascia": "mekanism:block/factory/compressing/compressing_factory_front"
+  },
+  "elements": [
+    {
+      "name": "foot",
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "north": {
+          "texture": "#rim",
+          "uv": [0, 0, 16, 2],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#rim",
+          "uv": [0, 0, 16, 2],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [0, 0, 16, 2],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#rim",
+          "uv": [0, 0, 16, 2],
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#bottom",
+          "uv": [0, 0, 16, 16]
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "working_face",
+      "from": [0, 2, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [0, 0, 16, 16],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [0, 2, 16, 14],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [0, 2, 16, 14],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [0, 2, 16, 14],
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "module_cover",
+      "from": [0, 14, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "texture": "#fascia",
+          "uv": [0, 0, 16, 2],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#rim",
+          "uv": [0, 1, 16, 2],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [0, 1, 16, 2],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#rim",
+          "uv": [0, 1, 16, 2],
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#cover",
+          "uv": [0, 0, 16, 16],
+          "rotation": 180,
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

@@ -1,0 +1,6 @@
+{
+  "type": "mekenthalpy:fishing_bait",
+  "ingredient": {"item": "minecraft:wheat_seeds"},
+  "loot_table": "mekenthalpytest:deterministic_catch",
+  "consume_chance": 1.0
+}

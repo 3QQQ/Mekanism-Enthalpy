@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "mekenthalpytest:adaptive_feed",
+    "count": 2
+  },
+  "output": {
+    "id": "minecraft:amethyst_shard",
+    "count": 3,
+    "components": {
+      "minecraft:custom_data": {
+        "adapter_qa": true
+      }
+    }
+  }
+}

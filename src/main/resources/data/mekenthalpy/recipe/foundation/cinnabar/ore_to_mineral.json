@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:ores/cinnabar",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:cinnabar",
+    "count": 2
+  }
+}

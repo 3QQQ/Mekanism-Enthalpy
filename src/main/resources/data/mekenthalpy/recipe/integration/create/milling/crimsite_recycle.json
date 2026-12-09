@@ -1,0 +1,44 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "create:stone_types/crimsite"
+    },
+    "subtracted": {
+      "item": "create:crimsite"
+    },
+    "count": 1
+  },
+  "result": {
+    "id": "create:crushed_raw_iron",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:iron_nugget",
+      "count": 1
+    },
+    "chance_per_10000": 4000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_guaranteed": false,
+    "primary_bonus_per_10000": 4000
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:crimsite"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:crushed_raw_iron"
+    }
+  ]
+}

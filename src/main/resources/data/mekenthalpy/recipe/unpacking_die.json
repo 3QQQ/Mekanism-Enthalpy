@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PMP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "M": {
+      "item": "mekenthalpy:forming_mold"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:unpacking_die"
+  }
+}

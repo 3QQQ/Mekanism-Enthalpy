@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:alloy_inputs/tin",
+    "count": 3
+  },
+  "flux": {
+    "tag": "mekenthalpy:alloy_inputs/silver",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:lumium_ingot",
+    "count": 4
+  },
+  "ticks": 120,
+  "energy_per_tick": 250,
+  "additive": {
+    "item": "minecraft:glowstone_dust",
+    "count": 2
+  }
+}

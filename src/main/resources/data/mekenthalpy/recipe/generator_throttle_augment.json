@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "RCR",
+    " G "
+  ],
+  "key": {
+    "S": {"tag": "c:plates/signalum"},
+    "R": {"item": "minecraft:comparator"},
+    "C": {"item": "mekanism:advanced_control_circuit"},
+    "G": {"tag": "c:ingots/gold"}
+  },
+  "result": {"id": "mekenthalpy:generator_throttle_augment"}
+}

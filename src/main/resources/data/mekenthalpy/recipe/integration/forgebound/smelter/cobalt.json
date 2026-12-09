@@ -1,0 +1,28 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "forgebound:cobalt_ore",
+    "count": 1
+  },
+  "result": {
+    "id": "forgebound:cobalt_ingot",
+    "count": 2
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "experience_hundredths": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "forgebound"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "forgebound:cobalt_ore"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "forgebound:cobalt_ingot"
+    }
+  ]
+}

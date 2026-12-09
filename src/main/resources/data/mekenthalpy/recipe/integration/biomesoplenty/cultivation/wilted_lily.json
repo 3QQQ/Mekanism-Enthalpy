@@ -1,0 +1,32 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "biomesoplenty:wilted_lily",
+    "count": 1
+  },
+  "nutrient": {
+    "item": "minecraft:bone_meal",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 250
+  },
+  "harvest": {
+    "id": "biomesoplenty:wilted_lily",
+    "count": 2
+  },
+  "ticks": 80,
+  "energy_per_tick": 30,
+  "allow_seed_recovery": true,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:wilted_lily"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:plates/gold",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanism:dust_gold",
+    "count": 1
+  }
+}

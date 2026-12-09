@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/constantan",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:constantan_dust"
+  }
+}

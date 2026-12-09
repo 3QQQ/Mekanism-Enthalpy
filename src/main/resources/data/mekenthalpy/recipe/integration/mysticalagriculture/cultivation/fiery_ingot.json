@@ -1,0 +1,52 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {
+    "item": "mysticalagriculture:fiery_ingot_seeds",
+    "count": 1
+  },
+  "nutrient": {
+    "item": "minecraft:bone_meal",
+    "count": 1
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 1000
+  },
+  "harvest": {
+    "id": "mysticalagriculture:fiery_ingot_essence",
+    "count": 1
+  },
+  "ticks": 200,
+  "energy_per_tick": 500,
+  "retain_seed": true,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mysticalagriculture"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "mysticalagriculture:fiery_ingot_seeds"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "mysticalagriculture:fiery_ingot_essence"
+    },
+    {
+      "type": "mekenthalpy:optional_mod_condition",
+      "modid": "mysticalagriculture",
+      "condition": {
+        "type": "mysticalagriculture:crop_enabled",
+        "crop": "mysticalagriculture:fiery_ingot"
+      }
+    },
+    {
+      "type": "mekenthalpy:optional_mod_condition",
+      "modid": "mysticalagriculture",
+      "condition": {
+        "type": "mysticalagriculture:crop_has_material",
+        "crop": "mysticalagriculture:fiery_ingot"
+      }
+    }
+  ]
+}

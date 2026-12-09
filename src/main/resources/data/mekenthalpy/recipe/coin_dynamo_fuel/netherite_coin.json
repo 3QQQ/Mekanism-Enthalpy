@@ -1,0 +1,10 @@
+{
+  "type": "mekenthalpy:combustion_fuel",
+  "generator": "coin",
+  "input": {
+    "item": "mekenthalpy:netherite_coin",
+    "count": 1
+  },
+  "burn_ticks": 160,
+  "energy_per_tick": 125
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:hellbark_leaves",
+      "required": false
+    }
+  ]
+}

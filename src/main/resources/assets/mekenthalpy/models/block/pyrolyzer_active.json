@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/pyrolyzer",
+  "textures": {
+    "front": "mekenthalpy:block/machine/pyrolyzer_active"
+  }
+}

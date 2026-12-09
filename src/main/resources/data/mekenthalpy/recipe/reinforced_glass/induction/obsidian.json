@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:obsidians/normal",
+    "count": 1
+  },
+  "flux": {
+    "tag": "mekenthalpy:glass_inputs/quartz",
+    "count": 1
+  },
+  "additive": {
+    "tag": "c:sands",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:obsidian_glass",
+    "count": 2
+  },
+  "ticks": 80,
+  "energy_per_tick": 60
+}

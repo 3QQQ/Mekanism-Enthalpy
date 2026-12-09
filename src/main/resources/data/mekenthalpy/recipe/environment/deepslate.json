@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:rock_generating",
+  "adjacent": "minecraft:packed_ice",
+  "below": "minecraft:magma_block",
+  "result": {
+    "id": "minecraft:deepslate"
+  },
+  "ticks": 20
+}

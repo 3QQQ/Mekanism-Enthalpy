@@ -1,0 +1,192 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "display": {
+    "gui": { "rotation": [26, 146, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625] }
+  },
+  "textures": {
+    "front": "mekenthalpy:block/machine/fractionator",
+    "particle": "#side",
+    "side": "mekanism:block/enrichment_chamber/left",
+    "back": "mekanism:block/enrichment_chamber/back",
+    "bottom": "mekanism:block/enrichment_chamber/bottom",
+    "deck": "mekanism:block/models/rotary_condensentrator",
+    "socket": "mekanism:block/models/ports",
+    "port_led": "mekanism:block/models/ports_led"
+  },
+  "elements": [
+    {
+      "name": "plinth",
+      "from": [0, 0, 0],
+      "to": [16, 3, 16],
+      "faces": {
+        "north": {
+          "texture": "#deck",
+          "uv": [8, 8, 16, 9.5],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#deck",
+          "uv": [8, 8, 16, 9.5],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#deck",
+          "uv": [8, 8, 16, 9.5],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#deck",
+          "uv": [8, 8, 16, 9.5],
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#deck",
+          "uv": [0, 0, 8, 8]
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "process_chamber",
+      "from": [0.5, 3, 0.5],
+      "to": [15.5, 14, 15.5],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [0, 0, 16, 16]
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [0, 3, 16, 14]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [0, 3, 16, 14]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [0, 3, 16, 14]
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "cover",
+      "from": [0, 14, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "texture": "#deck",
+          "uv": [0, 7, 8, 8],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#deck",
+          "uv": [0, 7, 8, 8],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#deck",
+          "uv": [0, 7, 8, 8],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#deck",
+          "uv": [0, 7, 8, 8],
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#deck",
+          "uv": [0, 0, 8, 8],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    },
+    {
+      "name": "west_socket",
+      "from": [0.04, 4, 5],
+      "to": [0.89, 12, 13],
+      "faces": {
+        "north": {
+          "texture": "#bottom"
+        },
+        "south": {
+          "texture": "#bottom"
+        },
+        "west": {
+          "texture": "#socket",
+          "uv": [0, 0, 8, 8]
+        },
+        "east": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    },
+    {
+      "name": "west_gasket",
+      "from": [0.022000000000000002, 4, 5],
+      "to": [0.022000000000000002, 12, 13],
+      "faces": {
+        "west": {
+          "texture": "#port_led",
+          "uv": [0, 8, 8, 16]
+        }
+      }
+    },
+    {
+      "name": "east_socket",
+      "from": [15.110000000000001, 4, 3],
+      "to": [15.96, 12, 11],
+      "faces": {
+        "north": {
+          "texture": "#bottom"
+        },
+        "south": {
+          "texture": "#bottom"
+        },
+        "west": {
+          "texture": "#bottom"
+        },
+        "east": {
+          "texture": "#socket",
+          "uv": [0, 0, 8, 8]
+        },
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    },
+    {
+      "name": "east_gasket",
+      "from": [15.978000000000002, 4, 3],
+      "to": [15.978000000000002, 12, 11],
+      "faces": {
+        "east": {
+          "texture": "#port_led",
+          "uv": [8, 0, 16, 8]
+        }
+      }
+    }
+  ]
+}

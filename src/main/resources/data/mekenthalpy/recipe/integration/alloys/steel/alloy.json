@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:alloy_inputs/iron",
+    "count": 1
+  },
+  "flux": {
+    "tag": "c:coal_coke",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:ingot_steel",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 60
+}

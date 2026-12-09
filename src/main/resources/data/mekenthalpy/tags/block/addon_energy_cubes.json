@@ -1,0 +1,12 @@
+{
+  "values": [
+    {"id": "evolvedmekanism:overclocked_energy_cube", "required": false},
+    {"id": "evolvedmekanism:quantum_energy_cube", "required": false},
+    {"id": "evolvedmekanism:dense_energy_cube", "required": false},
+    {"id": "evolvedmekanism:multiversal_energy_cube", "required": false},
+    {"id": "mekanism_extras:absolute_energy_cube", "required": false},
+    {"id": "mekanism_extras:supreme_energy_cube", "required": false},
+    {"id": "mekanism_extras:cosmic_energy_cube", "required": false},
+    {"id": "mekanism_extras:infinite_energy_cube", "required": false}
+  ]
+}

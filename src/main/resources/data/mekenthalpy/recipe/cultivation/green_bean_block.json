@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "tag": "c:crops/green_bean"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:green_bean_block"
+  }
+}

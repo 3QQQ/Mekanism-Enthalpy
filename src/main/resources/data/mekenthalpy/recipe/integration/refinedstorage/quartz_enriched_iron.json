@@ -1,0 +1,12 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {"tag": "mekenthalpy:alloy_inputs/iron", "count": 3},
+  "flux": {"tag": "mekenthalpy:alloy_inputs/quartz", "count": 1},
+  "result": {"id": "refinedstorage:quartz_enriched_iron", "count": 4},
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "refinedstorage"},
+    {"type": "neoforge:item_exists", "item": "refinedstorage:quartz_enriched_iron"}
+  ]
+}

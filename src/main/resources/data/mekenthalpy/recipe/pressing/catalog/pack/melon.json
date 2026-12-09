@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:melon_slice",
+    "count": 9
+  },
+  "primary": {
+    "id": "minecraft:melon",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "mekenthalpy:block/tomato_block",
+    "end": "mekenthalpy:block/tomato_block_end"
+  }
+}

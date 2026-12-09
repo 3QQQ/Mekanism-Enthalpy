@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RKR",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "R": {
+      "item": "mekanism:advanced_control_circuit"
+    },
+    "K": {
+      "item": "minecraft:blaze_powder"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:generator_fuel_recovery_augment"
+  }
+}

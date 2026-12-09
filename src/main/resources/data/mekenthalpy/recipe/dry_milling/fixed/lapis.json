@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:gems/lapis",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:dust_lapis_lazuli",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "tag": "c:dusts/bronze",
+    "count": 4
+  },
+  "primary": {
+    "id": "mekanism:dust_copper",
+    "count": 3
+  },
+  "secondary": {
+    "id": "mekanism:dust_tin",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 100
+}

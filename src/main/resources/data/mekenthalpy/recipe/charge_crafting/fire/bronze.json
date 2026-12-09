@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/copper"
+    },
+    {
+      "tag": "mekenthalpy:alloy_inputs/tin"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekanism:ingot_bronze",
+    "count": 4
+  }
+}

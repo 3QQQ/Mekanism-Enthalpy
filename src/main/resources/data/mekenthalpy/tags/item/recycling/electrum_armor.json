@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/electrum",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/electrum",
+      "required": false
+    }
+  ]
+}

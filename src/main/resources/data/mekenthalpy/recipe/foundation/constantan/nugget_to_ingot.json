@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:nuggets/constantan"
+    },
+    "I": {
+      "item": "mekenthalpy:constantan_nugget"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:constantan_ingot"
+  }
+}

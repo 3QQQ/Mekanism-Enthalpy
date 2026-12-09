@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "mekenthalpy:block/coffee_block",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "mekenthalpy:block/coffee_block"
+    },
+    "axis=z": {
+      "model": "mekenthalpy:block/coffee_block",
+      "x": 90
+    }
+  }
+}

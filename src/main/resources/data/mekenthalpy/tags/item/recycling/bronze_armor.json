@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "#c:armor/bronze",
+      "required": false
+    },
+    {
+      "id": "#forge:armor/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:armors/bronze",
+      "required": false
+    },
+    {
+      "id": "#forge:armors/bronze",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:bronze_boots",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:bronze_chestplate",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:bronze_helmet",
+      "required": false
+    },
+    {
+      "id": "mekanismtools:bronze_leggings",
+      "required": false
+    }
+  ]
+}

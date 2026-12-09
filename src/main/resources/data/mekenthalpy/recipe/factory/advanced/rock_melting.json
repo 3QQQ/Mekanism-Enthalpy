@@ -1,0 +1,26 @@
+{
+  "type": "mekanism:mek_data",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IPI",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "tag": "mekanism:alloys/infused"
+    },
+    "C": {
+      "tag": "c:circuits/advanced"
+    },
+    "I": {
+      "tag": "c:ingots/osmium"
+    },
+    "P": {
+      "item": "mekenthalpy:basic_rock_melting_factory"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:advanced_rock_melting_factory"
+  }
+}

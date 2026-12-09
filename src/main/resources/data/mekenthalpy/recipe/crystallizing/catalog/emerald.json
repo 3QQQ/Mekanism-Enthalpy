@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "tag": "c:dusts/emerald",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 2000
+  },
+  "primary": {
+    "id": "minecraft:emerald"
+  },
+  "ticks": 100,
+  "energy_per_tick": 200
+}

@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:iron_sword",
+    "minecraft:iron_pickaxe",
+    "minecraft:iron_axe",
+    "minecraft:iron_shovel",
+    "minecraft:iron_hoe",
+    {
+      "id": "#c:tools/iron",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/iron",
+      "required": false
+    }
+  ]
+}

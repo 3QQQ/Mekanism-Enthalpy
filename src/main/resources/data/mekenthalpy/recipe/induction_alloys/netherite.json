@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:alloy_inputs/gold",
+    "count": 4
+  },
+  "flux": {
+    "item": "minecraft:netherite_scrap",
+    "count": 4
+  },
+  "result": {
+    "id": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 50
+}

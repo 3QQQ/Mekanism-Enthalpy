@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "MGM",
+    "PIP",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:ingots/invar"
+    },
+    "G": {
+      "tag": "c:gears/constantan"
+    },
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "I": {
+      "item": "minecraft:piston"
+    },
+    "C": {
+      "item": "mekanism:basic_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:igneous_extruder"
+  }
+}

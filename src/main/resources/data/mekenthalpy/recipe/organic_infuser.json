@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["GBG", "CSC", "GPG"],
+  "key": {
+    "G": {"item": "mekanism:structural_glass"},
+    "B": {"item": "mekanism:bio_fuel"},
+    "C": {"item": "mekanism:basic_control_circuit"},
+    "S": {"item": "mekanism:steel_casing"},
+    "P": {"item": "mekanism:basic_mechanical_pipe"}
+  },
+  "result": {"id": "mekenthalpy:organic_infuser"}
+}

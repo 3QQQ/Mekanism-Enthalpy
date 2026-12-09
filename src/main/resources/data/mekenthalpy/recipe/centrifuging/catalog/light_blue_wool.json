@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:light_blue_wool",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:white_wool",
+    "count": 1
+  },
+  "secondary": {
+    "id": "minecraft:light_blue_dye",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 40
+}

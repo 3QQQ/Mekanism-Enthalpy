@@ -1,0 +1,34 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "item": "create:cinder_flour",
+    "count": 1
+  },
+  "fluid_input": {
+    "type": "neoforge:components",
+    "fluids": [
+      "mekenthalpy:potion"
+    ],
+    "components": {
+      "minecraft:potion_contents": "minecraft:night_vision"
+    },
+    "strict": true,
+    "amount": 25
+  },
+  "result": {
+    "id": "minecraft:glowstone_dust",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:cinder_flour"
+    }
+  ]
+}

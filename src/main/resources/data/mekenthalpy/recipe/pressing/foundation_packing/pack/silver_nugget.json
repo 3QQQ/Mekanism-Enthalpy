@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:nuggets/silver",
+    "count": 9
+  },
+  "primary": {
+    "id": "mekenthalpy:silver_ingot",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

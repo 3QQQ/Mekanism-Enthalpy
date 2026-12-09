@@ -1,0 +1,16 @@
+{
+  "values": [
+    "mekanism:basic_chemical_tank",
+    "mekanism:advanced_chemical_tank",
+    "mekanism:elite_chemical_tank",
+    "mekanism:ultimate_chemical_tank",
+    {"id": "evolvedmekanism:overclocked_chemical_tank", "required": false},
+    {"id": "evolvedmekanism:quantum_chemical_tank", "required": false},
+    {"id": "evolvedmekanism:dense_chemical_tank", "required": false},
+    {"id": "evolvedmekanism:multiversal_chemical_tank", "required": false},
+    {"id": "mekanism_extras:absolute_chemical_tank", "required": false},
+    {"id": "mekanism_extras:supreme_chemical_tank", "required": false},
+    {"id": "mekanism_extras:cosmic_chemical_tank", "required": false},
+    {"id": "mekanism_extras:infinite_chemical_tank", "required": false}
+  ]
+}

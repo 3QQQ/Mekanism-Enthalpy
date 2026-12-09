@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "item": "minecraft:amethyst_shard",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 2000
+  },
+  "primary": {
+    "id": "minecraft:amethyst_cluster"
+  },
+  "ticks": 100,
+  "energy_per_tick": 200
+}

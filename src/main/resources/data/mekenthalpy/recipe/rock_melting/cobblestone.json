@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:rock_melting",
+  "input": {
+    "tag": "c:cobblestones/normal",
+    "count": 1
+  },
+  "output": {
+    "id": "minecraft:lava",
+    "amount": 125
+  },
+  "ticks": 80,
+  "energy_per_tick": 500,
+  "minimum_batch_energy": 26000,
+  "heat_retention_ticks": 100
+}

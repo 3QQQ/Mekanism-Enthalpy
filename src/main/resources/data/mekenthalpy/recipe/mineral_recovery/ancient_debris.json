@@ -1,0 +1,25 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "minecraft:ancient_debris",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:netherite_scrap",
+    "count": 2
+  },
+  "ticks": 120,
+  "energy_per_tick": 120,
+  "mineral_yield": {
+    "primary_locked": true,
+    "tailings": {
+      "stack": {
+        "id": "mekenthalpy:rich_slag",
+        "count": 1
+      },
+      "chance_per_10000": 2000,
+      "catalyst_locked": true
+    }
+  },
+  "experience_hundredths": 200
+}

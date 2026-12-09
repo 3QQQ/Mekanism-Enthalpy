@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:organic_infusing",
+  "seed": {"item": "minecraft:wheat_seeds", "count": 1},
+  "nutrient": {"tag": "mekenthalpy:enriched_organic_nutrients", "count": 1},
+  "liquid": {"tag": "minecraft:water", "amount": 125},
+  "harvest": {"id": "minecraft:wheat", "count": 1},
+  "ticks": 80,
+  "energy_per_tick": 30,
+  "allow_seed_recovery": true,
+  "cultivation": {
+    "harvest_per_10000": 20000,
+    "seed_return": {"stack":{"id":"minecraft:wheat_seeds","count":1},"per_10000":11000},
+    "experience_hundredths": 15
+  },
+  "resume_only": true
+}

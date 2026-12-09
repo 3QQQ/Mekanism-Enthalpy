@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:fishing_bait",
+  "ingredient": {
+    "item": "mekenthalpy:deep_aquachow"
+  },
+  "rolls": 1.75,
+  "consume_chance": 0.4,
+  "loot_table": "mekenthalpy:gameplay/fishing/deep"
+}

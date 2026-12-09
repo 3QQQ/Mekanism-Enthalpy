@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:diamond_axe",
+    "minecraft:diamond_hoe",
+    "minecraft:diamond_pickaxe",
+    "minecraft:diamond_shovel",
+    "minecraft:diamond_sword",
+    {
+      "id": "#c:tools/diamond",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/diamond",
+      "required": false
+    }
+  ]
+}

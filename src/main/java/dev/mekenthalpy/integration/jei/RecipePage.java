@@ -1,0 +1,155 @@
+package dev.mekenthalpy.integration.jei;
+
+import dev.mekenthalpy.integration.mekanism.EnthalpyEnergyDisplay;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import mekanism.common.util.text.EnergyDisplay;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+
+record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component>> lines) {
+    Component lineText(int index) {
+        return lines.get(index).get();
+    }
+
+    record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Component tooltip) {
+    }
+
+    static final class Builder {
+        private final ResourceLocation id;
+        private final List<Slot> slots = new ArrayList<>();
+        private final List<Supplier<Component>> lines = new ArrayList<>();
+        private boolean missingInput;
+
+        Builder(ResourceLocation id) {
+            this.id = id;
+        }
+
+        Builder input(SizedIngredient input) {
+            return items(RecipeIngredientRole.INPUT, List.of(input.getItems()), null);
+        }
+
+        Builder input(List<ItemStack> input) {
+            return items(RecipeIngredientRole.INPUT, input, null);
+        }
+
+        Builder input(Ingredient input) {
+            return input(List.of(input.getItems()));
+        }
+
+        Builder input(SizedFluidIngredient input) {
+            return fluids(RecipeIngredientRole.INPUT, List.of(input.getFluids()), null);
+        }
+
+        Builder input(FluidStack input) {
+            return fluids(RecipeIngredientRole.INPUT, List.of(input), null);
+        }
+
+        private Builder fluids(RecipeIngredientRole role, List<FluidStack> input, Component tooltip) {
+            var visible = input.stream().filter(stack -> !stack.isEmpty()).map(FluidStack::copy).toList();
+            missingInput |= role != RecipeIngredientRole.OUTPUT && visible.isEmpty();
+            slots.add(new Slot(role, List.of(), visible, tooltip));
+            return this;
+        }
+
+        Builder condition(List<ItemStack> blocks, Component tooltip) {
+            return items(RecipeIngredientRole.CATALYST, blocks, tooltip);
+        }
+
+        Builder condition(FluidStack fluid, Component tooltip) {
+            return fluids(RecipeIngredientRole.CATALYST, List.of(fluid), tooltip);
+        }
+
+        Builder catalyst(Ingredient catalyst) {
+            return items(RecipeIngredientRole.CATALYST, List.of(catalyst.getItems()), Component.translatable("mekenthalpy.jei.reused"));
+        }
+
+        Builder retainedInput(SizedIngredient ingredient) {
+            return items(RecipeIngredientRole.CATALYST, List.of(ingredient.getItems()), Component.translatable("mekenthalpy.jei.reused"));
+        }
+
+        Builder output(ItemStack output) {
+            return output(output, 10_000);
+        }
+
+        Builder output(ItemStack output, Component tooltip) {
+            return output.isEmpty() ? this : items(RecipeIngredientRole.OUTPUT, List.of(output), tooltip);
+        }
+
+        Builder output(ItemStack output, int weight) {
+            if (weight <= 0 || output.isEmpty()) {
+                return this;
+            }
+            Component info = null;
+            if (weight != 10_000) {
+                int rolls = weight / 10_000;
+                String chance = BigDecimal.valueOf(weight % 10_000, 2).stripTrailingZeros().toPlainString();
+                info = Component.translatable("mekenthalpy.jei.yield", rolls, chance);
+            }
+            return output(output, info);
+        }
+
+        Builder output(FluidStack output) {
+            if (!output.isEmpty()) {
+                return fluids(RecipeIngredientRole.OUTPUT, List.of(output), null);
+            }
+            return this;
+        }
+
+        private Builder items(RecipeIngredientRole role, List<ItemStack> options, Component tooltip) {
+            var items = options.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
+            missingInput |= role != RecipeIngredientRole.OUTPUT && items.isEmpty();
+            slots.add(new Slot(role, items, List.of(), tooltip));
+            return this;
+        }
+
+        Builder line(String key, Object... args) {
+            var text = Component.translatable("mekenthalpy.jei." + key, args);
+            lines.add(() -> text);
+            return this;
+        }
+
+        Builder work(int ticks, int energyPerTick) {
+            return workTotal(ticks, (long) ticks * energyPerTick);
+        }
+
+        Builder workTotal(int ticks, long energy) {
+            lines.add(() -> Component.translatable("mekenthalpy.jei.work", ticks, EnergyDisplay.of(energy).getTextComponent()));
+            return this;
+        }
+
+        Builder experience(int hundredths) {
+            if (hundredths > 0) {
+                line("experience", BigDecimal.valueOf(hundredths, 2).stripTrailingZeros().toPlainString());
+            }
+            return this;
+        }
+
+        Builder fuel(int ticks, int energyPerTick) {
+            long total = (long) ticks * energyPerTick;
+            lines.add(() -> Component.translatable("mekenthalpy.jei.fuel", EnergyDisplay.of(total).getTextComponent(),
+                    EnthalpyEnergyDisplay.perTick(energyPerTick)));
+            return this;
+        }
+
+        Builder enchantmentFuel(long energy, long perLevel) {
+            lines.add(() -> Component.translatable("mekenthalpy.jei.enchantment_fuel",
+                    EnergyDisplay.of(energy).getTextComponent(), EnergyDisplay.of(perLevel).getTextComponent()));
+            return this;
+        }
+
+        void addTo(List<RecipePage> pages) {
+            if (!missingInput) {
+                pages.add(new RecipePage(id, List.copyOf(slots), List.copyOf(lines)));
+            }
+        }
+    }
+}

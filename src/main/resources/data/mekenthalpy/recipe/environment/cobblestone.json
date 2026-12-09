@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:rock_generating",
+  "adjacent": "minecraft:water",
+  "result": {
+    "id": "minecraft:cobblestone"
+  },
+  "ticks": 20
+}

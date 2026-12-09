@@ -1,0 +1,31 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:ingots/iron",
+    "count": 1
+  },
+  "flux": {
+    "item": "minecraft:emerald",
+    "count": 1
+  },
+  "additive": {
+    "item": "minecraft:rotten_flesh",
+    "count": 16
+  },
+  "result": {
+    "id": "forgebound:pig_iron_ingot",
+    "count": 1
+  },
+  "ticks": 100,
+  "energy_per_tick": 80,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "forgebound"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "forgebound:pig_iron_ingot"
+    }
+  ]
+}

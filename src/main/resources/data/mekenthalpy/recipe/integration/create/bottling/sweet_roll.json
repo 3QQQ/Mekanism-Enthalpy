@@ -1,0 +1,27 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "item": "minecraft:bread",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "c:milk",
+    "amount": 250
+  },
+  "result": {
+    "id": "create:sweet_roll",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:sweet_roll"
+    }
+  ]
+}

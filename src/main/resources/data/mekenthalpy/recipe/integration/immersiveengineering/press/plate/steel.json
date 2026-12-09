@@ -1,0 +1,30 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "immersiveengineering:ingot_steel",
+    "count": 1
+  },
+  "primary": {
+    "id": "immersiveengineering:plate_steel",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:forming_mold"
+  },
+  "ticks": 40,
+  "energy_per_tick": 40,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "immersiveengineering"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "immersiveengineering:ingot_steel"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "immersiveengineering:plate_steel"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:sweet_berries",
+    "count": 9
+  },
+  "primary": {
+    "id": "quark:berry_sack",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_3x3_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "quark"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "quark:berry_sack"
+    }
+  ]
+}

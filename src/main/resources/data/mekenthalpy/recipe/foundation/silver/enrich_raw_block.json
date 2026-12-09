@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:storage_blocks/raw_silver",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:silver_dust",
+    "count": 12
+  }
+}

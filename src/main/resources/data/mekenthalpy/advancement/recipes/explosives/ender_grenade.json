@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "component": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:ender_tnt"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "component"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:explosives/ender_grenade"
+    ]
+  }
+}

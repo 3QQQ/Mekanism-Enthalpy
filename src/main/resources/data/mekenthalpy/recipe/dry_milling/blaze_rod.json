@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:rods/blaze",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:blaze_powder",
+    "count": 3
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekanism:dust_sulfur",
+      "count": 1
+    },
+    "chance_per_10000": 2500
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {}
+}

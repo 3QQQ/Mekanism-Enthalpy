@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "item": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "c:experience",
+    "amount": 250
+  },
+  "result": {
+    "id": "minecraft:experience_bottle"
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "metering_floor": 250
+}

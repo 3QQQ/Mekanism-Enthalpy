@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {"item": "minecraft:paper", "count": 1},
+  "result": {"id": "minecraft:iron_ingot", "count": 2},
+  "byproduct": {"stack": {"id": "mekenthalpy:nickel_ingot"}, "chance_per_10000": 10000},
+  "ticks": 40,
+  "energy_per_tick": 60,
+  "mineral_yield": {
+    "tailings": {"stack": {"id": "mekenthalpy:rich_slag"}, "chance_per_10000": 10000}
+  }
+}

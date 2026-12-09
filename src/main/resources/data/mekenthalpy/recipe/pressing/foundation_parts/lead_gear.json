@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:ingots/lead",
+    "count": 4
+  },
+  "mold": {
+    "item": "mekenthalpy:gear_die"
+  },
+  "primary": {
+    "id": "mekenthalpy:lead_gear"
+  },
+  "ticks": 40,
+  "energy_per_tick": 50
+}

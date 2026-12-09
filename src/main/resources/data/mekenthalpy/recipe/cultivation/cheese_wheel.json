@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:milk_bucket"
+    },
+    {
+      "item": "minecraft:milk_bucket"
+    },
+    {
+      "item": "mekanism:salt"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:cheese_wheel"
+  }
+}

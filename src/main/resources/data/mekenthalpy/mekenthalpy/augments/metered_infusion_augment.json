@@ -1,0 +1,13 @@
+{
+  "machine_types": [
+    "mekenthalpy:fluid_transposer",
+    "mekenthalpy:basic_fluid_transposing_factory",
+    "mekenthalpy:advanced_fluid_transposing_factory",
+    "mekenthalpy:elite_fluid_transposing_factory",
+    "mekenthalpy:ultimate_fluid_transposing_factory"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "specialization": "metered_infusion",
+  "fluid_usage_multiplier": 0.8
+}

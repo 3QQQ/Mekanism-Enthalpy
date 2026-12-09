@@ -1,0 +1,9 @@
+{
+  "type": "mekenthalpy:organic_catalyst",
+  "ingredient": {"item": "minecraft:bone_meal"},
+  "harvest_multiplier": 15000,
+  "byproduct_multiplier": 15000,
+  "energy_multiplier": 8000,
+  "minimum_chance": 1000,
+  "use_chance": 5000
+}

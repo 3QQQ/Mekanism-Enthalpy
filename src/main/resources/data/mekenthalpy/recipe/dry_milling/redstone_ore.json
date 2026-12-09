@@ -1,0 +1,32 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ores/redstone",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:redstone",
+    "count": 6
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekenthalpy:cinnabar",
+      "count": 1
+    },
+    "chance_per_10000": 2500,
+    "catalyst_locked": true
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_bonus_per_10000": 5000,
+    "tailings": {
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      },
+      "chance_per_10000": 2000
+    }
+  },
+  "experience_hundredths": 20
+}

@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:gems/quartz",
+    "count": 4
+  },
+  "primary": {
+    "id": "minecraft:quartz_block",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_2x2_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

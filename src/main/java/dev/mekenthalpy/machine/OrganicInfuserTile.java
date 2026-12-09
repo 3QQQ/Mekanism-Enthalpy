@@ -1,0 +1,598 @@
+package dev.mekenthalpy.machine;
+
+import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
+import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
+import dev.mekenthalpy.recipe.MachineRecipeIndex;
+import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
+import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
+import dev.mekenthalpy.recipe.OrganicInfusingRecipe.Counts;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.api.SerializationConstants;
+import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
+import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
+import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
+import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
+import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.sync.SyncableBoolean;
+import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.container.sync.SyncableLong;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
+import mekanism.common.inventory.slot.OutputInventorySlot;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.tile.component.config.ConfigInfo;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.component.config.slot.FluidSlotInfo;
+import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.util.MekanismUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+public final class OrganicInfuserTile extends ExperienceProducerTile
+        implements MachineUpgrades.SeedRecoveryHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.ByproductEnrichmentHost,
+        MachineUpgrades.CatalystReclamationHost {
+    private static final String WORK = "mekenthalpy_organic_infusing_work";
+    private static final String FACTORY_WORK = "mekenthalpy_organic_infusing_lines";
+    private final MachineRecipeIndex<OrganicInfusingRecipe.Input, OrganicInfusingRecipe> recipes =
+            new MachineRecipeIndex<>(OrganicInfusingRecipe.TYPE, OrganicInfusingRecipe.PROCESSING_SIGNATURE);
+    private final MachineRecipeIndex<SingleRecipeInput, OrganicCatalystRecipe> catalysts =
+            new MachineRecipeIndex<>(OrganicCatalystRecipe.TYPE, OrganicCatalystRecipe.CODEC.codec());
+
+    private AugmentableMachineEnergy<OrganicInfuserTile> energy;
+    // Mekanism calls the virtual container factories from its constructor, fluids before items.
+    private List<Line> lines;
+    private EnergyInventorySlot chargeSlot;
+    private OutputInventorySlot returnedSeeds;
+    private OutputInventorySlot byproducts;
+    private int firstLine;
+    private long energyUsed;
+
+    public OrganicInfuserTile(BlockPos pos, BlockState state) {
+        super(state.getBlockHolder(), pos, state);
+        ConfigInfo items = configComponent.getConfig(TransmissionType.ITEM);
+        items.addSlotInfo(DataType.INPUT_1, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.seed).toList()));
+        items.addSlotInfo(DataType.INPUT_2, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.nutrient).toList()));
+        List<IInventorySlot> outputs = new ArrayList<>();
+        lines.forEach(line -> outputs.add(line.harvest));
+        outputs.add(returnedSeeds);
+        outputs.add(byproducts);
+        items.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputs));
+        MachinePortRoles.items(items);
+        items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, chargeSlot));
+        items.setDataType(DataType.INPUT_1, RelativeSide.LEFT);
+        items.setDataType(DataType.INPUT_2, RelativeSide.RIGHT);
+        items.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
+        items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
+
+        ConfigInfo fluids = configComponent.getConfig(TransmissionType.FLUID);
+        fluids.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, lines.stream().map(line -> line.liquid).toList()));
+        fluids.setCanEject(false);
+        fluids.setDataType(DataType.INPUT, RelativeSide.BACK);
+        ConfigInfo power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
+        power.setDataType(DataType.INPUT, RelativeSide.TOP);
+        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        ejectorComponent = new TileComponentEjector(this);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+    }
+
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        EnergyContainerHelper holder = EnergyContainerHelper.forSideWithConfig(this);
+        energy = new AugmentableMachineEnergy<>(this, listener);
+        holder.addContainer(energy);
+        return holder.build();
+    }
+
+    @Override
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
+        FluidTankHelper holder = FluidTankHelper.forSideWithConfig(this);
+        int count = ((OrganicInfuserBlocks.InfuserBlock) getBlockHolder().value()).variant().lines();
+        var allocated = new ArrayList<Line>(count);
+        for (int i = 0; i < count; i++) {
+            allocated.add(new Line(holder.addTank(AugmentableFluidTank.input(this, OrganicInfusingRecipe.TANK_CAPACITY, this::acceptsLiquid, listener))));
+        }
+        lines = List.copyOf(allocated);
+        return holder.build();
+    }
+
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        InventorySlotHelper holder = InventorySlotHelper.forSideWithConfig(this);
+        boolean factory = lineCount() > 1;
+        chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
+                factory ? FactoryGridLayout.POWER_SLOT_X : 137, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 56);
+        for (int i = 0; i < lineCount(); i++) {
+            var line = lines.get(i);
+            int x = FactoryGridLayout.processX(i, lineCount());
+            line.seed = new SealableInputSlot(stack -> acceptsItem(stack, true), listener, factory ? x : 52,
+                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 18);
+            line.nutrient = new SealableInputSlot(stack -> acceptsItem(stack, false), listener, factory ? x : 52,
+                    factory ? FactoryGridLayout.SECONDARY_INPUT_Y : 52);
+            line.harvest = OutputInventorySlot.at(listener, factory ? x : 114,
+                    factory ? FactoryGridLayout.DUAL_INPUT.outputY() : 35);
+            holder.addSlot(line.seed);
+            holder.addSlot(line.nutrient);
+            holder.addSlot(line.harvest);
+            if (i == 0) {
+                // Keep the original machine's first three item slots and its charger at index 3.
+                holder.addSlot(chargeSlot);
+            }
+        }
+        int extrasY = factory ? FactoryGridLayout.DUAL_INPUT.fluidY + 3 : 62;
+        int width = FactoryGridLayout.width(lineCount());
+        returnedSeeds = OutputInventorySlot.at(listener, factory ? width - 66 : 98, extrasY);
+        byproducts = OutputInventorySlot.at(listener, factory ? width - 47 : 118, extrasY);
+        holder.addSlot(returnedSeeds);
+        holder.addSlot(byproducts);
+        return holder.build();
+    }
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        chargeSlot.fillContainerOrConvert();
+        var level = (ServerLevel) getLevel();
+        var indexed = recipes.entries(level);
+        if (isSorting()) {
+            sortInputs(indexed);
+        }
+        var stats = MachineUpgrades.stats(this);
+        boolean enabled = canFunction();
+        energyUsed = 0;
+        for (int offset = 0; offset < lineCount(); offset++) {
+            var line = lines.get((firstLine + offset) % lineCount());
+            energyUsed += ProcessingRounds.process(rounds -> process(line, level, indexed, stats, enabled, rounds));
+        }
+        firstLine = (firstLine + 1) % lineCount();
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void sortInputs(List<MachineRecipeIndex.Entry<OrganicInfusingRecipe>> indexed) {
+        var idle = lines.stream().filter(line -> line.progress == 0 && !line.sealed()).toList();
+        FactoryInputSorting.commonFluid(idle.stream().map(line -> line.liquid.getFluid()).toList()).ifPresent(fluid ->
+                FactoryInputSorting.sort(idle.stream().map(line -> List.of(line.seed, line.nutrient)).toList(),
+                        stacks -> indexed.stream().map(entry -> entry.holder().value())
+                                .filter(recipe -> !recipe.resumeOnly() && recipe.seed().ingredient().test(stacks.get(0))
+                                        && (fluid.isEmpty() || recipe.liquid().ingredient().test(fluid))
+                                        && recipe.nutrient().map(item -> item.ingredient().test(stacks.get(1))).orElse(true))
+                                .map(recipe -> new int[]{recipe.seed().count(), recipe.nutrient().map(SizedIngredient::count).orElse(-1)})
+                                .findFirst().orElse(null)));
+    }
+
+    private long process(Line line, ServerLevel level, List<MachineRecipeIndex.Entry<OrganicInfusingRecipe>> indexed,
+                         MachineUpgrades.Stats stats, boolean enabled, ProcessingRounds rounds) {
+        var input = new OrganicInfusingRecipe.Input(line.seed.recipeStack(), line.nutrient.recipeStack(), line.liquid.getFluid());
+        var match = line.sealed() ? null : findMatch(line, input, indexed, findCatalyst(level, input.nutrient()));
+        if (match == null) {
+            line.recoveringSeed = false;
+            resetWork(line);
+            line.duration = 0;
+            return 0;
+        }
+
+        var recipe = match.recipe().holder().value();
+        line.recoveringSeed = recipe.retainSeed() || (stats.seedRecovery() && recipe.allowSeedRecovery());
+        var catalyst = match.catalyst() == null ? OrganicCatalystRecipe.NEUTRAL : match.catalyst().holder().value();
+        var weights = recipe.yields(catalyst, stats.enrichmentChanceBonus());
+        var maximum = weights.maximum();
+        boolean sampled = recipe.cultivation().isPresent() || match.catalyst() != null;
+        if (line.progress > 0 && (!match.recipe().holder().id().equals(line.activeRecipe)
+                || !match.recipe().signature().equals(line.signature) || !match.catalystSignature().equals(line.catalystSignature)
+                || sampled != (line.sample != null) || line.sample != null && !line.sample.fitsIn(maximum))) {
+            resetWork(line);
+            if (recipe.resumeOnly()) {
+                return 0;
+            }
+        }
+        line.duration = stats.processingTicks(MekanismUtils.getTicks(this, recipe.ticks()));
+        if (!rounds.permits(this, stats, match.recipe().holder().id(), recipe.ticks(), line.duration, line.progress)) {
+            return 0;
+        }
+        long cost = stats.processingEnergyPerTick(this, recipe.ticks(),
+                MekanismUtils.getEnergyPerTick(this, catalyst.energyPerTick(recipe.energyPerTick())));
+        int catalystEnergy = line.progress > 0 ? line.catalystEnergyMultiplier
+                : match.catalyst() == null ? OrganicCatalystRecipe.UNIT : stats.catalystEnergyMultiplier();
+        cost = MachineUpgrades.Stats.catalystEnergyPerTick(cost, catalystEnergy);
+        Counts outputs = line.sample == null ? maximum : line.sample;
+        int experience = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
+        if (!enabled || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost
+                || !output(line, recipe, outputs, Action.SIMULATE, stats.byproductOverflow())) {
+            return 0;
+        }
+
+        energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
+        if (line.progress == 0) {
+            line.activeRecipe = match.recipe().holder().id();
+            line.signature = match.recipe().signature();
+            line.catalystSignature = match.catalystSignature();
+            line.catalystEnergyMultiplier = catalystEnergy;
+            if (sampled) {
+                var random = level.getRandom();
+                line.sample = weights.sample(random);
+                int useChance = match.catalyst() == null ? recipe.nutrient().isPresent() ? OrganicCatalystRecipe.UNIT : 0
+                        : stats.catalystUseChance(catalyst.useChance());
+                line.consumeNutrient = useChance == OrganicCatalystRecipe.UNIT
+                        || useChance > 0 && random.nextInt(OrganicCatalystRecipe.UNIT) < useChance;
+                outputs = line.sample;
+            }
+        }
+        if (++line.progress >= line.duration) {
+            int consumedSeeds = recipe.seed().count() - (line.recoveringSeed ? 1 : 0);
+            if (consumedSeeds > 0) {
+                line.seed.shrinkStack(consumedSeeds, Action.EXECUTE);
+            }
+            if (line.sample == null || line.consumeNutrient) {
+                int dose = recipe.nutrient().map(SizedIngredient::count).orElse(match.catalyst() == null ? 0 : 1);
+                if (dose > 0) {
+                    line.nutrient.shrinkStack(dose, Action.EXECUTE);
+                }
+            }
+            line.liquid.extract(recipe.liquid().amount(), Action.EXECUTE, AutomationType.INTERNAL);
+            output(line, recipe, outputs, Action.EXECUTE, stats.byproductOverflow());
+            storeExperienceHundredths(experience);
+            line.clearWork();
+        }
+        markForSave();
+        return cost;
+    }
+
+    private boolean output(Line line, OrganicInfusingRecipe recipe, Counts counts, Action action, boolean overflow) {
+        return output(line.harvest, recipe.harvest(), counts.harvest(), action)
+                && output(returnedSeeds, recipe.seedReturn(), counts.seedReturn(), action)
+                && (overflow && !action.execute() || output(byproducts, recipe.byproduct(), counts.byproduct(), action));
+    }
+
+    private static boolean output(OutputInventorySlot slot, ItemStack stack, int count, Action action) {
+        return count == 0 || slot.insertItem(stack.copyWithCount(count), action, AutomationType.INTERNAL).isEmpty();
+    }
+
+    private static Match findMatch(Line line, OrganicInfusingRecipe.Input input,
+                                   List<MachineRecipeIndex.Entry<OrganicInfusingRecipe>> indexed,
+                                   MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst) {
+        Match direct = null;
+        Match substitute = null;
+        Match optional = null;
+        for (var entry : indexed) {
+            var recipe = entry.holder().value();
+            boolean active = entry.holder().id().equals(line.activeRecipe);
+            if ((recipe.resumeOnly() && !active) || !recipe.seed().test(input.seed()) || !recipe.liquid().test(input.liquid())) {
+                continue;
+            }
+            var nutrient = recipe.nutrient().orElse(null);
+            if (nutrient == null) {
+                var next = new Match(entry, catalyst);
+                if (active && line.signature.equals(entry.signature())) {
+                    if (line.catalystSignature.isEmpty()) {
+                        return new Match(entry, null);
+                    }
+                    if (next.catalystSignature().equals(line.catalystSignature)) {
+                        return next;
+                    }
+                }
+                if (!recipe.resumeOnly() && optional == null) {
+                    optional = next;
+                }
+                continue;
+            }
+            boolean explicit = nutrient.test(input.nutrient());
+            if (input.nutrient().getCount() < nutrient.count() || !explicit && !substitutes(catalyst, nutrient)) {
+                continue;
+            }
+            var match = new Match(entry, explicit && recipe.cultivation().isEmpty() ? null : catalyst);
+            if (active && entry.signature().equals(line.signature) && match.catalystSignature().equals(line.catalystSignature)) {
+                return match;
+            }
+            if (recipe.resumeOnly()) {
+                continue;
+            }
+            if (explicit && direct == null) {
+                direct = match;
+            }
+            if (!explicit && substitute == null) {
+                substitute = match;
+            }
+        }
+        return direct != null ? direct : substitute != null ? substitute : optional;
+    }
+
+    private MachineRecipeIndex.Entry<OrganicCatalystRecipe> findCatalyst(ServerLevel level, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            for (var entry : catalysts.entries(level)) {
+                if (entry.holder().value().ingredient().test(stack)) {
+                    return entry;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean substitutes(MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst, SizedIngredient required) {
+        return catalyst != null && catalyst.holder().value().canSubstituteFor(required.ingredient());
+    }
+
+    private boolean acceptsItem(ItemStack stack, boolean seed) {
+        if (!(getLevel() instanceof ServerLevel level)) {
+            return true;
+        }
+        var catalyst = seed ? null : findCatalyst(level, stack);
+        return recipes.entries(level).stream().anyMatch(entry -> {
+            OrganicInfusingRecipe recipe = entry.holder().value();
+            return seed ? recipe.seed().ingredient().test(stack)
+                    : recipe.nutrient().map(item -> item.ingredient().test(stack) || substitutes(catalyst, item)).orElse(catalyst != null);
+        });
+    }
+
+    private boolean acceptsLiquid(FluidStack stack) {
+        return !(getLevel() instanceof ServerLevel level) || recipes.entries(level).stream()
+                .anyMatch(entry -> entry.holder().value().liquid().ingredient().test(stack));
+    }
+
+    private void resetWork(Line line) {
+        if (line.progress > 0) {
+            line.clearWork();
+            markForSave();
+        }
+    }
+
+    @Override
+    public FluidStack insertFluid(FluidStack stack, Direction side, Action action) {
+        if (lineCount() == 1) {
+            return !lines.getFirst().sealed() && getFluidTanks(side).contains(liquid())
+                    ? liquid().insert(stack, action, AutomationType.handler(side)) : stack;
+        }
+        if (stack.isEmpty() || !(getLevel() instanceof ServerLevel level)) {
+            return stack;
+        }
+        var matching = recipes.entries(level).stream().map(entry -> entry.holder().value())
+                .filter(recipe -> !recipe.resumeOnly() && recipe.liquid().ingredient().test(stack)).toList();
+        if (matching.isEmpty()) {
+            return stack;
+        }
+        var exposed = getFluidTanks(side);
+        var targets = lines.stream().filter(line -> !line.sealed() && exposed.contains(line.liquid))
+                .sorted(Comparator.comparing((Line line) -> line.seed.isEmpty()).thenComparingInt(line -> line.liquid.getFluidAmount()))
+                .map(line -> new BatchFluidIntake.Target(line.liquid, intakeBatch(line, matching,
+                        findCatalyst(level, line.nutrient.getStack())))).toList();
+        return BatchFluidIntake.insert(stack, targets, action, AutomationType.handler(side));
+    }
+
+    private static int intakeBatch(Line line, List<OrganicInfusingRecipe> matching, MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst) {
+        int substitute = 0;
+        int optional = 0;
+        for (var recipe : matching) {
+            if (!recipe.seed().ingredient().test(line.seed.getStack())) {
+                continue;
+            }
+            var nutrient = recipe.nutrient().orElse(null);
+            if (nutrient == null) {
+                if (optional == 0) {
+                    optional = recipe.liquid().amount();
+                }
+            } else if (nutrient.ingredient().test(line.nutrient.getStack())) {
+                return recipe.liquid().amount();
+            } else if (substitute == 0 && substitutes(catalyst, nutrient)) {
+                substitute = recipe.liquid().amount();
+            }
+        }
+        return substitute != 0 ? substitute : optional != 0 ? optional : matching.getFirst().liquid().amount();
+    }
+
+    public AugmentableMachineEnergy<OrganicInfuserTile> energy() {
+        return energy;
+    }
+
+    public IExtendedFluidTank liquid() {
+        return liquid(0);
+    }
+
+    public IExtendedFluidTank liquid(int line) {
+        return lines.get(line).liquid;
+    }
+
+    public int lineCount() {
+        return lines.size();
+    }
+
+    public long energyUsed() {
+        return energyUsed;
+    }
+
+    public int progressTicks() {
+        return progressTicks(0);
+    }
+
+    public int progressTicks(int line) {
+        return lines.get(line).progress;
+    }
+
+    public double scaledProgress() {
+        return scaledProgress(0);
+    }
+
+    public double scaledProgress(int line) {
+        var state = lines.get(line);
+        return state.duration == 0 ? 0 : Math.min(1, (double) state.progress / state.duration);
+    }
+
+    public boolean recoveringSeed() {
+        return recoveringSeed(0);
+    }
+
+    public boolean recoveringSeed(int line) {
+        return lines.get(line).recoveringSeed;
+    }
+
+    @Override
+    public void addContainerTrackers(MekanismContainer menu) {
+        super.addContainerTrackers(menu);
+        menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
+        for (Line line : lines) {
+            menu.track(SyncableInt.create(() -> line.progress, value -> line.progress = value));
+            menu.track(SyncableInt.create(() -> line.duration, value -> line.duration = value));
+            menu.track(SyncableBoolean.create(() -> line.recoveringSeed, value -> line.recoveringSeed = value));
+        }
+    }
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (lineCount() == 1) {
+            var work = lines.getFirst().saveWork();
+            if (!work.isEmpty()) {
+                tag.put(WORK, work);
+            }
+        } else {
+            ListTag stored = new ListTag();
+            lines.forEach(line -> stored.add(line.saveWork()));
+            tag.put(FACTORY_WORK, stored);
+        }
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ListTag stored = tag.getList(FACTORY_WORK, Tag.TAG_COMPOUND);
+        for (int i = 0; i < lineCount(); i++) {
+            var work = i < stored.size() ? stored.getCompound(i) : i == 0 ? tag.getCompound(WORK) : new CompoundTag();
+            lines.get(i).loadWork(work);
+        }
+    }
+
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new UpgradeData(saveWithoutMetadata(registries), extraSlotIndex());
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
+        if (data instanceof UpgradeData snapshot) {
+            var state = snapshot.state().copy();
+            int target = extraSlotIndex();
+            for (Tag entry : state.getList(SerializationConstants.ITEMS, Tag.TAG_COMPOUND)) {
+                var slot = (CompoundTag) entry;
+                int index = slot.getByte(SerializationConstants.SLOT) - snapshot.extraSlotIndex();
+                if (index == 0 || index == 1) {
+                    slot.putByte(SerializationConstants.SLOT, (byte) (target + index));
+                }
+            }
+            loadWithComponents(state, registries);
+        } else {
+            super.parseUpgradeData(registries, data);
+        }
+    }
+
+    private int extraSlotIndex() {
+        return getInventorySlots(null).size() - 2;
+    }
+
+    private record UpgradeData(CompoundTag state, int extraSlotIndex) implements IUpgradeData {
+    }
+
+    private record Match(MachineRecipeIndex.Entry<OrganicInfusingRecipe> recipe,
+                         MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst) {
+        private String catalystSignature() {
+            return catalyst == null ? "" : catalyst.holder().id() + ":" + catalyst.signature();
+        }
+    }
+
+    private static final class Line {
+        private final IExtendedFluidTank liquid;
+        private SealableInputSlot seed;
+        private SealableInputSlot nutrient;
+        private OutputInventorySlot harvest;
+        private ResourceLocation activeRecipe;
+        private String signature = "";
+        private String catalystSignature = "";
+        private Counts sample;
+        private boolean consumeNutrient;
+        private int catalystEnergyMultiplier = OrganicCatalystRecipe.UNIT;
+        private int progress;
+        private int duration;
+        private boolean recoveringSeed;
+
+        private Line(IExtendedFluidTank liquid) {
+            this.liquid = liquid;
+        }
+
+        private boolean sealed() {
+            return seed.sealed() || nutrient.sealed();
+        }
+
+        private void clearWork() {
+            progress = 0;
+            activeRecipe = null;
+            signature = "";
+            catalystSignature = "";
+            sample = null;
+            consumeNutrient = false;
+            catalystEnergyMultiplier = OrganicCatalystRecipe.UNIT;
+        }
+
+        private CompoundTag saveWork() {
+            CompoundTag tag = new CompoundTag();
+            if (progress > 0 && activeRecipe != null) {
+                tag.putInt("ticks", progress);
+                tag.putString("recipe", activeRecipe.toString());
+                tag.putString("signature", signature);
+                if (sample != null) {
+                    var sampled = new CompoundTag();
+                    sampled.putInt("harvest", sample.harvest());
+                    sampled.putInt("seed_return", sample.seedReturn());
+                    sampled.putInt("byproduct", sample.byproduct());
+                    sampled.putBoolean("consume_nutrient", consumeNutrient);
+                    if (catalystEnergyMultiplier != OrganicCatalystRecipe.UNIT) {
+                        sampled.putInt("catalyst_energy_multiplier", catalystEnergyMultiplier);
+                    }
+                    tag.put("sample", sampled);
+                    tag.putString("catalyst", catalystSignature);
+                }
+            }
+            return tag;
+        }
+
+        private void loadWork(CompoundTag tag) {
+            activeRecipe = ResourceLocation.tryParse(tag.getString("recipe"));
+            signature = tag.getString("signature");
+            progress = activeRecipe == null || signature.isEmpty() ? 0 : Math.clamp(tag.getInt("ticks"), 0, 72_000);
+            catalystSignature = tag.getString("catalyst");
+            sample = null;
+            consumeNutrient = false;
+            catalystEnergyMultiplier = OrganicCatalystRecipe.UNIT;
+            if (progress > 0 && tag.contains("sample", Tag.TAG_COMPOUND)) {
+                var stored = tag.getCompound("sample");
+                sample = new Counts(stored.getInt("harvest"), stored.getInt("seed_return"), stored.getInt("byproduct"));
+                consumeNutrient = stored.getBoolean("consume_nutrient");
+                if (!catalystSignature.isEmpty()) {
+                    catalystEnergyMultiplier = Math.clamp(stored.getInt("catalyst_energy_multiplier"),
+                            OrganicCatalystRecipe.UNIT, 4 * OrganicCatalystRecipe.UNIT);
+                }
+            }
+            duration = 0;
+            recoveringSeed = false;
+        }
+    }
+}

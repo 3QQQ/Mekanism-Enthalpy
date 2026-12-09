@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:hardened_integral_component",
+    "mekenthalpy:reinforced_integral_component",
+    "mekenthalpy:resonant_integral_component",
+    "mekenthalpy:atomic_integral_component",
+    "mekenthalpy:antimatter_integral_component"
+  ]
+}

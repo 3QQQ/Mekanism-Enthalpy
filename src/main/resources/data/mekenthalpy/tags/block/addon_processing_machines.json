@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "evolvedmekanism:alloyer", "required": false},
+    {"id": "evolvedmekanism:fluid_alloyer", "required": false},
+    {"id": "mekmm:cnc_lathe", "required": false},
+    {"id": "mekmm:cnc_rolling_mill", "required": false},
+    {"id": "mekmm:cnc_stamper", "required": false},
+    {"id": "mekmm:chemical_replicator", "required": false},
+    {"id": "mekmm:fluid_replicator", "required": false},
+    {"id": "mekmm:presser", "required": false},
+    {"id": "mekmm:recycler", "required": false},
+    {"id": "mekmm:replicator", "required": false}
+  ]
+}

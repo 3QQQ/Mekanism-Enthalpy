@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "input": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:blitz_rod"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "input"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:elementals/blitz_powder"
+    ]
+  }
+}

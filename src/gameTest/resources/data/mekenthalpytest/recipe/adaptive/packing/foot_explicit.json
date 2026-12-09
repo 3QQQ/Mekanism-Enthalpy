@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:rabbit_foot",
+    "count": 5
+  },
+  "primary": {
+    "id": "minecraft:blaze_powder",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_2x2_die"
+  },
+  "ticks": 5,
+  "energy_per_tick": 17
+}

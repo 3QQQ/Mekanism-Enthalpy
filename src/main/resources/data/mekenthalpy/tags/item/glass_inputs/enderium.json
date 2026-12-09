@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#c:ingots/enderium",
+    {
+      "id": "#c:dusts/enderium",
+      "required": false
+    }
+  ]
+}

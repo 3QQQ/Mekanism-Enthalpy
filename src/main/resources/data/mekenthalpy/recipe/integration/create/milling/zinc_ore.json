@@ -1,0 +1,36 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ores/zinc",
+    "count": 1
+  },
+  "result": {
+    "id": "create:crushed_raw_zinc",
+    "count": 2
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:gravel",
+      "count": 1
+    },
+    "chance_per_10000": 2000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {},
+  "experience_hundredths": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_ore"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:crushed_raw_zinc"
+    }
+  ]
+}

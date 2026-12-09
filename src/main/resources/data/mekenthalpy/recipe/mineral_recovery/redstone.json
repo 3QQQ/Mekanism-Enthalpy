@@ -1,0 +1,33 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:ores/redstone",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:redstone",
+    "count": 3
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekenthalpy:cinnabar",
+      "count": 1
+    },
+    "chance_per_10000": 5000,
+    "catalyst_locked": true
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_bonus_per_10000": 5000,
+    "tailings": {
+      "stack": {
+        "id": "mekenthalpy:rich_slag",
+        "count": 1
+      },
+      "chance_per_10000": 2000,
+      "allow_slag_sorting": true
+    }
+  },
+  "experience_hundredths": 20
+}

@@ -1,0 +1,45 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:ores/zinc",
+    "count": 1
+  },
+  "result": {
+    "id": "create:zinc_ingot",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekanism:dust_sulfur",
+      "count": 1
+    },
+    "chance_per_10000": 2000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "tailings": {
+      "stack": {
+        "id": "mekenthalpy:rich_slag",
+        "count": 1
+      },
+      "chance_per_10000": 2000,
+      "allow_slag_sorting": true
+    }
+  },
+  "experience_hundredths": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_ore"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_ingot"
+    }
+  ]
+}

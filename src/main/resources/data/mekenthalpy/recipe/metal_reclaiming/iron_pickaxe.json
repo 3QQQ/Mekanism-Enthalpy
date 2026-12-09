@@ -1,0 +1,27 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "minecraft:iron_pickaxe",
+    "count": 1
+  },
+  "flux": {
+    "tag": "minecraft:sand",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "minecraft:iron_nugget",
+      "count": 1
+    },
+    "chance_per_10000": 2500,
+    "allow_slag_sorting": true
+  },
+  "ticks": 80,
+  "energy_per_tick": 60,
+  "experience_hundredths": 30,
+  "recover_enchantments": true
+}

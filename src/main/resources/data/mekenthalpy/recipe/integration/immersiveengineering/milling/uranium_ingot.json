@@ -1,0 +1,27 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "immersiveengineering:ingot_uranium",
+    "count": 1
+  },
+  "result": {
+    "id": "immersiveengineering:dust_uranium",
+    "count": 1
+  },
+  "ticks": 40,
+  "energy_per_tick": 60,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "immersiveengineering"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "immersiveengineering:ingot_uranium"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "immersiveengineering:dust_uranium"
+    }
+  ]
+}

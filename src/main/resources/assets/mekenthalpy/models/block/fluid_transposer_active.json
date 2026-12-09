@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/fluid_transposer",
+  "textures": {
+    "front": "mekenthalpy:block/machine/fluid_transposer_active"
+  }
+}

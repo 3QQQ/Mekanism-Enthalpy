@@ -1,0 +1,10 @@
+{
+  "type": "mekenthalpy:organic_catalyst",
+  "ingredient": {"item": "mekenthalpy:phytogro"},
+  "substitutes_for": {"item": "minecraft:bone_meal"},
+  "harvest_multiplier": 30000,
+  "byproduct_multiplier": 30000,
+  "energy_multiplier": 8000,
+  "minimum_chance": 7500,
+  "use_chance": 7500
+}

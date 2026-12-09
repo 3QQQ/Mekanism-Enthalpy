@@ -1,0 +1,442 @@
+package dev.mekenthalpy.integration.jei;
+
+import dev.mekenthalpy.integration.forgebound.ForgeboundMeltingBridge;
+import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.fluid.PotionFluid;
+import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.recipe.DynamoFallbackFuel;
+import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
+import dev.mekenthalpy.machine.ArborealExtractorBlock;
+import dev.mekenthalpy.machine.ColdFormerBlocks;
+import dev.mekenthalpy.machine.CombustionDynamoBlocks;
+import dev.mekenthalpy.machine.EnvironmentalGeneratorBlocks;
+import dev.mekenthalpy.machine.FarmingDeviceBlocks;
+import dev.mekenthalpy.machine.FluidTransposerBlocks;
+import dev.mekenthalpy.machine.FractionatorBlocks;
+import dev.mekenthalpy.machine.HarvestDeviceBlocks;
+import dev.mekenthalpy.machine.InductionReclaimerBlocks;
+import dev.mekenthalpy.machine.OrganicInfuserBlocks;
+import dev.mekenthalpy.machine.RockMelterBlocks;
+import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.WetSieveBlocks;
+import dev.mekenthalpy.recipe.BulkBrewingRecipe;
+import dev.mekenthalpy.recipe.DynamoFuelRecipe;
+import dev.mekenthalpy.recipe.FluidDynamoFuelRecipe;
+import dev.mekenthalpy.recipe.ContainerTransposingRecipes;
+import dev.mekenthalpy.recipe.FluidTransposingRecipe;
+import dev.mekenthalpy.recipe.FractionatingRecipe;
+import dev.mekenthalpy.recipe.AdaptiveMetalworkingRecipes;
+import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
+import dev.mekenthalpy.recipe.AdaptiveProcessingRecipes;
+import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
+import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
+import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
+import dev.mekenthalpy.recipe.ReclaimingSawingRecipe;
+import dev.mekenthalpy.recipe.SolidProcessingRecipe;
+import dev.mekenthalpy.recipe.WetSievingRecipe;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import mekanism.common.content.blocktype.FactoryType;
+import mekanism.common.recipe.MekanismRecipeType;
+import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.tier.FactoryTier;
+import mezz.jei.api.recipe.RecipeType;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.EnchantedBookItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+enum RecipeCatalog {
+    INDUCTION("metal_reclaiming", () -> reclaimers(false)),
+    PULVERIZER("dry_milling", () -> reclaimers(true)),
+    ORGANIC("organic_infusing", () -> blocks(OrganicInfuserBlocks.Variant.values(), OrganicInfuserBlocks.Variant::block)),
+    WET_SIEVE("wet_sieving", () -> blocks(WetSieveBlocks.Variant.values(), WetSieveBlocks.Variant::block)),
+    FRACTIONATOR("fractionating", () -> blocks(FractionatorBlocks.Variant.values(), FractionatorBlocks.Variant::block)),
+    TRANSPOSER("fluid_transposing", () -> blocks(FluidTransposerBlocks.Variant.values(), FluidTransposerBlocks.Variant::block)),
+    COLD_FORMER("cold_forming", () -> blocks(ColdFormerBlocks.Variant.values(), ColdFormerBlocks.Variant::block)),
+    ROCK_MELTER("rock_melting", () -> blocks(RockMelterBlocks.Variant.values(), RockMelterBlocks.Variant::block)),
+    CENTRIFUGE("centrifuging", SolidProcessingRecipe.Kind.CENTRIFUGING),
+    PYROLYZER("pyrolyzing", SolidProcessingRecipe.Kind.PYROLYZING),
+    PRESS("pressing", SolidProcessingRecipe.Kind.PRESSING),
+    CRYSTALLIZER("crystallizing", SolidProcessingRecipe.Kind.CRYSTALLIZING),
+    BREWER("brewing", SolidProcessingRecipe.Kind.BREWING),
+    COMBUSTION("fuel/combustion", CombustionDynamoBlocks.Variant.SOLID),
+    LAVA("fuel/lava", CombustionDynamoBlocks.Variant.LAVA),
+    LIQUID("fuel/liquid", CombustionDynamoBlocks.Variant.LIQUID),
+    FOOD("fuel/food", CombustionDynamoBlocks.Variant.FOOD),
+    GEM("fuel/gem", CombustionDynamoBlocks.Variant.GEM),
+    COIN("fuel/coin", CombustionDynamoBlocks.Variant.COIN),
+    ENCHANTED("fuel/enchanted", CombustionDynamoBlocks.Variant.ENCHANTED),
+    TREE_EXTRACTOR("tree_extracting", () -> List.of(ArborealExtractorBlock.BLOCK.get())),
+    ROCK_EXTRUDER("rock_generating", () -> List.of(EnvironmentalGeneratorBlocks.Variant.ROCK.block())),
+    WATER_ACCUMULATOR("water_accumulating", () -> List.of(EnvironmentalGeneratorBlocks.Variant.WATER.block())),
+    HIVE_HARVEST("hive_harvest", () -> List.of(HarvestDeviceBlocks.HIVE.get())),
+    COMPOSTING("compost_contribution", () -> List.of(FarmingDeviceBlocks.COMPOSTER.get())),
+    FISHING("fishing_bait", () -> List.of(HarvestDeviceBlocks.FISHER.get())),
+    POTION_DIFFUSER("diffuser_reagent", () -> List.of(AlchemyDeviceBlocks.DIFFUSER.get())),
+    INDUCTION_CATALYST("induction_catalyst", () -> reclaimers(false)),
+    MILLING_CATALYST("dry_milling_catalyst", () -> reclaimers(true)),
+    ORGANIC_CATALYST("organic_catalyst", () -> blocks(OrganicInfuserBlocks.Variant.values(), OrganicInfuserBlocks.Variant::block)),
+    RECLAIMING_SAW("reclaiming_sawing", RecipeCatalog::sawmills);
+
+    private final Supplier<List<ItemLike>> machines;
+    final RecipeType<RecipePage> type;
+    private final SolidProcessingRecipe.Kind processor;
+    private final CombustionDynamoBlocks.Variant generator;
+
+    RecipeCatalog(String path, Supplier<List<ItemLike>> machines) {
+        this(path, machines, null, null);
+    }
+
+    RecipeCatalog(String path, SolidProcessingRecipe.Kind kind) {
+        this(path, () -> Arrays.stream(SolidProcessorBlocks.Variant.values()).filter(variant -> variant.kind() == kind)
+                .<ItemLike>map(SolidProcessorBlocks.Variant::block).toList(), kind, null);
+    }
+
+    RecipeCatalog(String path, CombustionDynamoBlocks.Variant kind) {
+        this(path, () -> List.of(kind.block()), null, kind);
+    }
+
+    RecipeCatalog(String path, Supplier<List<ItemLike>> machines, SolidProcessingRecipe.Kind processor,
+            CombustionDynamoBlocks.Variant generator) {
+        this.type = new RecipeType<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, path), RecipePage.class);
+        this.machines = machines;
+        this.processor = processor;
+        this.generator = generator;
+    }
+
+    List<ItemLike> machines() {
+        return machines.get();
+    }
+
+    Component title(ItemLike icon) {
+        var machine = new ItemStack(icon).getHoverName();
+        return switch (this) {
+            case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST -> Component.translatable("mekenthalpy.jei.catalyst_title", machine);
+            case RECLAIMING_SAW -> Component.translatable("mekenthalpy.jei.sawing_title", machine);
+            default -> machine;
+        };
+    }
+
+    int detailLines() {
+        return switch (this) {
+            case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST -> 3;
+            default -> 2;
+        };
+    }
+
+    List<RecipePage> recipes(Level level) {
+        var pages = new ArrayList<RecipePage>();
+        switch (this) {
+            case INDUCTION, PULVERIZER -> AdaptiveProcessingRecipes.recipes(level.getRecipeManager(), this == PULVERIZER)
+                    .forEach(holder -> reclaiming(holder, pages));
+            case ORGANIC -> holders(level, OrganicInfusingRecipe.TYPE.get()).forEach(holder -> infusing(holder, pages));
+            case WET_SIEVE -> holders(level, WetSievingRecipe.TYPE.get()).forEach(holder -> {
+                var recipe = holder.value();
+                new RecipePage.Builder(holder.id()).input(recipe.input()).input(recipe.liquid())
+                        .output(recipe.fine()).output(recipe.coarse()).work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
+            });
+            case FRACTIONATOR -> holders(level, FractionatingRecipe.TYPE.get()).forEach(holder -> {
+                var recipe = holder.value();
+                var page = new RecipePage.Builder(holder.id()).input(recipe.feed()).output(recipe.light()).output(recipe.heavy());
+                recipe.residue().ifPresent(residue -> page.output(residue.result(), residue.chance()));
+                page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+            });
+            case TRANSPOSER -> ContainerTransposingRecipes.available(level.getRecipeManager())
+                    .forEach(holder -> transposing(level, holder, pages));
+            case COLD_FORMER -> AdaptiveMetalworkingRecipes.casting(level.getRecipeManager()).forEach(holder -> {
+                var recipe = holder.value();
+                var page = new RecipePage.Builder(holder.id()).input(recipe.liquid());
+                recipe.mold().ifPresent(mold -> {
+                    if (recipe.consumeMold()) {
+                        page.input(mold);
+                    } else {
+                        page.catalyst(mold);
+                    }
+                });
+                page.output(recipe.output()).work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
+            });
+            case ROCK_MELTER -> AdaptiveMetalworkingRecipes.melting(level.getRecipeManager()).forEach(holder -> {
+                var recipe = holder.value();
+                var page = new RecipePage.Builder(holder.id()).input(recipe.input()).output(recipe.output());
+                long eachTick = Math.max(recipe.energyPerTick(), Math.ceilDiv(recipe.minimumEnergy(), recipe.ticks()));
+                page.workTotal(recipe.ticks(), eachTick * recipe.ticks());
+                if (ForgeboundMeltingBridge.isGenerated(holder.id())) {
+                    page.line("forgebound_recycling");
+                }
+                page.addTo(pages);
+            });
+            case PRESS -> AdaptivePressingRecipes.recipes(level.getRecipeManager()).forEach(holder -> solid(holder, pages));
+            case CENTRIFUGE, PYROLYZER, CRYSTALLIZER, BREWER -> {
+                holders(level, processor.type()).forEach(holder -> solid(holder, pages));
+                if (this == BREWER) {
+                    holders(level, BulkBrewingRecipe.TYPE.get()).forEach(holder -> brewing(level, holder, pages));
+                }
+            }
+            case LAVA, LIQUID -> holders(level, FluidDynamoFuelRecipe.TYPE.get()).forEach(holder -> {
+                var recipe = holder.value();
+                if (recipe.generator() == generator.fluidKind()) {
+                    new RecipePage.Builder(holder.id()).input(recipe.input()).fuel(recipe.burnTicks(), recipe.energyPerTick()).addTo(pages);
+                }
+            });
+            case COMBUSTION, FOOD, GEM, COIN, ENCHANTED -> itemFuels(level, generator.itemKind(), pages);
+            case TREE_EXTRACTOR -> DeviceRecipePages.tree(level, pages);
+            case ROCK_EXTRUDER -> DeviceRecipePages.rock(level, pages);
+            case WATER_ACCUMULATOR -> DeviceRecipePages.water(pages);
+            case HIVE_HARVEST -> DeviceRecipePages.hive(level, pages);
+            case COMPOSTING -> DeviceRecipePages.compost(level, pages);
+            case FISHING -> DeviceRecipePages.fishing(level, pages);
+            case POTION_DIFFUSER -> DeviceRecipePages.diffuser(level, pages);
+            case INDUCTION_CATALYST, MILLING_CATALYST -> DeviceRecipePages.mineralCatalysts(level, pages, this == MILLING_CATALYST);
+            case ORGANIC_CATALYST -> DeviceRecipePages.organicCatalysts(level, pages);
+            case RECLAIMING_SAW -> sawing(level, pages);
+        }
+        return List.copyOf(pages);
+    }
+
+    private static void sawing(Level level, List<RecipePage> pages) {
+        for (var holder : MekanismRecipeType.SAWING.get().getRecipes(level)) {
+            if (!(holder.value() instanceof ReclaimingSawingRecipe recipe)) {
+                continue;
+            }
+            var secondary = recipe.getSecondaryOutputRaw().orElseThrow();
+            var page = new RecipePage.Builder(holder.id()).input(recipe.getInput().getRepresentations())
+                    .output(recipe.getMainOutputRaw().orElseThrow());
+            if (recipe.getSecondaryChance() == 1) {
+                page.output(secondary.copyWithCount(secondary.getCount() + recipe.secondaryMinimum()));
+            } else {
+                if (recipe.secondaryMinimum() > 0) {
+                    page.output(secondary.copyWithCount(recipe.secondaryMinimum()));
+                }
+                String chance = BigDecimal.valueOf(recipe.getSecondaryChance()).movePointRight(2).stripTrailingZeros().toPlainString();
+                page.output(secondary, Component.translatable("mekenthalpy.jei.sawing_chance", chance,
+                        EnthalpyItems.SAWDUST_RECOVERY_AUGMENT.toStack().getHoverName()));
+            }
+            page.experience(recipe.experienceHundredths()).addTo(pages);
+        }
+    }
+
+    private static void reclaiming(RecipeHolder<MetalReclaimingRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        if (recipe.resumeOnly()) {
+            return;
+        }
+        var page = new RecipePage.Builder(holder.id()).input(recipe.scrap());
+        recipe.flux().ifPresent(page::input);
+        recipe.additive().ifPresent(page::input);
+        if (recipe.mineral().isPresent()) {
+            var mineral = recipe.mineral().orElseThrow();
+            int base = mineral.primaryGuaranteed() ? recipe.result().getCount() * 10_000 : 0;
+            outputUnits(page, recipe.result(), Math.min(recipe.result().getMaxStackSize() * 10_000, base + mineral.primaryBonus()));
+            recipe.byproduct().ifPresent(byproduct -> page.output(byproduct.stack(), byproduct.chance()));
+            mineral.tailings().ifPresent(byproduct -> page.output(byproduct.stack(), byproduct.chance()));
+            mineral.extraTailings().ifPresent(byproduct -> page.output(byproduct.stack(), byproduct.chance()));
+        } else {
+            page.output(recipe.result());
+            recipe.byproduct().ifPresent(byproduct -> page.output(byproduct.stack(), byproduct.chance()));
+        }
+        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+    }
+
+    private static void infusing(RecipeHolder<OrganicInfusingRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        if (recipe.resumeOnly()) {
+            return;
+        }
+        var page = new RecipePage.Builder(holder.id());
+        if (recipe.retainSeed()) {
+            page.retainedInput(recipe.seed());
+        } else {
+            page.input(recipe.seed());
+        }
+        var yields = recipe.yields(OrganicCatalystRecipe.NEUTRAL);
+        recipe.nutrient().ifPresent(page::input);
+        page.input(recipe.liquid());
+        outputUnits(page, recipe.harvest(), yields.harvest());
+        recipe.cultivation().flatMap(OrganicInfusingRecipe.Cultivation::seedReturn)
+                .ifPresent(seed -> outputUnits(page, seed.stack(), yields.seedReturn()));
+        outputUnits(page, recipe.byproduct(), yields.byproduct());
+        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+    }
+
+    private static void transposing(Level level, RecipeHolder<FluidTransposingRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        if (recipe.copyPotionContents() && recipe.fluidInput().isPresent()) {
+            int amount = recipe.fluidInput().orElseThrow().amount();
+            for (var potion : potions(level)) {
+                var dose = PotionFluid.dose(new PotionContents(potion), amount);
+                if (recipe.acceptsInputFluid(dose)) {
+                    var id = holder.id().withSuffix("/" + potionKey(potion));
+                    new RecipePage.Builder(id).input(recipe.input()).input(dose).output(recipe.resolveResult(dose))
+                            .work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+                }
+            }
+        } else {
+            var page = new RecipePage.Builder(holder.id()).input(recipe.input()).output(recipe.result());
+            recipe.fluidInput().ifPresent(page::input);
+            recipe.fluidOutput().ifPresent(page::output);
+            page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+        }
+    }
+
+    private static void solid(RecipeHolder<SolidProcessingRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        if (recipe.resumeOnly()) {
+            return;
+        }
+        var page = new RecipePage.Builder(holder.id()).input(recipe.input());
+        recipe.fluidInput().ifPresent(page::input);
+        recipe.mold().ifPresent(page::catalyst);
+        recipe.reagent().ifPresent(page::input);
+        page.output(recipe.primary(), recipe.itemYields().map(SolidProcessingRecipe.YieldRules::primary).orElse(10_000));
+        recipe.secondary().ifPresent(output -> page.output(output,
+                recipe.itemYields().map(SolidProcessingRecipe.YieldRules::secondary).orElse(10_000)));
+        recipe.itemYields().flatMap(SolidProcessingRecipe.YieldRules::shared).ifPresent(output -> page.output(output.stack(), output.weight()));
+        recipe.liquid().ifPresent(page::output);
+        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+    }
+
+    private static void brewing(Level level, RecipeHolder<BulkBrewingRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        if (recipe.transformation().isPresent()) {
+            var rule = recipe.transformation().orElseThrow();
+            new RecipePage.Builder(holder.id()).input(rule.input()).input(rule.reagent()).output(rule.output())
+                    .work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
+            return;
+        }
+        var reagents = BuiltInRegistries.ITEM.stream().map(Item::getDefaultInstance)
+                .filter(stack -> !stack.isEmpty() && recipe.acceptsReagent(stack, level)).toList();
+        for (var potion : potions(level)) {
+            var dose = potion.equals(Potions.WATER) ? new FluidStack(Fluids.WATER, recipe.batchVolume())
+                    : PotionFluid.dose(new PotionContents(potion), recipe.batchVolume());
+            for (var reagent : reagents) {
+                var output = recipe.brew(new BulkBrewingRecipe.Input(dose, reagent), level);
+                if (!output.isEmpty()) {
+                    var reagentId = BuiltInRegistries.ITEM.getKey(reagent.getItem());
+                    var id = holder.id().withSuffix("/" + potionKey(potion) + "/" + path(reagentId));
+                    new RecipePage.Builder(id).input(dose).input(List.of(reagent)).output(output)
+                            .work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
+                }
+            }
+        }
+    }
+
+    private static void fuel(Level level, RecipeHolder<DynamoFuelRecipe> holder, List<RecipePage> pages) {
+        var recipe = holder.value();
+        var page = new RecipePage.Builder(holder.id());
+        if (recipe.enchantments().isPresent()) {
+            var books = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders()
+                    .filter(enchantment -> !enchantment.is(EnchantmentTags.CURSE))
+                    .map(enchantment -> EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)))
+                    .filter(recipe::acceptsFuel).map(book -> book.copyWithCount(recipe.input().count())).toList();
+            var enchantments = recipe.enchantments().orElseThrow();
+            page.input(books).enchantmentFuel((long) recipe.burnTicks() * recipe.energyPerTick(),
+                            (long) enchantments.ticksPerLevel() * recipe.energyPerTick())
+                    .line("enchantment_limit", enchantments.maximumLevels());
+        } else {
+            page.input(recipe.input()).fuel(recipe.burnTicks(), recipe.energyPerTick());
+        }
+        recipe.remainder().ifPresent(page::output);
+        page.addTo(pages);
+    }
+
+    private static void itemFuels(Level level, DynamoFuelRecipe.Kind kind, List<RecipePage> pages) {
+        var explicit = holders(level, DynamoFuelRecipe.TYPE.get()).stream()
+                .filter(holder -> holder.value().generator() == kind).toList();
+        explicit.forEach(holder -> fuel(level, holder, pages));
+        if (kind == DynamoFuelRecipe.Kind.COMBUSTION || kind == DynamoFuelRecipe.Kind.FOOD) {
+            BuiltInRegistries.ITEM.forEach(item -> fallbackFuel(kind, item.getDefaultInstance(), explicit, pages));
+        } else if (kind == DynamoFuelRecipe.Kind.ENCHANTED) {
+            level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(Enchantments.UNBREAKING).ifPresent(enchantment -> {
+                var example = new ItemStack(Items.IRON_PICKAXE);
+                example.enchant(enchantment, 1);
+                fallbackFuel(kind, example, explicit, pages);
+            });
+        }
+    }
+
+    private static void fallbackFuel(DynamoFuelRecipe.Kind kind, ItemStack input, List<RecipeHolder<DynamoFuelRecipe>> explicit,
+                                     List<RecipePage> pages) {
+        if (explicit.stream().anyMatch(holder -> holder.value().input().ingredient().test(input))) {
+            return;
+        }
+        var recipe = DynamoFallbackFuel.resolve(kind, input);
+        if (recipe == null) {
+            return;
+        }
+        var item = BuiltInRegistries.ITEM.getKey(input.getItem());
+        var id = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID,
+                "fallback/fuel/" + kind.getSerializedName() + "/" + item.getNamespace() + "/" + item.getPath());
+        var page = new RecipePage.Builder(id).input(List.of(input)).fuel(recipe.burnTicksFor(input), recipe.energyPerTick());
+        recipe.remainder().ifPresent(page::output);
+        page.addTo(pages);
+    }
+
+    private static void outputUnits(RecipePage.Builder page, ItemStack stack, int weight) {
+        if (weight > 0) {
+            if (weight % 10_000 == 0) {
+                page.output(stack.copyWithCount(weight / 10_000));
+            } else {
+                page.output(stack.copyWithCount(1), weight);
+            }
+        }
+    }
+
+    private static List<Holder.Reference<Potion>> potions(Level level) {
+        return level.registryAccess().registryOrThrow(Registries.POTION).holders().toList();
+    }
+
+    private static String potionKey(Holder<Potion> potion) {
+        return path(potion.unwrapKey().orElseThrow().location());
+    }
+
+    private static String path(ResourceLocation id) {
+        return id.getNamespace() + "/" + id.getPath();
+    }
+
+    static <I extends RecipeInput, R extends Recipe<I>> List<RecipeHolder<R>> holders(Level level,
+            net.minecraft.world.item.crafting.RecipeType<R> type) {
+        return level.getRecipeManager().getAllRecipesFor(type).stream().sorted(Comparator.comparing(RecipeHolder::id)).toList();
+    }
+
+    private static List<ItemLike> sawmills() {
+        var machines = new ArrayList<ItemLike>();
+        machines.add(MekanismBlocks.PRECISION_SAWMILL.get());
+        for (var tier : FactoryTier.values()) {
+            machines.add(MekanismBlocks.getFactory(tier, FactoryType.SAWING).get());
+        }
+        return List.copyOf(machines);
+    }
+
+    private static List<ItemLike> reclaimers(boolean dryMilling) {
+        return Arrays.stream(InductionReclaimerBlocks.Variant.values()).filter(variant -> variant.dryMilling() == dryMilling)
+                .<ItemLike>map(InductionReclaimerBlocks.Variant::block).toList();
+    }
+
+    private static <T> List<ItemLike> blocks(T[] values, Function<T, ItemLike> block) {
+        return Arrays.stream(values).map(block).toList();
+    }
+}

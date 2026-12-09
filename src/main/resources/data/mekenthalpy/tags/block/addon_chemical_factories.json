@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "mekanism_extras:absolute_compressing_factory", "required": false},
+    {"id": "mekanism_extras:absolute_infusing_factory", "required": false},
+    {"id": "mekanism_extras:absolute_injecting_factory", "required": false},
+    {"id": "mekanism_extras:absolute_purifying_factory", "required": false},
+    {"id": "mekanism_extras:cosmic_compressing_factory", "required": false},
+    {"id": "mekanism_extras:cosmic_infusing_factory", "required": false},
+    {"id": "mekanism_extras:cosmic_injecting_factory", "required": false},
+    {"id": "mekanism_extras:cosmic_purifying_factory", "required": false},
+    {"id": "mekanism_extras:infinite_compressing_factory", "required": false},
+    {"id": "mekanism_extras:infinite_infusing_factory", "required": false},
+    {"id": "mekanism_extras:infinite_injecting_factory", "required": false},
+    {"id": "mekanism_extras:infinite_purifying_factory", "required": false},
+    {"id": "mekanism_extras:supreme_compressing_factory", "required": false},
+    {"id": "mekanism_extras:supreme_infusing_factory", "required": false},
+    {"id": "mekanism_extras:supreme_injecting_factory", "required": false},
+    {"id": "mekanism_extras:supreme_purifying_factory", "required": false}
+  ]
+}

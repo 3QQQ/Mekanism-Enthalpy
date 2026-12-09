@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/invar"
+    },
+    "I": {
+      "item": "mekenthalpy:invar_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:invar_block"
+  }
+}

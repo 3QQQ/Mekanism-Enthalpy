@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:experience_bottle",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:glass_bottle"
+  },
+  "liquid": {
+    "id": "mekenthalpy:experience",
+    "amount": 250
+  },
+  "ticks": 50,
+  "energy_per_tick": 50
+}

@@ -1,0 +1,32 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "tag": "biomesoplenty:pine_logs",
+    "count": 1
+  },
+  "main_output": {
+    "id": "biomesoplenty:pine_planks",
+    "count": 6
+  },
+  "secondary_output": {
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25,
+  "secondary_minimum": 1,
+  "replaces": "mekanism:compat/biomesoplenty/sawing/log/pine",
+  "experience_hundredths": 15,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:pine_log"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "biomesoplenty:pine_planks"
+    }
+  ]
+}

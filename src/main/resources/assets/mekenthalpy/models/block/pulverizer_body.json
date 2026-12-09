@@ -1,0 +1,15 @@
+{
+  "parent": "mekanism:block/machine",
+  "display": {
+    "gui": { "rotation": [26, 146, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625] }
+  },
+  "textures": {
+    "up": "mekanism:block/crusher/top",
+    "down": "mekanism:block/crusher/bottom",
+    "south": "mekanism:block/crusher/back",
+    "east": "mekanism:block/crusher/side",
+    "west": "mekanism:block/crusher/side",
+    "sides": "mekanism:block/crusher/side",
+    "front": "mekenthalpy:block/machine/pulverizer"
+  }
+}

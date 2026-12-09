@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ender_pearls",
+    {
+      "id": "#c:dusts/ender_pearl",
+      "required": false
+    }
+  ]
+}

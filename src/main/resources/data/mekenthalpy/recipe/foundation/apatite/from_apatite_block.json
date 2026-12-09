@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:apatite_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:apatite",
+    "count": 9
+  }
+}

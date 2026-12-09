@@ -1,0 +1,38 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "create:crushed_raw_nickel",
+    "count": 1
+  },
+  "primary": {
+    "id": "immersiveengineering:nugget_nickel",
+    "count": 9
+  },
+  "secondary": {
+    "id": "create:copper_nugget",
+    "count": 1
+  },
+  "item_yields": {
+    "secondary_per_10000": 2500
+  },
+  "ticks": 40,
+  "energy_per_tick": 40,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:crushed_raw_nickel"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:copper_nugget"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "immersiveengineering:nugget_nickel"
+    }
+  ]
+}

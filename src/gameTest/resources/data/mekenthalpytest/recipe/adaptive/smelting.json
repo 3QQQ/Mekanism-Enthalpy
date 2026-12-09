@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "minecraft:nautilus_shell"
+  },
+  "result": {
+    "id": "minecraft:prismarine_crystals",
+    "count": 4
+  },
+  "cookingtime": 37,
+  "experience": 0
+}

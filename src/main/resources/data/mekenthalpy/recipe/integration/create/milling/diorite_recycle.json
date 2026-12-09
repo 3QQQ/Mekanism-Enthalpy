@@ -1,0 +1,23 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "create:stone_types/diorite",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:quartz",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_guaranteed": false,
+    "primary_bonus_per_10000": 2500
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ]
+}

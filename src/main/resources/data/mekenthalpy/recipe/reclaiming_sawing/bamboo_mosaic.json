@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "count": 1,
+    "item": "minecraft:bamboo_mosaic"
+  },
+  "main_output": {
+    "count": 1,
+    "id": "minecraft:bamboo_slab"
+  },
+  "secondary_output": {
+    "count": 1,
+    "id": "mekanism:sawdust"
+  },
+  "secondary_chance": 0.25
+}

@@ -1,0 +1,24 @@
+{
+  "type": "mekenthalpy:brewing",
+  "input": {
+    "type": "neoforge:components",
+    "items": "minecraft:potion",
+    "strict": true,
+    "components": {
+      "minecraft:potion_contents": "minecraft:awkward"
+    },
+    "count": 1
+  },
+  "reagent": {
+    "item": "minecraft:magma_cream",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:potion_contents": "minecraft:fire_resistance"
+    }
+  },
+  "ticks": 80,
+  "energy_per_tick": 30
+}

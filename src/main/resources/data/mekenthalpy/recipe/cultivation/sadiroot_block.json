@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "tag": "c:crops/sadiroot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:sadiroot_block"
+  }
+}

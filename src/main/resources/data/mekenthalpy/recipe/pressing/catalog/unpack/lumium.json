@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "mekenthalpy:lumium_block",
+    "count": 1
+  },
+  "primary": {
+    "id": "mekenthalpy:lumium_ingot",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

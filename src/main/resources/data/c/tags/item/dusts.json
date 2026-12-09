@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "#c:dusts/niter",
+    "#c:dusts/silver",
+    "#c:dusts/nickel",
+    "#c:dusts/invar",
+    "#c:dusts/electrum",
+    "#c:dusts/constantan",
+    "#c:dusts/signalum",
+    "#c:dusts/lumium",
+    "#c:dusts/enderium",
+    "#c:dusts/basalz",
+    "#c:dusts/blitz",
+    "#c:dusts/blizz",
+    "#c:dusts/ruby",
+    "#c:dusts/sapphire",
+    "#c:dusts/rose_gold"
+  ]
+}

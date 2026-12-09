@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/aquatic_entangler",
+  "textures": {
+    "front": "mekenthalpy:block/machine/aquatic_entangler_active"
+  }
+}

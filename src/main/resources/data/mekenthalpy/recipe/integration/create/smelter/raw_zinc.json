@@ -1,0 +1,39 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "create:raw_zinc",
+    "count": 1
+  },
+  "result": {
+    "id": "create:zinc_ingot",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekanism:dust_sulfur",
+      "count": 1
+    },
+    "chance_per_10000": 1000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_bonus_per_10000": 5000,
+    "primary_locked": true
+  },
+  "experience_hundredths": 10,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:raw_zinc"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_ingot"
+    }
+  ]
+}

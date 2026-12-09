@@ -1,0 +1,12 @@
+{
+  "parent": "mekenthalpy:block/pulverizer_body",
+  "textures": {
+    "front": "mekenthalpy:block/machine/tinker_bench",
+    "up": "mekenthalpy:block/machine/vise_surface",
+    "down": "mekanism:block/osmium_compressor/bottom",
+    "south": "mekanism:block/osmium_compressor/back",
+    "east": "mekanism:block/osmium_compressor/left",
+    "west": "mekanism:block/osmium_compressor/right",
+    "sides": "mekanism:block/osmium_compressor/right"
+  }
+}

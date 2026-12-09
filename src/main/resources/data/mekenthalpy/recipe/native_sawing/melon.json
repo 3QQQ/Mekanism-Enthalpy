@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:reclaiming_sawing",
+  "input": {
+    "item": "minecraft:melon",
+    "count": 1
+  },
+  "main_output": {
+    "id": "minecraft:melon_slice",
+    "count": 8
+  },
+  "secondary_output": {
+    "id": "minecraft:melon_seeds"
+  },
+  "secondary_chance": 0.25,
+  "replaces": "mekanism:sawing/melon"
+}

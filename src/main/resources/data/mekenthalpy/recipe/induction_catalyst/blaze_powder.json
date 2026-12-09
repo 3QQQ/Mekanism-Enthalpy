@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:induction_catalyst",
+  "ingredient": {
+    "item": "minecraft:blaze_powder"
+  },
+  "primary_multiplier": 12500,
+  "secondary_multiplier": 30000,
+  "energy_multiplier": 2500,
+  "minimum_chance": 2000,
+  "use_chance": 5000
+}

@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:dirty_dusts/silver",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:silver_dust"
+  }
+}

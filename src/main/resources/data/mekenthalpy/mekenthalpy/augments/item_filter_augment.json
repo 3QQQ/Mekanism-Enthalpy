@@ -1,0 +1,11 @@
+{
+  "machine_kinds": ["custom_machine", "magic_machine"],
+  "machine_tags": [
+    "mekenthalpy:item_filter_hosts"
+  ],
+  "equipment_types": ["mekenthalpy:flux_magnet", "mekenthalpy:satchel"],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "machine",
+  "specialization": "item_filter"
+}

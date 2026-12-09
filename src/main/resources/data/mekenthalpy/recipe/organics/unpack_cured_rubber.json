@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:cured_rubber_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:cured_rubber",
+    "count": 4
+  }
+}

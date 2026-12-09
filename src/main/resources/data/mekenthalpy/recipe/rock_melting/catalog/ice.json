@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:rock_melting",
+  "input": {
+    "item": "minecraft:ice",
+    "count": 1
+  },
+  "output": {
+    "id": "minecraft:water",
+    "amount": 1000
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "minimum_batch_energy": 2000
+}

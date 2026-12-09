@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "tag": "c:cobblestones/normal",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 500
+  },
+  "result": {
+    "id": "minecraft:mossy_cobblestone"
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "experience_hundredths": 10
+}

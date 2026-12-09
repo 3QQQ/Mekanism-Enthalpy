@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:sulfur_block"
+    }
+  ],
+  "result": {
+    "id": "mekanism:dust_sulfur",
+    "count": 9
+  }
+}

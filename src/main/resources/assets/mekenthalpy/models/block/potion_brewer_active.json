@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/potion_brewer",
+  "textures": {
+    "front": "mekenthalpy:block/machine/potion_brewer_active"
+  }
+}

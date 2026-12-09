@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "mekenthalpy:deepslate_silver_ore",
+    "mekenthalpy:deepslate_nickel_ore",
+    "mekenthalpy:deepslate_apatite_ore",
+    "mekenthalpy:deepslate_cinnabar_ore",
+    "mekenthalpy:deepslate_niter_ore",
+    "mekenthalpy:deepslate_sulfur_ore"
+  ]
+}

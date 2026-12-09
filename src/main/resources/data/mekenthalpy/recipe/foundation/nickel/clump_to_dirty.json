@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:clumps/nickel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:dirty_dust_nickel"
+  }
+}

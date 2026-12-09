@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:recycling/gold_armor",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "ticks": 80,
+  "energy_per_tick": 60,
+  "experience_hundredths": 120,
+  "recover_enchantments": true
+}

@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "mekanism:salt",
+    "count": 4
+  },
+  "primary": {
+    "id": "mekanism:block_salt",
+    "count": 1
+  },
+  "mold": {
+    "item": "mekenthalpy:packing_2x2_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20
+}

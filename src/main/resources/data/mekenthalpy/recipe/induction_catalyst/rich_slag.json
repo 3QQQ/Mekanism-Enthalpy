@@ -1,0 +1,11 @@
+{
+  "type": "mekenthalpy:induction_catalyst",
+  "ingredient": {
+    "item": "mekenthalpy:rich_slag"
+  },
+  "primary_multiplier": 25000,
+  "secondary_multiplier": 22500,
+  "energy_multiplier": 17500,
+  "minimum_chance": 1000,
+  "use_chance": 6000
+}

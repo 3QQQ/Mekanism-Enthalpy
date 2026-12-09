@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    " P ",
+    "NNN"
+  ],
+  "key": {
+    "N": {"item": "minecraft:iron_nugget"},
+    "P": {"tag": "c:plates/iron"}
+  },
+  "result": {"id": "mekenthalpy:slot_seal"}
+}

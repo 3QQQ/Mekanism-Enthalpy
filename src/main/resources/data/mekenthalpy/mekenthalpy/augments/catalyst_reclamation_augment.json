@@ -1,0 +1,27 @@
+{
+  "machine_types": [
+    "mekenthalpy:organic_infuser",
+    "mekenthalpy:basic_organic_infusing_factory",
+    "mekenthalpy:advanced_organic_infusing_factory",
+    "mekenthalpy:elite_organic_infusing_factory",
+    "mekenthalpy:ultimate_organic_infusing_factory",
+    "mekenthalpy:pulverizer",
+    "mekenthalpy:basic_pulverizing_factory",
+    "mekenthalpy:advanced_pulverizing_factory",
+    "mekenthalpy:elite_pulverizing_factory",
+    "mekenthalpy:ultimate_pulverizing_factory",
+    "mekenthalpy:induction_reclaimer",
+    "mekenthalpy:basic_metal_reclaiming_factory",
+    "mekenthalpy:advanced_metal_reclaiming_factory",
+    "mekenthalpy:elite_metal_reclaiming_factory",
+    "mekenthalpy:ultimate_metal_reclaiming_factory"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 4,
+  "scope": "process",
+  "specialization": "catalyst_reclamation",
+  "catalyst_reclamation": {
+    "use_multiplier": 8000,
+    "energy_multiplier": 12500
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "CBC",
+    "SGS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/silver"
+    },
+    "G": {
+      "tag": "c:gears/signalum"
+    },
+    "C": {
+      "tag": "c:plates/constantan"
+    },
+    "B": {
+      "item": "mekanism:basic_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:cyclical_processing_augment"
+  }
+}

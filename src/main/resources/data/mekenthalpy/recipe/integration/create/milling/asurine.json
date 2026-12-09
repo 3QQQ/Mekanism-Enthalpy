@@ -1,0 +1,42 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "create:asurine",
+    "count": 1
+  },
+  "result": {
+    "id": "create:crushed_raw_zinc",
+    "count": 1
+  },
+  "byproduct": {
+    "stack": {
+      "id": "create:zinc_nugget",
+      "count": 1
+    },
+    "chance_per_10000": 3000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "primary_guaranteed": false,
+    "primary_bonus_per_10000": 3000
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:asurine"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:crushed_raw_zinc"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:zinc_nugget"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "mekenthalpy:alloy_inputs/lead",
+    "count": 3
+  },
+  "flux": {
+    "tag": "c:dusts/diamond",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:enderium_ingot",
+    "count": 2
+  },
+  "ticks": 160,
+  "energy_per_tick": 250,
+  "additive": {
+    "tag": "mekenthalpy:alloy_inputs/ender_material",
+    "count": 2
+  }
+}

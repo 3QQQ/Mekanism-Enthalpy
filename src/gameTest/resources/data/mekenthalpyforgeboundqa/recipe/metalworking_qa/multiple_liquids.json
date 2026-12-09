@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "productivemetalworks"
+    }
+  ],
+  "type": "productivemetalworks:item_melting",
+  "ingredient": {
+    "item": "minecraft:glistering_melon_slice"
+  },
+  "minimum_temperature": 1000,
+  "maximum_temperature": 0,
+  "result": [
+    {
+      "id": "productivemetalworks:molten_iron",
+      "amount": 90
+    },
+    {
+      "id": "productivemetalworks:molten_gold",
+      "amount": 90
+    }
+  ]
+}

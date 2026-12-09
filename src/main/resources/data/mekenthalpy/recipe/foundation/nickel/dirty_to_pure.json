@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:dirty_dusts/nickel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:nickel_dust"
+  }
+}

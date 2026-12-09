@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": [
+    {
+      "item": "mekenthalpy:sulfur_ore"
+    },
+    {
+      "item": "mekenthalpy:deepslate_sulfur_ore"
+    }
+  ],
+  "result": {
+    "id": "mekanism:dust_sulfur",
+    "count": 1
+  },
+  "experience": 0.5,
+  "cookingtime": 100
+}

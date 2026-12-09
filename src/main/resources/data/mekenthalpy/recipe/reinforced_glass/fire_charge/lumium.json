@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:obsidian_glass"
+    },
+    {
+      "item": "mekenthalpy:obsidian_glass"
+    },
+    {
+      "tag": "mekenthalpy:glass_inputs/lumium"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:lumium_glass",
+    "count": 2
+  }
+}

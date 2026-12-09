@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mekenthalpy:connected_glass",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#framed"
+  }
+}

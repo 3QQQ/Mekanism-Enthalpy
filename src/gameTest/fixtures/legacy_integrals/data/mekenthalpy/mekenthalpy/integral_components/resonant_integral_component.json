@@ -1,0 +1,11 @@
+{
+  "inherits": "mekenthalpy:reinforced_integral_component",
+  "augment_slots": 3,
+  "energy_capacity_multiplier": 3,
+  "device_rate_multiplier": 2,
+  "device_tank_multiplier": 3,
+  "processing_fluid_capacity_multiplier": 1.5,
+  "processing_chemical_capacity_multiplier": 1.5,
+  "satchel_rows": 4,
+  "equipment_integral": { "capacity_multiplier": 4, "transfer_multiplier": 2 }
+}

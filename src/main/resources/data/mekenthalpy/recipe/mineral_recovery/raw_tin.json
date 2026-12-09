@@ -1,0 +1,25 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:raw_materials/tin",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:ingot_tin",
+    "count": 1
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "byproduct": {
+    "stack": {
+      "id": "mekenthalpy:apatite",
+      "count": 1
+    },
+    "chance_per_10000": 2000
+  },
+  "mineral_yield": {
+    "primary_bonus_per_10000": 5000,
+    "primary_locked": true
+  },
+  "experience_hundredths": 50
+}

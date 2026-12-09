@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "tag": "c:gems/apatite",
+    "count": 1
+  },
+  "output": {
+    "id": "minecraft:bone_meal",
+    "count": 3
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["ICI", "RTR", "ICI"],
+  "key": {
+    "I": {"item": "mekanism:alloy_infused"},
+    "C": {"tag": "c:ingots/copper"},
+    "R": {"item": "minecraft:redstone"},
+    "T": {"item": "mekanism:upgrade_speed"}
+  },
+  "result": {"id": "mekenthalpy:machine_speed_augment"}
+}

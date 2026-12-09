@@ -1,0 +1,31 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ores/gold",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:dust_gold",
+    "count": 2
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekenthalpy:cinnabar",
+      "count": 1
+    },
+    "chance_per_10000": 500,
+    "catalyst_locked": true
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "tailings": {
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      },
+      "chance_per_10000": 2000
+    }
+  },
+  "experience_hundredths": 20
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:palm_log",
+      "required": false
+    }
+  ]
+}

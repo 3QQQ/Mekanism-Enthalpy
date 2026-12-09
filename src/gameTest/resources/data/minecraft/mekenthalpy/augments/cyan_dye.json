@@ -1,0 +1,17 @@
+{
+  "machine_types": [
+    "mekenthalpy:organic_infuser",
+    "mekenthalpy:basic_organic_infusing_factory",
+    "mekenthalpy:induction_reclaimer",
+    "mekenthalpy:basic_metal_reclaiming_factory",
+    "mekenthalpy:pulverizer"
+  ],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "process",
+  "specialization": "catalyst_reclamation",
+  "catalyst_reclamation": {
+    "use_multiplier": 0,
+    "energy_multiplier": 12500
+  }
+}

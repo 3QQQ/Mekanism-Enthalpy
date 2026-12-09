@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:fluid_transposing",
+  "input": {
+    "item": "minecraft:lime_concrete_powder",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "minecraft:water",
+    "amount": 1000
+  },
+  "result": {
+    "id": "minecraft:lime_concrete"
+  },
+  "ticks": 40,
+  "energy_per_tick": 50,
+  "experience_hundredths": 10
+}

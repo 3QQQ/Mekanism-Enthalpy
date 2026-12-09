@@ -1,0 +1,10 @@
+{
+  "parent": "mekenthalpy:block/reinforced_glass_base",
+  "textures": {
+    "framed": "mekenthalpy:block/glass/enderium/framed",
+    "horizontal_edge": "mekenthalpy:block/glass/enderium/horizontal_edge",
+    "vertical_edge": "mekenthalpy:block/glass/enderium/vertical_edge",
+    "inside_corner": "mekenthalpy:block/glass/enderium/inside_corner",
+    "clear": "mekenthalpy:block/glass/enderium/clear"
+  }
+}

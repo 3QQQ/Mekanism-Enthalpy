@@ -1,0 +1,30 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ores/osmium",
+    "count": 1
+  },
+  "result": {
+    "id": "mekanism:dust_osmium",
+    "count": 2
+  },
+  "byproduct": {
+    "stack": {
+      "id": "mekanism:dust_copper",
+      "count": 1
+    },
+    "chance_per_10000": 1000
+  },
+  "ticks": 80,
+  "energy_per_tick": 80,
+  "mineral_yield": {
+    "tailings": {
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      },
+      "chance_per_10000": 2000
+    }
+  },
+  "experience_hundredths": 20
+}

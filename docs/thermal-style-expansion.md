@@ -1,0 +1,429 @@
+# 1.21.1 内容扩展清单
+
+目标是在 1.21.1 NeoForge 上形成一套覆盖官方 Thermal Series 1.20.1 七个模块玩法的 MKE 内容。沿用 MEK 的能源、升级、侧面配置和可复用的处理设施。按独立的加工或自动化闭环交付，并逐项记录验收结果。 [官方模块目录](https://teamcofh.com/mods/) · [官方版本记录](https://github.com/CoFH/Version/blob/main/thermal/changelog.md)
+
+| 官方模块 | 应覆盖的玩法 | 当前工作 |
+| --- | --- | --- |
+| Thermal Foundation | 矿物与世界资源、金属与合金、加工零件、流体、基础设备和便携容器 | 矿物、合金、工程装备、橡胶木、油砂、三种元素生物、工业流体、流体球、岩棉、储物袋和红图已接入。锡、铅、青铜、钢和硫粉复用 Mekanism。基础设备与两种工作台的验收列在下表。 [矿物与合金](thermal-foundation-materials.md) · [工程装备](thermal-engineering-charges.md) · [橡胶木与油砂](thermal-organic-resources.md) · [元素生物](thermal-elementals.md) · [工业流体与流体球](thermal-portable-fluids.md) · [储物袋与岩棉](thermal-satchel.md) · [红图与配置](thermal-redprint.md) |
+| Thermal Expansion | 冶炼、粉碎、锯切、压制、离心、精炼、熔融、冷却、结晶、热解、灌注、酿造、自动合成，以及各类发电机、储存和机器增幅 | 七类发电机、分区储存及下表加工闭环已接入。五档整体组件、四类作用域及组合规则、工厂储能、四种发电专精、循环加工、副产物溢出和富集、加工液罐与 MEK 原生化学品扩容已验收。 [整体组件等级](integral-component-tiers.md) · [作用域](augment-scopes.md) · [加工增幅](processing-augments.md) · [加工液罐](processing-fluid-capacity.md) · [化学品扩容](native-chemical-capacity.md) |
+| Thermal Dynamics | 能源和流体传输、限流、过滤、主动抽取、物流缓冲、定量供料与补货 | MEK 原生管网承载基础传输。已验收电能限流、过滤方向及红石旁通、普通伺服积攒抽取和涡轮伺服单样品调速。分区储料柜已验收共用与逐槽定量、两种匹配、双路物流、多材料齐套放行及重启续存。 [管线设备验收](thermal-dynamics.md) · [补货与整批放行](buffer-replenishment.md) |
+| Thermal Cultivation | 作物、菌菇、霜冻西瓜、餐食、压缩储存、营养土及洒水壶 | 发行包农业内容已接入 MKE。田间栽培、培育、离心、烹饪与包装共用现有设施。 [农业内容与验收](thermal-cultivation.md) |
+| Thermal Innovation | 充能工具、储液和便携器具、范围工具及对应的升级与操作规则 | 七种发行器具均已接入，五档整体组件可带货换装。充能使用 MEK 能量立方和充能工作台，储液兼容 MEK 储液罐。已验收增幅装卸、主动吸取、充电范围与暂停存档、药剂扩容、炼金结算及 Curios 佩戴联动。 [器具说明](thermal-innovation.md) · [工作台](thermal-workbenches.md) |
+| Thermal Locomotion | 轨道、矿车、装卸、铁路自动化及爆炸矿车 | 11 种轨道、3 种运输与乘坐矿车、MEK 装卸和红石发车已接入。能源与储液矿车已验收五档整体组件、车载容器、增幅与货物迁移。10 种爆炸矿车沿用原生发射器及激活轨，可保存引线。 [铁路运输](thermal-locomotion.md) · [爆炸矿车](thermal-engineering-charges.md) |
+| Thermal Integration | 通用标签、跨模组加工、材料与配方联动 | 1.21.1 已验收 Biomes O’ Plenty 的 66 条林业加工、Quark 31 条、神秘农业 113 种作物、Create 独立目录 55 条、沉浸工程及 Create 交叉加工 34 条、Mekanism 的 29 条、钢与玫瑰金的 42 条通用定义、农夫乐事的 5 条、Dyenamics 18 色装填和 Refined Storage 石英强化铁。AE2 末影粉切换及第三方铜装备也已实测。1.21.1 的匠魂联动使用 Forgebound，已验收铸魂本体与奥术冶炼自动化、工具充能，以及和沉浸工程的铝锭铸造、铝铁杆回炉、钢锭压杆。1.20.1 Forge 保留独立联动。 [Forgebound](forgebound-integration.md) [发行配方目录与验收](thermal-integration-catalogue.md) · [林业联动](biomesoplenty-integration.md) · [Quark](quark-integration.md) · [神秘农业](mystical-agriculture-integration.md) · [沉浸工程](immersive-engineering-integration.md) · [Create](create-integration.md) · [Mekanism 材料](mekanism-material-integration.md) · [钢与玫瑰金](steel-rose-gold.md) · [AE2](ae2-material-integration.md) · [铜装备](copper-equipment-integration.md) |
+
+冷却成型作为首个加工闭环，提供可复用的成型模具、一个共用液罐以及并行成型线。后续设备按各自的输入和输出决定是否工厂化。工厂将流体仪表集中在加工区底部，单机直接显示原生竖向液槽。青色水滴表示液体，原生边框颜色表示端口配置，详细量值保留在悬停提示内。
+
+自有注册项使用 `mekenthalpy`。素材、配方和平衡参数遵循项目现有的授权范围。已有机器和存档按对应数据格式继续读回。
+
+模块验收以对应发行构件中的玩法条目为准。为每项记录已由哪种 MEK 能力承接、MKE 实现的差异及其验收结果。表中的工作状态表示当前进度。
+
+电力熔炼、磨粉、感应和锯木可从整合包现有配方补充加工用途，单机和工厂沿用相同优先级。 [自适应加工与数据包设置](adaptive-processing.md)
+
+## Thermal Foundation 基础设备
+
+设备清单按照 `thermal_core-1.20.1-11.0.6.24.jar` 内置手册核对。按独立产出、搬运或作业链验收。 [热力基础发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+
+| 原版设备方向 | 当前进度 |
+| --- | --- |
+| 林业采液 | 已接入树种、肥料和 MEK 机械管道。 [验收](thermal-organic-resources.md) |
+| 水源蓄水器与火成挤出机 | 已验收邻接水源和岩浆源、六条挤出配方、出料阻塞、整体组件、库存读回与 MEK 管网。 [验收](thermal-environmental-devices.md) |
+| 蜂巢提取与水生诱捕 | 已验收蜂巢双产出、蜂蜜经管道装瓶、水域和天气、鱼饵结算及渔获存档。已复验范围增强缩短新一轮捕捞，以及按实际入库量结算渔获经验。 [采收验收](thermal-harvest-devices.md) · [范围增强](thermal-farming-devices.md) · [经验回收](thermal-alchemy-devices.md) |
+| 堆肥与植物营养土 | 批量堆肥、堵料、管道出料和存档已验收。营养土灌注支持范围增强，通用线缆供电，按成功生长结算。 [验收](thermal-farming-devices.md) |
+| 掉落物拾取与销毁 | 已验收按过滤拾取、堵塞余量、红石脉冲、经验球计量，以及管道销毁和手动暂存的两种路径。 [验收](thermal-logistics-devices.md) |
+| 药水扩散、经验冷凝和便携水晶 | 已验收药水成分在瓶、储罐和 MEK 管道间保留，扩散完成后扣量，堆肥和诱捕产出经验可按整点冷凝。经验水晶已验收玩家存取、修补优先、MEK 管道补液与重启续存。 [验收](thermal-alchemy-devices.md) |
+| 充能工作台与改装工作台 | 已验收九槽充能、通用线缆与充满后出料、液体补给、超容量拆卸保护、机器物品增幅和放置读回。 [验收](thermal-workbenches.md) |
+| 工程视野 | 手持 MEK 配置器可查看营养土灌注器、水生诱捕器、掉落物收集器、药水扩散器和经验冷凝器的实际范围。已验收增幅后扩大、隐藏、设备朝向及私有权限。 [验收](engineering-vision.md) |
+| 炉渣建材与功能材料块 | 两组炉渣各有四种加工块，普通炉渣可供十六色混凝土配方。合金与有机储存块的功能已接入，旧存档读回完成。 [工业材料验收](foundation-industry.md) |
+| 野外防护和低速储能 | 养蜂服、潜水服、环境防护服与电容土豆已验收。验证了刺伤、潜水属性、环境危害、原版附魔标签和 MEK 插槽充放电。 [野外装备](foundation-field-equipment.md) |
+| 元素工具和信素安全锁 | 地、冰、雷工具覆盖单块采掘、凝结与灭火、露天引雷和发射器。信素安全锁利用 MEK 能力登记支持安全管理的无主设备。 [使用和验收](foundation-field-tools.md) |
+| 扩容附魔 | 适用便携储能、储液、经验水晶、货运矿车及四档普通 MEK 能量立方和储液罐。已验收原版附魔台、铁砧、砂轮、超容量取出、拆装与升档。 [使用与验收](holding-enchantment.md) |
+| 便携储物袋 | 五档整体组件提供 18 至 54 格。手持与改装台带货换档、信素锁权限、过滤及旧版硬化数据迁移均已验收。 [储物袋](thermal-satchel.md) |
+
+## Thermal Expansion 机器验收清单
+
+机器方向以 `thermal_expansion-1.20.1-11.0.1.29.jar` 为基准。已有加工链还需要逐项核对配方覆盖和专精行为。 [官方构件列表](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/all)
+
+| 原版模块的机器方向 | MKE 对应进度 |
+| --- | --- |
+| 红石炉、粉碎机、锯木机 | 原生电力熔炼炉与工厂已支持腐肉制皮，精密锯木机与工厂已支持十种原木或菌柄的保证木屑与额外抽样，以及西瓜出种。磨粉机及四档工厂覆盖 43 条分选配方及两种催化剂，19 条固定补充配方走 MEK 原生粉碎机。加工经验可手动领取或自动冷凝。水洗筛分机承担独立湿加工。 [原生加工](native-processing.md) · [分选粉碎](dry-milling.md) |
+| 感应冶炼、岩浆熔融 | 感应炉已验收八种合金、四种硬化玻璃、28 条矿物回收路线和六种催化剂，以及粉末复熔、压板回收、装备回收、橡胶硫化和加工经验。14 条岩石熔融发行路线已逐条验收，旧下界岩计量、冰雪与蜂蜜往返、岩浆块的管网发电已核对。红蓝宝石的矿石回收、压制与宝石燃料已实测。 [感应合金](induction-alloys.md) · [硬化玻璃](reinforced-glass.md) · [矿物回收](mineral-recovery.md) · [后处理与经验](induction-finishing.md) · [熔融目录](rock-coverage.md) · [红蓝宝石](ruby-sapphire.md) |
+| 植生、液体装填、流体精炼 | 有机灌注已验收 43 条固定产量、20 条抽样路线与三种催化剂。抽样逐线保存，经验接入冷凝器。23 条装填配方和 5 条精炼配方已逐条实测，覆盖水瓶、16 色混凝土、苔石、各油品、树脂和树液。装桶和流体球灌装按实际液源生成，已验 MEK 管道供液、堵塞隔离、加工存档和数据包覆盖。分馏保留既有配方与已付样本。每种流体端口在工厂底部汇总显示。 [固定产量](organic-catalogue.md) · [植生抽样与催化剂](organic-catalysts.md) · [流体装填与精炼](fluid-coverage.md) · [橡胶木与油砂](thermal-organic-resources.md) |
+| 冷却成型 | 7 条发行路线均已实测，支持无模具浇铸与可复用球形模具。旧普通模具冰块与玄武岩路线继续读取，四档升级和 MEK 管道、线缆供给已复验。 [早期验收](cold-forming.md) · [冷却目录](cold-crystal-coverage.md) |
+| 离心分离、热解 | 已逐条验收 59 条离心和 3 条热解，包括染料回收、合金拆分、油砂多产物、蜂巢取蜜和煤的热解。共享余料出口和已付抽样可跨存档与安装器迁移。已付旧批次按原规则完成。 [早期验收](centrifuging-pyrolysis.md) · [发行目录](centrifuge-coverage.md) |
+| 压制 | 155 条发行配方均有对应路线并经机器实测。已验收 63 组包装往返、压板与齿轮、七种钱币、蒲公英和藤蔓榨胶，以及旧压制进度读回、乳胶共用液槽与四档升级。包装火药块的点火及连锁已验收。 [机器验收](pressing-crystallizing-brewing.md) · [压制目录](press-coverage.md) · [包装火药块](packed-gunpowder.md) |
+| 结晶 | 已验收分馏所得浓缩盐水经 MEK 机械管道进入结晶工厂，以及共享液罐、多列结晶和四档工厂升级。9 条水结晶发行路线已逐条实测，硫晶体可等量磨回 MEK 硫粉。 [盐水验收](pressing-crystallizing-brewing.md) · [结晶目录](cold-crystal-coverage.md) |
+| 酿造 | 自动酿造机与四档工厂保留五条瓶装配方，整桶模式覆盖当前注册的 63 条药水变化。真实 MEK 管道已串接两级酿造与四瓶分装，满仓暂停、两罐读回与逐级工厂升级均已验收。 [整桶药液和分装](bulk-brewing.md) · [瓶装加工](pressing-crystallizing-brewing.md) |
+| 自动合成 | 由 MEK 配方合成机承接，使用机器配方和可编码蓝图。 [验收记录](pressing-crystallizing-brewing.md) |
+| 固体燃料发电 | 已验煤、木炭、焦炭、三种压缩燃料和烈焰粉。原版熔炉的其他可用固体燃料也可投入。 [燃料与验收记录](combustion-dynamo.md) · [通用燃料](item-dynamos.md#基础燃料与通用规则) |
+| 岩浆发电 | 岩浆发电机使用 MEK 机械管道接收岩石熔融炉产物，每 125 mB 岩浆发电 8,000 J，满仓暂停。 [验收记录](fluid-dynamos.md) |
+| 液体燃料发电 | 生物质油、树油、精炼燃料与杂酚油均已验证通过 MEK 供液，按配方剂量结算。 [验收记录](fluid-dynamos.md) |
+| 食物发电 | 五种基础食物块及蛋糕的发行燃料已验收。通用规则读取原版营养和效果，容器出料满时暂停。 [燃料与验收记录](item-dynamos.md) |
+| 宝石发电 | 使用独立的宝石燃料配方，包含 Mekanism 萤石、原版宝石以及红蓝宝石。 [燃料与验收记录](item-dynamos.md) · [红蓝宝石](ruby-sapphire.md) |
+| 钱币发电 | 压制机可铸十七种钱币，共用铸币模具。八种基础金属分别验证锭铸币、粒铸币和实际 MEK 供料发电。 [机器验收](advanced-dynamos.md) · [铸币验收](press-coverage.md) |
+| 附魔发电 | 经验瓶按固定电量发电，带有效附魔的物品按实际附魔等级与上限计量，排除仅含诅咒的物品。 [燃料与验收记录](advanced-dynamos.md) |
+| 储存 | 分区储料柜拥有两组物品槽，双罐储液柜拥有两只独立液罐。管网隔离、红石放行和拆装搬运已验收。 [验收记录](buffers-generator-augments.md) |
+| 发电专用增幅 | 燃料回收延长新批次，输出线圈提高送电速率，节流按储能空位降功率，辅助反应室以燃料效率换取更高发电功率。已核对旧批次、最后一刻余量、热重载和独立服读回。 [验收记录](buffers-generator-augments.md) |
+| 槽位封片 | MKE 加工槽和原生 MEK 九类加工设备及四档工厂均已接入。已验收手动封闭、MEK 物流绕过、原生自动平摊、反复存档及四档升级。整桶酿造可暂停单列并保留已付批次。 [验收记录](processing-slot-seal.md) |
+| 通用储能与传输线圈 | 三种互斥线圈已接入加工设备、两种工作台、六件有源器具与四档 MEK 能量立方。已验收原生线缆输出、便携器具拆卸、能量立方升档与搬运、客户端热重载和重启后的超容量储能。 [验收](energy-coils.md) |
+| 机器配方查询 | JEI 客户端可查询 13 类加工、7 类发电、7 类基础设备、3 类催化剂和原生锯木余料。已验证工厂入口、固液混合输入、药液组件筛选、捕捞战利品表、锯木保底产物及独立服配方热重载。 [验收](jei-machine-recipes.md) |
+| 物品与流体进料过滤增幅 | 两类各有 15 格样品，支持允许、拒绝和组件匹配。可从机器、改装台和运输矿车的部件处编辑，适用于自动进料、磁铁吸附、储物袋拾取和便携储液。 [使用与验收](ingress-filter-augments.md) |
+| 通用催化回收 | 有机灌注、分选粉碎、助熔回收及四档工厂逐批保存消耗判定和耗能倍率。 [使用与验收](processing-augments.md#催化回收) |
+
+## alpha.112 集中验收
+
+默认 1.21.1 NeoForge 构建与 360 项必需 GameTest 通过。沉浸工程、Forgebound 本体与两个附属、Productive Metalworks 的可选环境通过 28 项联动回归。打包独立服正常运行，JEI 客户端读到 31 个已填充类别和 1,173 个条目，并查询实测的新币、木板、甜菜根汤和经验瓶燃料。七个模块的验收证据如下。
+
+| 模块 | 核对的现有玩法及验收入口 |
+| --- | --- |
+| Foundation | 矿物、工业流体、基建设备、便携容器与基础燃料。 [材料](thermal-foundation-materials.md) · [储物袋](thermal-satchel.md) · [基础燃料](advanced-dynamos.md) |
+| Expansion | 加工链、原生工厂、独立产线、整体组件、七种发电机。 [原生工厂验收](phase-6-native-factories.md) · [加工保存](processing-augments.md) · [液体燃料](fluid-dynamos.md) |
+| Dynamics | 管道、过滤、两种伺服、定量补货及物流缓冲。 [传输验收](thermal-dynamics.md) · [补货验收](buffer-replenishment.md) |
+| Cultivation | 作物、菌菇、霜冻西瓜、料理和农业设备。 [农业验收](thermal-cultivation.md) |
+| Innovation | 七种器具、五档整体组件与 MEK 充能。 [器具验收](thermal-innovation.md) |
+| Locomotion | 轨道、运输矿车、红石发车、五档货运组件及爆炸矿车。 [铁路验收](thermal-locomotion.md) · [工程装备](thermal-engineering-charges.md) |
+| Integration | 已实装的跨模组配方与通用标签。铸魂和沉浸工程沿用真实注册 ID，熔融钢铸杆新增经过实测的可选来源。 [配方目录与依赖状态](thermal-integration-catalogue.md) |
+
+Redstone Arsenal 的九条配方需可运行的官方 1.21.1 构件。铸魂对照中的史莱姆林业、熔岩木和炽焰血等需要该项目提供相应的注册内容。界面、模型、材质及发布工作按现有阶段安排进行。 [分阶段验收](roadmap.md)
+
+本轮日志位于 `run/chemical-capacity-qa/gametest-alpha112-fuels-final.log`、`gametest-alpha112-fuels-optional.log`、`client-alpha112-foundation-fuels.log` 和 `server-alpha112-foundation-fuels.log`。
+
+## alpha.114 集中回归
+
+默认构建和 365 项必需 GameTest 通过。Forgebound 本体与奥术、冶金附属、沉浸工程、Productive Metalworks 同装环境通过 28 项联动 GameTest。打包独立服和 JEI 客户端已验默认装桶、流体球灌装、数据覆盖和准确扣费。 [装填用量与实机记录](fluid-coverage.md#自动装桶与流体球)
+
+外部联动的待验入口包括 TeamCoFH Redstone Arsenal 的九条配方，以及 Forgebound 尚无注册项的史莱姆林业、熔岩木、炽焰血等对照材料。统一的美术调整和发布工作继续按阶段计划执行。 [联动目录](thermal-integration-catalogue.md) · [阶段计划](roadmap.md)
+
+## alpha.115 工业零件和固体合金
+
+补齐 Foundation 的锡、铅和青铜压板与齿轮，以及 Innovation 的钻头和锯片装配。沉浸工程同装时，铅板新任务使用其原生产物。Forgebound 的玛玉灵和生铁可按铸魂计量在助熔回收炉直接加工。默认构建和 367 项必需 GameTest 通过，Forgebound、沉浸工程和 Productive Metalworks 同装环境通过 29 项联动 GameTest。 [基础压制](press-coverage.md) · [工具装配](thermal-innovation.md#工具装配) · [铸魂合金](forgebound-integration.md)
+
+打包独立服用 Forgebound 工作区当前构件复验，生铁从已付 10 刻续跑，补入 7,200 J 后结算一锭。玛玉灵和沉浸工程铅板在同一重启存档中核对。
+
+Thermal Core `11.0.6.24` 的 `TCoreBlocks` 将区块加载器和物品储存外壳保存在注释中，`TCoreItems` 的鱼饵实装项为普通鱼饵、深水鱼饵和杂物网。激光二极管有物品登记，源码标记为待实现，已检查的 Core、Foundation、Expansion、Innovation、Locomotion、Integration 发行配方未使用它。MEK 已提供维度稳定器以及机器的配置器转向与拆装能力。 [设备源码对照](phase-0-research.md) · [鱼饵验收](thermal-harvest-devices.md)
+
+## alpha.116 宝石零件和充能弹加工
+
+四种原版宝石齿轮均可工作台制作和机器压制。钻石齿轮接入齿轮模具，青金石齿轮接入经验冷凝器。Thermal Core 的宝石组同时包含粉末和齿轮，宝石板注册保留在注释中。当前粉末使用 MEK 的实际注册项。 [压制与装配](press-coverage.md)
+
+新增 19 条工作台充能弹路线，四条硬化玻璃配方继续沿用。默认构建和 370 项必需 GameTest 通过，加入 AE2、Forgebound、沉浸工程和 Productive Metalworks 的可选环境通过 30 项联动 GameTest。打包独立服以 Minecraft 原生合成器复验冰与空桶、AE2 末影粉，并实际压制青金石齿轮。 [充能弹配方和实机记录](foundation-field-tools.md#充能弹工作台加工)
+
+## alpha.117 水下储气和铁路装卸
+
+水下矿车补齐了有限储气、离水补气和原版水下呼吸附魔，剩余空气可拆装和跨重启保存。装卸站从侧面及底部读取外部红石，顶部探测轨可独立用于判断占车。默认构建和 373 项必需 GameTest 通过。打包独立服读回了空储气和 7,500 FE 卸货缓冲，恢复为满储气与原车满额回装。 [铁路验收](thermal-locomotion.md)
+
+## alpha.118 钻锯作业和原版附魔
+
+通量钻锯增加可保存的中间范围，接入效率、精准采集和时运。电锯复用原版去皮、刮铜和去蜡，实际转换后扣 200 FE。默认构建和 376 项必需 GameTest 通过，隔离客户端连接打包独立服完成三次转换，电锯由 600 FE 逐次降至 0 FE，服务端读回三个预期方块。 [钻锯配装与验收](thermal-innovation.md#钻锯范围和附魔)
+
+## alpha.119 洒水和餐食效果
+
+洒水壶支持整体组件、储液扩容和范围增强，可通过 MEK 储液罐取水并照料非耕地植物。补齐霜冻西瓜、春蔬沙拉、丰盛炖菜和胡萝卜蛋糕的原生效果。默认构建和 378 项必需 GameTest 通过，客户端连接打包独立服核对实际取水、浇灌和余量。 [农业用法与验收](thermal-cultivation.md#洒水改装和餐食效果)
+
+## alpha.120 净化、清明和经验守恒
+
+香料蛋糕可持续净化 5 秒，经验炖菜提供 3 分钟清明，并保留原有的直接经验和碗返还。清明加成只计入新到账经验。瓶装经验球保留来源，机器与水晶等储存路径返还原量。默认构建和 380 项必需 GameTest 通过。打包独立服和客户端完成食用、净化、经验入账和瓶装来源重启读回。 [餐食与经验流转](thermal-cultivation.md#净化和清明)
+
+## alpha.121 便携药剂和小剂量补给
+
+注射器与箭袋使用标准 MEK 流体供给，继承旧药量及成分。自动注射和每支药箭按 50 mB 结算，箭袋可自动装入背包里的普通箭。默认构建和 383 项必需 GameTest 通过，客户端在打包独立服核对药剂往返、储液罐总量和旧药量的小数余量。 [便携药剂用法与验收](thermal-innovation.md#液态药剂和自动补给)
+
+## alpha.122 铸魂模块化部件成型
+
+冷却成型机和四档工厂接入实际 Forgebound 配方、部件和可用回炉计量。当前构件导入 489 条，和既有显式联动共享冷却体系。基础测试 384 项，联动测试 31 项全部通过。独立服实际产出钴镐头与铜弩箭芯，重载后数值、产物及目录一致。JEI 实际核对了消耗坯料及可复用铸模。 [铸魂部件和验收](forgebound-integration.md#模块化部件)
+
+## alpha.123 铸魂部件回炉与再铸
+
+岩石熔融炉及工厂读取 Forgebound 固定熔炼和带铸造记录的部件回炉。同装环境登记 336 条。默认构建和 385 项 GameTest 通过，联动 32 项通过。实测各列返还原量，通过 MEK 管道再次成型。打包独立服重启确认了两笔已付批次，各自返还 72 和 144 mB 熔融钴。 [回炉与再铸验收](forgebound-integration.md#回炉与再铸)
+
+## alpha.124 通用金属浇铸
+
+冷却成型机批量补齐九条 Productive Metalworks 浇铸配方，沿用原生锭模、熔液计量及已有锭材。386 项必需 GameTest 和同装环境 33 项联动 GameTest 全部通过。九种材料分别经原生熔炉、排液口和基础 MEK 机械管道回炉再铸，逐份核对 1,250 J、燃料消耗、模具与余液。独立服使用打包 JAR 完成启动、数据包重载和残片再铸。重启仍有一件模具和一片产物，能源与成型液罐均为空，两次存盘退出正常。 [联动目录](thermal-integration-catalogue.md)
+
+扩大的同装环境同时启用 Create、铸魂本体和两个附属、Productive Metalworks、沉浸工程及沉浸原油、Biomes O’ Plenty、Quark、神秘农业、AE2、Refined Storage、Dyenamics、农夫乐事和两套铜装备。33 项联动 GameTest 在同一次运行中全部通过，逐条覆盖组合内实际启用的 94 条神秘农业路线。Dyenamics、农夫乐事、Refined Storage 与铜装备在这轮只核对同装加载，各自的加工回归见对应专章。
+
+记录见 `run/chemical-capacity-qa/gametest-alpha124-metalworks-base.log`、`gametest-alpha124-metalworks-optional-final.log`、`gametest-alpha124-ecosystem.log`、`server-alpha124-metalworks.log` 与 `server-alpha124-metalworks-restart.log`。
+
+## alpha.125 机器操作与配方书
+
+右键打开机器，从右侧组件图标打开整体组件和增幅窗口。窗口使用原有机器菜单的鼠标物品和安装规则。原生 MEK 电力熔炼炉、化学品加工机、适用工厂与能量立方也可使用。已安装的进料过滤增幅支持右键进入筛选规则。
+
+物品和流体侧面配置继续使用原生 MEK 菜单。需要同面进出料的机器新增组合角色。实际输入、成品、分组产物、辅助模具及充电槽各自沿用已有规则；流体转置和整桶酿造的组合流体面仍分隔进液罐及出液罐。
+
+物品均分覆盖植生、流体灌装、感应冶炼、分选粉碎、熔融、水洗筛分、离心、压制、热解、结晶及酿造工厂。开启后按完整批次分配相同物料，跳过封片和有已付进度的生产列。冷却成型共用模具和液罐，分馏继续按原有入液规则分配。
+
+中文机名按用途整理，例如感应冶炼炉、植生机、流体灌装机和熔融炉。创造栏以工艺及工厂等级排序。26 条现有工作台配方可从相应 MEK 部件或上一档整体组件解锁。熔融 JEI 以每刻向上取整后的基础耗能显示总量，长说明可悬停查看原文。
+
+389 项必需 GameTest 通过。高级压制工厂保留一个已付批次及封片，将另外 18 金锭分成两份九锭原料。存档读回后总产出三块金块，耗尽精确补入的剩余能量。打包独立服复验了植生工厂的成对均分，八份种子和八份骨粉分别按 3、3、2 分入三列。
+
+中文客户端在独立服从 MEK 电力熔炼炉原菜单安装硬化整体组件和能效增幅，再将增幅取回到同一个菜单光标。另核对 MKE 工厂均分开关、原生侧面配置、创造栏顺序、改后的中文机名和 JEI 的最低熔融耗能。记录见 `run/chemical-capacity-qa/gametest-alpha125-machine-controls-final.log`、`build-alpha125-machine-controls.log`、`client-alpha125-machine-controls-zh.log` 和 `server-alpha125-machine-controls-final.log`。
+
+## alpha.126 基础加工与中文机名
+
+基础模组补齐八条原版炉炼、四条火焰弹合金、十五条手工齿轮和一条青铜粉混合配方。28 条均有配方书入口。富集仓和多驱冲压机承担高产量或自动化加工。 [矿物与合金](thermal-foundation-materials.md#原版炉与工作台的基础加工)
+
+用途对应的机器、设备和能源炉采用 Thermal Core 1.20.1 简体中文译名，包括感应炉、有机灌注器、流体精炼机、多驱冲压机和急速冷冻机。四档工厂按相同词根命名。水洗筛分机等自有设备按实际用途命名。 [上游简体中文](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/resources/assets/thermal/lang/zh_cn.json)
+
+391 项基础 GameTest 和 35 项同装 GameTest 通过。16 台熔炉和高炉分别处理四种矿物的普通及深层矿石。20 台合成器分别执行十五种齿轮、四种火焰弹合金和青铜粉混合，共存环境逐条核对匹配唯一。打包独立服实测四锭青铜、一只铅齿轮、一份硫粉和一份朱砂。中文客户端核对 80 个机器和工厂的物品名及相应菜单翻译，实开感应炉和高级多驱冲压工厂，并检查 JEI 感应炉分类。 [发行包验收](thermal-foundation-materials.md#验收)
+
+本地记录位于 `run/chemical-capacity-qa/gametest-alpha126-foundation-base-final.log`、`gametest-alpha126-foundation-ecosystem-final.log`、`server-alpha126-foundation-zh.log` 和 `client-alpha126-thermal-names.log`。
+
+## alpha.127 工厂标签与铁路安装
+
+工厂自动均分使用 MEK 的 `GuiSortingTab`，与原版工厂共享左侧位置、图标、尺寸和开关显示。右侧组件入口使用原生升级标签规格，与上方标签对齐。客户端并排核对原生高级粉碎工厂和高级多驱冲压工厂的面板宽度、五列进出料槽坐标和标签尺寸，并在独立服点击均分和组件入口。
+
+MEK 配置器可旋转及拆取 MKE 轨道，交叉轨自动连接保持水平。实际矿车单刻位移、含水轨道拆取和三种轨道的掉落数量已用 GameTest 验收。393 项必需 GameTest 通过。 [铁路运输](thermal-locomotion.md)
+
+记录见 `run/chemical-capacity-qa/gametest-alpha127-rails-and-tabs.log`、`client-alpha127-native-layout-final.log` 和 `server-alpha127-native-layout-final.log`。
+
+## alpha.128 能量单位与机器内经验
+
+JEI 加工耗能、燃料产能、每刻发电量及附魔等级产能随 Mekanism 能量标签切换单位。电能限流器的速率和调整幅度也采用相同显示。便携器具和能源矿车按原始 FE 计量生成提示，支持 MEK 的数值格式。
+
+悬停机器内的整体组件可看当前有效倍率和槽位。已有经验时，右侧显示可领取的经验瓶。原生 MEK 熔炼和 MKE 设备共用现有账本，同一余额只结算一次，未满一点的部分可继续累积。
+
+394 项必需 GameTest 通过。中文客户端连接打包独立服，点击 MEK 能量标签后，同一 JEI 金板配方的基础耗能由 1.6 kJ 变为 640 FE。另核对发电速率、附魔产能和一份 FE 的器具提示。熔炼炉的组件预览读到储能 150%、耗能 80%，实际领取 12 点经验，服务端余量为 0.25 点并正常保存。记录见 `run/chemical-capacity-qa/gametest-alpha128-energy-experience.log`、`client-alpha128-energy-zh.log` 和 `server-alpha128-energy.log`。
+
+## alpha.129 流体精炼副产物增幅
+
+流体精炼机及四档工厂支持副产物富集和溢出。富集在首次扣费时调整已启用的固体副产物概率。溢出在成品结算时优先装满共用副产物槽，并检查两路液罐和经验容量。 [增幅说明](processing-augments.md)
+
+395 项必需 GameTest 通过。实测安装器保留已付样本和两枚增幅，拆下溢出后受阻批次保持进度。再次安装后两条可用产线用完剩余电量，液罐已满的产线保留全部原油。概率为零的配方接受富集时仍按无副产物结算。
+
+打包独立服通过真实 MEK 机械管道送入 100 mB 原油。用测试数据包锁定两份沥青样本，支付三刻后保存。重启读回样本并移除富集，补入剩余 350 J。工厂产出 60 mB 轻油与 40 mB 重油，副产物槽由 63 份补到 64 份，第二份按溢出规则结算。记录见 `run/chemical-capacity-qa/gametest-alpha129-fractionation-augments.log`、`server-alpha129-fractionation-augments.log` 和 `server-alpha129-fractionation-augments-restart.log`。
+
+## alpha.130 基础金属加工与青铜装备
+
+锡、铅、镍、银的矿石及粗矿新增十六条含副产物的感应冶炼与分选磨粉路线。八种基础金属新增十六条粉板等量返锭和八条原生压板磨粉路线。选装 Mekanism Tools 时，实际注册的青铜工具、武器、盾牌和护甲启用两条回收规则。 [矿物回收](mineral-recovery.md) · [磨粉](dry-milling.md) · [后处理](induction-finishing.md)
+
+395 项基础 GameTest 和 40 项同装 GameTest 通过。新路线与原材料配方同批验证，另逐件实测 Mekanism Tools 的 11 件青铜装备与 11 件钢装备。打包服实测深层锡矿出两份锡粉，青铜头盔返三锭和 0.90 点经验。粗铅支付十刻后停服，重启读回两锭铅和一粒银的样本。仅补入剩余的 5,600 J，结算得到相同产物。记录见 `run/chemical-capacity-qa/gametest-alpha130-foundation-metals-base.log`、`gametest-alpha130-foundation-metals-optional.log`、`server-alpha130-foundation-metals.log` 和 `server-alpha130-foundation-metals-restart.log`。
+
+## alpha.131 农业获取与原版加工
+
+短草、高草、蕨和大型蕨共用种源掉落条件。双格植物检查另一半，剪切工具按原版采集。四种资源菌菇可在未锄营养土生长。亚麻在工作台一比一纺线。巧克力蛋糕和香料蛋糕可在饕餮能源炉分别产出 7,200 J 和 14,400 J。 [农业流程](thermal-cultivation.md#生存流程)
+
+396 项必需 GameTest 通过。四类植被、完整双格与剪切条件经过实际战利品计算，四种菌菇在营养土上种植、成熟和收获。两种蛋糕均验证了满仓等待和精确结算。打包独立服使用原版挖掘战利品入口，从高草取得 17 颗 MKE 种子，剪切路线得到 16 株短草。原生合成器实产一根线，饕餮能源炉从一份香料蛋糕产出 14,400 J。记录见 `run/chemical-capacity-qa/gametest-alpha131-cultivation-foraging.log` 与 `server-alpha131-cultivation-foraging.log`。
+
+## alpha.132 农业设备和工作台能耗
+
+植育土注能机、能量灌注机和工匠工作台已接入 MEK 原生能量标签，显示当刻实际耗能。配方与服务端以 MEK 内部的焦耳数值计量。玩家通过能量标签切换焦耳和 FE。
+
+396 项必需 GameTest 通过。能量灌注机的九槽合计扣费为 3,600 J，下一刻空闲归零。植物生长被拒时退回全部预留，耗能归零。中文客户端连接打包独立服，两台工作台的原生标签分别显示 400 J/t 等于 160 FE/t、200 J/t 等于 80 FE/t。植育土注能机的空闲读数随单位切换显示为零。记录见 `run/chemical-capacity-qa/gametest-alpha132-energy-usage.log`、`client-alpha132-energy-usage.log` 与 `server-alpha132-energy-usage.log`。
+
+## alpha.133 便携器具操作与佩戴联动
+
+电容器可暂停并保留所选范围，新增背包与快捷栏范围。磁铁普通右键可主动吸取瞄准点附近的合法掉落物。已佩戴的器具可以自动充电、吸引、补液和施药，弓弩可以使用佩戴的箭袋。 [器具说明](thermal-innovation.md)
+
+399 项基础 GameTest 和 30 项 Curios 同装 GameTest 通过。暂停的电容存档读回后保有 3,000 FE，恢复后一刻向主背包实际送出 2,000 FE，副手不受影响。远程磁铁在余额 249 FE 时只取回一个符合过滤的掉落物，剩余 24 FE。Curios 同装环境中，佩戴的器具转移 3,000 FE 和 300 mB 药液，自动注射一次扣 50 FE 和 50 mB，佩戴的箭袋向原生弓结算一支箭。
+
+客户端连接打包独立服，验证右键恢复后佩戴注射器的 3,000 FE 同步到客户端，也验证了佩戴箭袋的原生弓弹药预览。记录见 `run/chemical-capacity-qa/gametest-alpha133-portable-gear.log`、`verified-alpha133-innovation-curios.log` 与 `server-alpha133-innovation-curios.log`。
+
+## alpha.133 本体集中验收
+
+使用 NeoForge `21.1.267`、Mekanism `10.7.19.85` 与同一份 `alpha.133` JAR。Gradle 构建与 399 项基础 GameTest 通过。JAR 的 SHA-256 为 `8e004a923f9fcab35c00e00cef71745a726c43bb948f5fcbcebe4c6b30ee4a6`。
+
+| 检查 | 结果 |
+| --- | --- |
+| 旧存档 | `alpha.129` 的分馏工厂读回两枚增幅、3 刻已付进度与两份沥青抽样。补入 350 J 后产出 60 mB 轻油和 40 mB 重油，共用副产物槽从 63 份增至 64 份。能源矿车将原有 7,500 FE 完整卸入站点 |
+| 热重载 | 样例包放入正在运行的存档并执行 `/reload`。金铲加沙消耗 3,200 J，产出 4 颗金粒。无沙时仍匹配通用回收，消耗 4,800 J 并产出一枚金锭 |
+| KubeJS | 修正样例的匹配顺序后，金锄加沙消耗 3,000 J，产出 5 颗金粒。改动测试脚本并热重载后，新批次产出 6 颗，耗能仍为 3,000 J |
+| 双客户端 | 两人同时点击同一个空增幅槽，机器只装入一枚，另一枚留在对应玩家库存，两端均显示 75% 耗能。切换私有权限后访客无法重开，所有者正常取回一枚并重开机器，两端均正常退出 |
+| 九线满载 | 终极分馏工厂连续工作 800 刻。400 刻时每线结算 5 批，整机余电 144,000 J。800 刻时共结算 90 批，90,000 mB 盐水产出 67,500 mB 水和 22,500 mB 浓卤，合计扣除 288,000 J |
+
+日志位于 `run/chemical-capacity-qa/` 中的 `gametest-alpha133-final-core.log`、`server-alpha133-acceptance-migrated133.log`、`server-alpha133-final-core.log`、`server-alpha133-final-kubejs.log` 和两份 `client-alpha133-final-core-*.log`。大型可选模组同装环境中的生物柴油差额已用旧区块存档对账，并在 `alpha.138` 隔离测试回路后通过复验。 [燃料复验](immersive-engineering-integration.md#大型同装环境复验)
+
+## alpha.134 工厂界面和工作台配方
+
+3、5、7 线工厂采用原生 MEK 的 176 像素宽度，9 线工厂采用 210 像素。菜单、加工槽和玩家物品栏统一按档位放置。终极酿造工厂的充能与共用试剂槽避开九列加工槽。感应、磨粉和植生工厂高度从 238 降至 214 像素，流体继续集中在底部。单机离心和水洗筛分的两个产出槽采用 18 像素间距。JEI 使用相同的输入与输出槽框。
+
+辉光与海晶交叉轨共三条路线改用普通交叉轨作底材。保留原有配方 ID，六条普通轨及交叉轨路线各自匹配。为 226 条工作台配方补齐解锁进度，并纠正 43 份工作台配方的分类。全部 441 份工作台定义都可对应到解锁规则，其中默认环境加载 439 条。新玩家实际取得能量升级、基础控制电路和锡锭后，解锁了能源效率增幅、水产捕捞器和流体进料过滤增幅。
+
+使用 `run/gui-recipe-fix-qa` 的隔离环境验证。常规界面抽查 91 个机器菜单，小窗口复查 19 个，并渲染 31 类 JEI 的代表页。全量目录显示 1,289 条。打包服的三次原版合成器操作分别得到 4、2、2 个对应的交叉轨。基础回归为 401 项 GameTest。KubeJS 独立服启动时未出现原有的 `food` 分类回退提示。
+
+## alpha.135 悬停信息与工厂页签
+
+机器物品默认提示 MEK 的详情键和描述键。详情列出工厂产线数、基础储能、耗能参考、支持的原生升级和机器物品携带的部件。整体组件与增幅的槽位、倍率、前置、互斥及适用目标来自服务器的当前规则。连接和数据包重载后重新同步。
+
+移除旧的独立增幅页和感应炉主界面的经验按钮。普通右键进机器后，可通过右侧组件页签装卸部件或领取经验。感应炉共用催化剂槽与尾料槽可悬停查看用途。原版左上坐标用于工厂充能槽。右侧组件页签使用原生按钮行距，能量与红石页签对齐面板底部。合并液槽收在物品栏上方并与物品栏对齐。
+
+七种能源炉的原版放置、线圈送电面及默认进出料对照记录在 [能源炉说明](advanced-dynamos.md#热力原版放置与接线)。基础构建与 401 项 GameTest 日志在 `run/tooltip-ui-qa/final-gametest.log`。
+
+打包独立服与客户端实测高级压制工厂的五条产线、基础储能、能耗参考和原生升级，描述键显示用途。在线重载后，测试包将能效增幅从 80% 改为 67%，客户端提示随之更新。原生工厂与三种 MKE 工厂核对侧栏和充能槽，感应工厂在组件窗口实际领取 9 点经验。客户端日志位于 `run/tooltip-ui-qa/client-key-verification.log`，截图位于同目录 `client/screenshots/`。
+
+## alpha.136 工厂顶部留白和能源炉朝向
+
+加工工厂的第一排槽位下移 6 像素，进度和储槽随同一偏移排列。熔岩工厂缩短加工区，从 190 像素降到 179 像素。进度箭头下方共用一条液体输出槽，可悬停查看液体和数量。
+
+七类能源炉采用六向线圈模型、碰撞和含水状态。首次放置时线圈朝视线反向，默认线圈面主动供电，其他五面接收燃料。MEK 侧面配置、旧朝向和旧接线继续生效。 [能源炉接线](advanced-dynamos.md#热力原版放置与接线)
+
+403 项 GameTest 通过，覆盖七种炉型、每种炉型的六个方向及真实 MEK 线缆的上下送电。客户端确认 168 个方向、运行及含水组合都能加载且线圈与送电方向一致。打包服读回 `alpha.135` 的两台能源炉，通过原来的背面和自定义顶面分别输出 4,321 J 与 2,450 J。日志与截图在 `run/dynamo-facing-qa/`。
+
+## alpha.137 能源炉接口外观
+
+七类炉体共用对应默认接口的模型。线圈端有双铜接点，五个进料面采用金色物品标记或青色液体标记。默认充能面采用绿色，食物炉的容器出口在正面采用橙色。侧面调整后仍可在 MEK 界面查看实际配置。
+
+客户端逐面核对了七种炉型的 168 个方向、运行及含水状态。线圈、五个进料面、充能面和食物炉出口均能加载并匹配默认接口。`alpha.136` 与 `alpha.137` 的 3,638 项 Java 类及数据资源逐项一致。日志和照片位于 `run/dynamo-port-art-qa/`。
+
+## alpha.137 生存升级与强制停机验收
+
+分馏机从原版工作台合成，使用红石启动。四档安装器通过生存玩家使用，每次消耗一枚并保留硬化组件和能源效率增幅。逐档满载产出按 25,000 mB 盐水与 64,640 J 对账。404 项基础 GameTest 通过。
+
+独立服对已落盘的在途加工和完工状态分别复验强退。记录包括各线已付进度、两种抽样增幅、堵塞恢复和实际产出。 [材料、能耗及独立服记录](survival-progression.md)
+
+## alpha.138 工厂工作台合成
+
+13 类焓能学工厂新增基础、高级、精英和终极四档共 52 条工作台合成与对应的配方书解锁。合成按照 MEK 原版材料和摆法，取到上一档机器或工厂后解锁下一档。焓能学的工厂按目标档扩展物品和流体槽，保留原产线与共用槽的用途。原地使用安装器可保留在途加工。 [合成和升级](survival-progression.md)
+
+406 项基础 GameTest 通过。工作台实测分馏机带货逐升四档，核对了液体、电量、部件、原生升级、侧面配置和权限。另验证植生、感应、磨粉与离心的共用槽迁移。打包独立服与 JEI 客户端核对了全部 52 条合成，并实测冲压单机和基础工厂分别解锁下一档。日志位于 `run/factory-crafting-qa/`。
+
+## alpha.139 加工提速与中文名称
+
+适用加工机及其工厂的整合组件增加加工速率，硬化、强化、谐振分别为 2、3、4 倍，沿用热力三档原始倍率。原子和反物质是 MKE 扩展档，分别为 5、6 倍。组件提速会同步提高每刻耗能。通量链接放大器再将加工时长乘以 0.55、每刻耗能乘以 2。两类倍率都可通过数据包调整，逐刻耗能和加工时长按整数结算。 [热力原版部件登记](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/core/init/registries/TCoreItems.java#L241) · [热力机器倍率结算](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/lib/common/block/entity/MachineBlockEntity.java#L554)
+
+MEK 速度和能量升级先按原有规则结算。强化整合组件起可同时装备通量链接放大器和通量效率升级，后者按现有规则再将每刻耗能乘以 0.8。默认每台可装一个放大器。机器仍有已付进度时，组件与放大器的速率仍按此前的加工档结算。工厂所有在途批次结清后采用新的速率。保存读回保留这项处理状态。
+
+两项专项 GameTest 使用发行默认规则通过。电力熔炼样例从 149 刻缩短到 28 刻，单批扣 9,016 J，三线工厂三批扣 27,048 J。流体精炼工厂在同一套部件中加入放大器，从 20 刻缩短到 11 刻，三批扣 8,580 J。拆卸、存档读回和新批次计费已核对。另有 406 项历史回归用旧倍率测试数据验证，发行包使用新倍率。日志位于 `run/processing-boost-qa/`。
+
+对照热力的简体中文登记检查了 576 项物品、方块和界面名称，其中 290 项对齐了译名。使用 1.21.1 独立服和 JEI 实测殷钢锭、流明铁轨、有机灌注器、稳态通量线圈、强化整合组件和通量链接放大器均可按名称找到，客户端也读到了服务端下发的倍率。 [配方覆盖对照](recipe-coverage-alpha139.md) · [原版简体中文](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/resources/assets/thermal/lang/zh_cn.json)
+
+## alpha.140 本体加工配方对齐
+
+有机灌注器与工厂的 83 条本体配方对齐了热力 1.20.1 的基础耗水、批次耗能、产量、回种、副产物和经验。营养剂可以留空。加入骨粉、堆肥或植育一号时，各生产线用自己的催化倍率和抽样。咖啡、啤酒花和茶也支持空催化剂加工，沿用本作原有的基础参数。整合包仍可定义带必需营养剂的配方。旧内置配方的已付操作继续按保存的版本结算。 [原版催化槽逻辑](https://github.com/CoFH/ThermalExpansion/blob/1.20.x/src/main/java/cofh/thermal/expansion/common/block/entity/machine/MachineInsolatorBlockEntity.java#L119) · [数据说明](organic-catalysts.md)
+
+多驱冲压机补齐 40 条金属打包与拆包路线，八种金属各支持粒、锭和块之间的双向转换，四种粗矿支持对粗矿块的双向转换。每次加工消耗 400 J。霜冻西瓜锯切产出 8 片，另有 25% 概率返种。磨粉机新增 40 条固定加工配方。感应炉从有物品的标签加载 14 条可选工具和护甲回收规则。 [发现差异的旧版核查](recipe-coverage-alpha139.md)
+
+发行规则的 4 项专项通过。验证了全部 83 条本体有机灌注定义加载和 40 条冲压实际出料，核对单机空催化剂批次、工厂单线有无骨粉的独立结算、抽样读回及旧小麦批次续作。无骨粉的小麦批次为 250 mB 和 50,000 J，加骨粉仍用 250 mB，耗电为 40,000 J。磨粉机实际磨制殷钢压板，霜冻西瓜锯切输出以加载后的原生锯木配方核对。专项记录位于 `run/organic-parity-qa/production-alpha140.log`。
+
+## alpha.141 增幅安装数量
+
+通量链接放大器、通量效率升级、副产物富集、催化回收、多环泵注器、辅助反应室、径向范围拓展、炼金放大器和炼金延长器每款默认允许装入四件，占用各自的槽位。循环处理、溢出、节流和知识浓缩等功能型增幅仍各用一件。通量线圈和物品、流体过滤分别在各自组内互斥，储液扩容保持单件。对应原版确认为可重复的类别才调整上限。已有设备上同时保存的两个过滤模块可分别取出，低编号的兼容槽优先生效。 [热力原版登记](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/core/init/registries/TCoreItems.java#L77) · [原版互斥规则](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/lib/util/ThermalAugmentRules.java#L90)
+
+机器保留焓能学的整合组件前置和五档槽位。硬化到反物质各提供 1 至 5 格，服务器和数据包都可约束实际数量。两枚相同放大器叠加为 3 倍加工功率与 1.21 倍单批基础能耗，按所有倍率计算后再对加工刻数和扣费取整。相同的效率升级各乘 0.8。副产物富集累加概率增量，催化回收的消耗概率和耗能分别相乘。能源炉按已付燃料的保存参数结算，下一份燃料读取新倍率。
+
+通量钻、锯、磁铁、洒水壶和便携药剂工具可在改装台安装三枚增幅，便携电容和储液器各有两枚增幅位。组件仍用独立位置。器具的原有第一槽沿用旧数据格式，新槽随物品保存。储能与储液扩容在拆卸时继续检查剩余容量。
+
+发行规则的 7 项专项通过。三枚放大器的熔炼批次在 17 刻结清 13,600 J，拆件后读回旧进度仍按已付倍率完成。四枚效率升级的耗能系数为 0.4096，第五枚被拒绝。双辅助反应室与双燃料回收件的已付燃烧在读回并拆掉一枚后结算 10,108 J。便携灌注器带两枚炼金放大器和一枚延长器读回后，以 250 mB 和 250 FE 注入加倍时长的速度 III。专项记录位于 `run/augment-stack-qa/production-alpha141.log`。
+
+## alpha.142 每刻多批加工
+
+首枚通量链接放大器按每刻功率 2 倍、批次时长 0.55 倍计算。默认每加一枚同款，把该组的功率再乘 2.125，单批理论能耗再乘 1.1。数据包 `repeat_processing_power_multiplier` 可调整同款的额外功率。省略该项时使用此前的逐件加功率规则。机器达到一刻后，焓能学把额外速度用于增加同一条产线可结算的批数。多批模式按单批预算收费，库存、电量和输出空间决定实际批数。已经付费的加工仍沿用保存的提速参数。 [原生每刻批数](https://github.com/mekanism/Mekanism/blob/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/main/java/mekanism/common/util/MekanismUtils.java)
+
+焓能学从实际运行的 MEK 节拍计算兼容倍率。原生配方缓存负责 MEK 机器和工厂的结算，实际批数受供电、物料和槽位限制。与已配置 BigStacks 的实例同装时，MEK 标准加工输入和输出槽使用物品的扩展堆叠容量。Stack Processor 的单机倍率与放大器速度在配方缓存中合并，工厂使用该附属读取的每刻批数。
+
+焓能学机器每批使用自己的配方、概率和出料检查。共用输入或输出的工厂每轮让可用产线各加工一批，再尝试下一轮。服务端 `maxProcessingOperationsPerTick` 默认将这条逐批结算路径设为每线 256 批/刻，接受 1 至 4096。
+
+独立环境中，反物质电力熔炼炉配 8 件 MEK 速度升级，1 至 4 枚放大器分别达到 2 刻/批、1 批/刻、2 批/刻和 3 批/刻。部分满仓、完全满仓和正常出料的三条工厂线在同一刻各完成 2、0 和 3 批，只扣走 5 批费用。三线流体精炼机验证同一刻两条供料线分别结算 1 和 9 批，输入、两种产出和电量均守恒。日志位于 `run/processing-throughput-qa/`。
+
+### 附属与高级工厂
+
+| 组合 | 验收 |
+| --- | --- |
+| Tweaks 1.21.1-1.2、Unleashed 0.3.4 | 16 件速度升级实测 39 批/刻。24 件可请求 393 批，普通槽位实际结算 64 批。 |
+| Empowered 21.1-1.2.2 | 8 件原生速度与三枚强化速度升级同装，反物质组件和四枚放大器的熔炼炉同刻结算 12 批。 |
+| Overclock Upgrades 1.0.2 | 打包独立服加载 Parallel API 1.0.3 与 Flux Networks Ultimate Addon 1.0.22。8 件原生速度与三枚无损超频升级同装，反物质组件和四枚放大器同刻结算 31 批。 |
+| Stack Processor 1.4.0 | 同刻结算 12 批单机熔炼，基础熔炼工厂空闲列结算 24 批，部分满仓列结算 2 批，满仓列暂停。 |
+| BigStacks 1.1.0 与 Tweaks | 配置 128 个的槽位上限，供电充分时同刻结算 128 批，输入、输出和电量逐批匹配。 |
+| Extras 1.4.1 | 四档 11、13、15、17 线熔炼工厂读回组件和库存。装两枚原有堆叠升级后，空闲线各实测 15 批/刻，满仓线保持库存。 |
+| Evolved 1.3.0-fix3 | 五档 11 至 19 线熔炼工厂实测安装、读回、出料与扣费，空闲线各结算三批。 |
+| MoreMachine 1.4.2 | 九线终极轧制工厂实测安装、读回和加工。 |
+
+高级工厂的兼容样例覆盖所列设备上的安装与保存读回。映射由工厂基类和加工家族决定，现有支持的原生配方工厂沿用 MEK 结算，Extras 与 MoreMachine 的物品工厂使用各自的原有槽位和配方。跨模组升档涉及各安装器的数据转换。
+
+### 批量弹出组件
+
+组件复用 MEK 的出料面、物流颜色、目标能力缓存和原生传输请求。每次整理一个出料面的物品后，用同一请求继续结算最多八次投递预算，成功时下一刻可继续。空输出每两刻检查一次，堵塞出料面隔十二刻重试。`bulk_ejection` 数据项可分别设置这三项。 [MEK 原生物品弹出](https://github.com/mekanism/Mekanism/blob/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/main/java/mekanism/common/tile/component/TileComponentEjector.java#L269)
+
+对照使用 Evolved 的 17 线多元熔炼工厂与 BigStacks 的 1,024 堆叠尺寸。四台工厂同刻分别投入 17 种、每种 1,024 件，接收端是箱子。管道路线上用四段终极物流管道。从出料槽获得产物的时刻统计到货。
+
+| 路线 | 首件到达原生／组件 | 全部 17,408 件到齐原生／组件 |
+| --- | ---: | ---: |
+| 相邻箱子 | 1／1 刻 | 177／3 刻 |
+| 四段 MEK 物流管 | 8／8 刻 | 184／10 刻 |
+
+满箱保持 30 刻期间，工厂库存保持完整。腾空箱子后第 7 刻恢复，第 9 刻全部到齐。逐个物品类型核对了收货数量。记录位于 `run/processing-throughput-qa/ejection-ejection-verified.log`。
+
+将接收端换成 Sophisticated Storage `1.21.1-1.6.24.2256` 的下界合金箱，装四级堆叠升级后，接收端有 132 槽，通用物品接口报告槽上限 1,024。仍然使用同样的 17,408 件与四段物流管配置。直连为 177／3 刻，四段管道为 184／10 刻，首件分别为 1／1 刻和 8／8 刻。堵塞后第 7 刻恢复、第 9 刻全部到齐。记录位于 `run/processing-throughput-qa/ejection-sophisticated-final.log`。
+
+在上述精妙箱和 BigStacks 配置下，铁锭实际可以叠到每槽 16,384 个。原生物流预判以通用槽上限作提前退出条件，导致装了 16,347 个铁锭的槽仍有 37 个空位，却无法经管道补入。焓能学只在识别到精妙箱的物品能力且预测将超过通用上限时，对该槽和该物品预演插入。预演量包含 MEK 已为在途物品记下的占用。管道路由、在途跟踪与插入继续由 MEK 结算，普通箱继续使用原生容量预判。 [MEK 容量预判](https://github.com/mekanism/Mekanism/blob/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/main/java/mekanism/common/content/transporter/TransporterManager.java#L59)
+
+回归用三台各 17 线的工厂实际熔炼粗铁，两台分别直连和经四段物流管连接满箱，第三台经物流管正常出货。满箱时，受阻工厂各保留 17,408 个铁锭和 714 个粗铁，停止扣电。腾出 37 个空位后，各自只入箱 37 个铁锭、补炼 37 批并扣 37 批费用。全部放开后，三台各入箱 18,122 个铁锭，各扣 265,324,202 J。
+
+`alpha.143-dev` 打包独立服复测 16 台 17 线工厂。每条出料路线各做三轮装卸对照，每种条件共采样 630 刻。四种条件均持续产出 816 个铁锭/刻，采样峰值均低于 50 ms。
+
+| 出料路线 | 平均 MSPT，原生／增幅 | 单刻峰值（ms），原生／增幅 |
+| --- | ---: | ---: |
+| 工厂直连精妙箱 | 2.55／3.31 | 12.16／14.12 |
+| 四段 MEK 终极物流管 | 3.84／5.07 | 12.26／16.41 |
+
+逐刻数据与统计位于 `run/processing-throughput-qa/mspt/full-load-20261202-121930720/`，精妙箱与普通箱的回归日志分别为 `ejection-backpressure-build.log` 和 `ejection-backpressure-normal.log`。
+
+## alpha.144-dev MEK 附属兼容
+
+| 组合 | 本轮扩展 |
+| --- | --- |
+| Evolved Mekanism `1.3.0-fix3` | 合金机、流体合金机及合金工厂接入组件和加工类增幅。流体合金机的三个进液罐和一个出液罐可扩容，保留原有的液体判定和出入口规则。最高等级安装器保留焓能学部件与已付加工状态。 |
+| Mekanism MoreMachine `1.4.2` | 数控车床、滚压机、数控冲压机、压力机和回收机接入组件和加工类增幅。滚压、车削、种植、冲压、压制、回收、复制工厂使用各自的目标规则。 |
+| Mekanism Extras `1.4.1` | 与 MoreMachine 同装时，支持扩展等级的物品工厂和 Extras 堆叠升级。压缩、纯化、注入和灌注工厂接入化学品扩容。绝对等级安装器可从相应的 MEK 工厂继承部件、电量、化学品、进度及原料。 |
+| MoreMachine 的高级工厂及 Extras 扩展档 | 化学氧化、离心、结晶、溶解、液化、喷漆、颜料提取、加压反应和清洗工厂可装整合组件、能源效率和工厂储能增幅。配方专用缓存沿用附属的工作节拍和配方能耗，再应用能效倍率。 |
+
+已实测 MoreMachine 的滚压机出料、11 线 Extras 滚压工厂存档读回、两个等级的化学氧化工厂实际扣费及产物、Evolved 流体合金机扩至 48,000 mB 后读档，以及两个附属安装器继承进度和部件。MoreMachine 和 Extras 同装的氧化工厂能耗从 200 降至 160 J/刻。专项日志位于 `run/processing-throughput-qa/`。
+
+原版的九个工厂家族保留同族规则继承。附属专有工厂以独立方块标签匹配，不再沿用熔炼工厂的规则。加载器仅在对应附属类存在时接入专用适配。
+
+## alpha.145-dev 自定义机器与魔法附属
+
+- Mekanism: Custom Machines 的八类注册单机均可用整合组件和能效。加工放大器用于有原生进度的七类。直接化学转换沿用上游每刻结算。实际存在的进出液罐、化学罐和物流端口支持对应扩容、过滤和出料增幅。化学罐重用原有入料、出料、辐射属性和配方判定。适用性按机器类型识别，支持整合包自定义命名空间。 [自定义机器上游](https://github.com/TGMM/mekanism-custom-machines/tree/3646c7d08cf7c7852dc87403428f493c8a7ef9fb) · [整合包规则](phase-8-pack-authoring.md#服务端配置)
+- Mekanism Magic 的兼容设备支持整合组件、能效与过滤，适用工厂支持储能增幅。折扣发生在魔法机器各自的电费计算处，魔力、灵气、源质和原有配方进度沿用各自接口。使用本地 `1.0.7.17` 构件和 Nature's Aura 实测，通用转换机扣费函数从 40 降为 32 J/刻，基础通用转换工厂读回储能增幅和 26,999,999 J 已存电量。
+- MoreMachine `1.4.2` 的物品复制机、化学复制机和流体复制机支持组件、加工增幅和化学扩容。流体复制机的进液和出液罐支持流体扩容。
+
+联合验证使用 Custom Machines `1.0.0` 上述提交的本地构件、KubeJS、Rhino、MoreMachine、Extras、Generators、Mekanism Magic 和 Nature's Aura。KubeJS 在 `mketestcustom` 命名空间注册八台机器。七类定时配方由 40 刻缩至 4 刻，包括化学品和流体的真实输入、输出、每批 3,840 J 和读档保留。直接化学转换以 80 J 完成一次原有结算。联合记录在 `run/processing-throughput-qa/addon-compat-alpha145-with-nature.log`。
+
+## alpha.146-dev 发电机与高阶能量立方
+
+Mekanism Generators `10.7.19.85` 的热力、生物、燃气、太阳能、高级太阳能和风力发电机均支持整合组件扩容和输出线圈增幅。线圈放大机器本身的自动送电上限，供能面和燃料结算仍由发电机处理。实测生物发电机每消耗 1 mB 生物乙醇产生 350 J，装线圈后向相邻能量立方的送电从 700 增至 1,400 J/刻，满仓时保留剩余燃料。太阳能、高级太阳能和风力还可安装激发场限制器，按剩余储能空间限制当刻实际发电。测试世界剩余四分之一空间时，三台各由 44、264、60 J/刻降为 11、66、15 J/刻，满仓均为零。 [原生送电入口](https://github.com/mekanism/Mekanism/blob/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/generators/java/mekanism/generators/common/tile/TileEntityGenerator.java#L55)
+
+Mekanism Extras `1.4.1` 和 Evolved Mekanism `1.3.0-fix3` 各四档高阶能量立方支持整合组件、三款通用线圈和扩容附魔。两者同装时，玩家可用对应的安装器将原版终极立方升入任一条路线。两条路线都经过生存安装器和实际工作台配方逐级验证，八个目标档位均保留 2,300,000,123 J、硬化组件、稳态通量线圈和扩容 IV。降容后，剩余电量可继续释放。 [共存处理](architecture-decisions.md#adr-143附属高阶能量立方共用原生的升档和储能路径)
+
+联合专项 4 项通过，基础环境 406 项既有回归通过。实际客户端打开绝对立方、超频立方、生物发电机和风力机，核对组件窗口、能量数值与原生速率显示。服务端与客户端记录分别在 `run/processing-throughput-qa/power-addons-alpha146-final.log` 和 `power-addons-alpha146-client-final.log`。
+
+## alpha.147-dev 独立储罐
+
+MEK `10.7.19.85`、Extras `1.4.1` 和 Evolved `1.3.0-fix3` 各有四档有限容量储罐。12 种流体罐可装扩容储罐构造，12 种化学品罐可装化学品扩容增幅。手持和放置状态都支持整合组件与扩容附魔。默认强化整合组件搭配对应增幅可获得原容量的 3 倍，再加扩容 IV 为 9 倍。流体按 32 位容量封顶，化学品全程使用 64 位数量。 [整合包规则](phase-8-pack-authoring.md#服务端配置)
+
+工作台和生存安装器分别从基础罐逐级升至终极，并从终极走完两条附属四档路线。拆卸、合成、放回和区块数据读回保留部件、扩容 IV、氧气种类及带名称组件的熔岩。Extras 流体罐实际搬运 1,900,000,123 mB。两条附属化学品路线各验证了 2,300,000,123 单位。机械管道和加压管道在降容时暂停补入，恢复容量后各补回实际取走的 97 个单位，源罐、管网、目标罐和取出量逐项对账。
+
+客户端在四个附属储罐界面装卸部件，并保持界面打开进行数据包重载。将两种增幅的倍率由 1.5 调至 1.25 后，强化储罐的实际倍率由 3 降至 2.5。已放置的储罐与玩家物品栏同步新上限，超额存量可继续按量取出。Evolved 两种多元罐的末档安装器空目标也已修复。7 项联合专项与 406 项基础回归通过，打包独立服仅安装 Mekanism 与本模组即可启动、存盘并退出。专项与回归记录在 `run/processing-throughput-qa/tank-addons-alpha147-accepted.log`、`tank-base-alpha147.log`。客户端记录在同目录 `tankclient-20261202-152347076/client-run.log`，打包服记录在 `tankpack-20261202-153713161/server-console.log`。
+
+## alpha.148-dev 箱柜
+
+MEK 10.7.19.85、Mekanism Extras 1.4.1、Evolved Mekanism 1.3.0-fix3 各四档有限容量箱柜支持整合组件、扩容附魔与批量弹出组件。把箱柜物品放进工匠工作台，切到「改装」即可装卸部件。正面照常存取物品和锁定品种，启用自动弹出后从底面出货。
+
+联合专项 10 项通过。三条路线分别用生存安装器和工作台配方逐档升档，也核对了空锁柜、带自定义名称的货物、真实掉落和重新放置。终极箱柜升入两个附属时均保留 262,897 件库存、强化整合组件、批量弹出组件和扩容 IV。每个模组各取两个箱柜与下方箱子比较，第一轮由 64 件提高到 512 件，仅剩 5 件空间时实收 5 件，腾出一格后再收 64 件。 [箱柜 GameTest](../src/gameTest/java/dev/mekenthalpy/tests/AddonBinTest.java)
+
+基础环境 406 项回归通过。客户端将强化整合组件的箱柜容量倍率从 2 调到 1.25，三个模组各一台已放置的箱柜和一个随身箱柜同步了新上限，原生鼠标提示显示相同数值。仅安装 MEK 和焓能学的独立服重启后，从箱柜经基础物流运输管向箱子送达 37 个铁锭。用最终 JAR 再次打开同一世界，原有 37 个读回，漏斗追加的 13 个也全部送达，终点共 50 个。专项与回归日志位于 `run/processing-throughput-qa/` 下的 `bin-addons-alpha148-accepted.log` 和 `bin-base-alpha148.log`。同目录的 `binclient-20261202-161042262/client-and-tests.log`、`binpack-20261202-161445063/final-verification.log` 分别记录客户端和最终 JAR 实测。
+
+## alpha.149-dev 附属发电机
+
+Evolved Mekanism 1.3.0-fix3 的 23 种有限档风力、太阳能、月能机组，以及 MoreMachine 1.4.2 的大型热力、大型燃气、大型风力和太阳能热力发电机，都可安装整合组件和输出线圈。24 种风光、月能设备还支持激发场限制器。各机型沿用自己的端口、天气判定和燃料消耗。 [设计依据](architecture-decisions.md#adr-146附属发电机沿用原生供能口和发电结算)
+
+大型风机在原机正面四格外的出电口对接能量立方，单刻实际送电由 7,500,000 J 增至 15,000,000 J。太阳能热力机在相同初始温度和剩余储能空间下，装卸线圈的两次结算均消耗 100 mB 水和 20 单位钠，产出 20 单位过热钠、179 J，满仓保留投入物。Evolved 三组发电机逐级工作台升档均保留电池、电量和已装部件，生存安装器逐级及一次升至多元档均保住 1,600,061 J、命名、权限、红石模式和消音升级。四台月能机合成时，测试读回 96,092 J；槽位互不冲突的部件可以随设备合并。 [发电机专项](../src/gameTest/java/dev/mekenthalpy/tests/AddonGeneratorTest.java)
+
+联合独立服 15 项验收通过。实际客户端打开了 Evolved 高阶风机、月能机、太阳能机及 MoreMachine 大型风机、太阳能热力机的五个原生界面，核对储能、送电上限、产量和线圈装卸。超频风机在测试负载下显示 18,560 J/刻，满仓为零。原始记录在 `run/processing-throughput-qa/genclient-20261202-170220097/isolated.log`。
+
+## alpha.150-dev 原生粉碎机、富集仓与融合机
+
+三台 MEK 单机可在机器内装卸整合组件、通量效率升级、通量链接放大器、通量线圈、物品过滤和批量弹出组件。MEK 九个原生加工家族的普通单机及基础至终极工厂均已核对整合组件和能效安装。融合机沿用原版双输入配方，升厂后副料进入共用槽。 [原生工厂](phase-6-native-factories.md) · [迁移设计](architecture-decisions.md#adr-147原生物品加工机升厂按槽位用途迁移已付加工)
+
+默认未装原生升级时，三台机器每批 200 刻，每刻 50 J。强化整合组件、通量效率升级和一枚放大器组合实测每批 37 刻、每刻 240 J，共 8,880 J。骨头产出 6 份骨粉，萤石块产出 4 份萤石粉，燧石与圆石产出 1 份砂砾。输出已满或融合缺副料时暂停扣费。8 枚速度升级和四枚放大器同装时，测试工况可在一刻处理三批，只有一批输出空间时只扣一批。
+
+三条路线分别通过生存安装器及工作台配方逐级升到终极工厂。有原生速度和能量升级的一批先付 7 刻，取下放大器后每次升档都保留主料、产物、命名充能物品、已装部件及原批次的速率，最终再付 21 刻恰好结算一次。基础工厂原生上限 30,000 J，两条路线均能完整迁移 30,037 J 到装有线圈的目标，超出目标有效容量时保留原机。
+
+生产规则联合专项 19 项通过，基础回归 406 项通过。仅安装 MEK 与最终 JAR 的独立服将三台各已付 7 刻的单机存盘重启。在线重载把强化组件的加工倍率由 3 调到 1 后，原批次各再付 7,200 J 完成，新批次各用 110 刻、8,800 J。两批共得 12 份骨粉、8 份萤石粉、2 份砂砾，剩余 1 块圆石。测试日志位于 `run/processing-throughput-qa/native150-joint.log`、`native150-baseline-accepted.log` 与同目录的 `items150-pack-20261202-175735509/accepted.log`。
+
+## alpha.151-dev 原版工厂部件装入
+
+`alpha.150-dev` 的基础熔炼工厂无法从 MEK 自带的升级输入格装入焓能学部件，在背包 Shift 点击也无法安装。现在打开原版加工机或工厂就能 Shift 点击安装，也可以把整合组件或增幅直接点到原生升级输入格。在「组件与增幅」窗口快速放回余件时，背包点击不再与之前的取件合并为双击。缺少前置组件会提示所需档位，槽满、超安装上限或权限失效时保留物品。工厂储能增幅默认从强化整合组件起可装。
+
+实测范围为九种原版加工单机及它们的基础、高级、精英、终极四档工厂。最终 JAR 的客户端走完整背包与窗口操作，45 个机型分别检查组件页、原生升级格和 Shift 装入，另测三次从主面板直接 Shift 装入，共 138 次通过。组件页核对逐件取回，原生升级格核对关闭后重开，两端核对扣减数量、原机储能与加工费率。独立服另在 45 个机型逐一装卸五档整合组件，共 225 种组合，检查正式部件前置、原版速度升级共存和私有权限。 [回归用例](../src/gameTest/java/dev/mekenthalpy/tests/NativePartInputTest.java) · [输入处理设计](architecture-decisions.md#adr-148原版机器的升级输入格和背包快捷装入共用焓能学规则)
+
+22 项生产规则专项和 406 项基础回归全部通过。最终客户端和专项服务器日志分别为 `run/processing-throughput-qa/factory151-final-20261202-230447641/client.log` 和同目录 `accepted-server.log`。基础回归见 `run/processing-throughput-qa/factory151-baseline-regression.log`。

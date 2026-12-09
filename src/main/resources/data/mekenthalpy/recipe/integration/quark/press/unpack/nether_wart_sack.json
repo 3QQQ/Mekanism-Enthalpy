@@ -1,0 +1,26 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "quark:nether_wart_sack",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:nether_wart",
+    "count": 9
+  },
+  "mold": {
+    "item": "mekenthalpy:unpacking_die"
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "quark"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "quark:nether_wart_sack"
+    }
+  ]
+}
