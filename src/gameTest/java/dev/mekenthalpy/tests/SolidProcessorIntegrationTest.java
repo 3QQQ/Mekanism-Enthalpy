@@ -479,8 +479,10 @@ public final class SolidProcessorIntegrationTest {
         var awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
         var nightVision = PotionContents.createItemStack(Items.POTION, Potions.NIGHT_VISION);
         var swiftness = PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS);
+        var emptyBottle = new ItemStack(Items.GLASS_BOTTLE);
         test.assertTrue(input != null && reagent != null && output != null
-                        && ItemStack.matches(input.insertItem(0, swiftness, false), swiftness)
+                        && ItemStack.matches(input.insertItem(0, emptyBottle, false), emptyBottle)
+                        && input.insertItem(0, swiftness, true).isEmpty()
                         && input.insertItem(0, water, false).isEmpty()
                         && reagent.insertItem(0, new ItemStack(Items.GOLDEN_CARROT), false).isEmpty(),
                 "Each item port must enforce the data-driven potion or reagent ingredients");

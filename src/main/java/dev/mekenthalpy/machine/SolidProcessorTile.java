@@ -3,6 +3,7 @@ package dev.mekenthalpy.machine;
 import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
 import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
 import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
+import dev.mekenthalpy.recipe.AdaptiveBrewingRecipes;
 import dev.mekenthalpy.recipe.BulkBrewingRecipe;
 import dev.mekenthalpy.recipe.MachineRecipeIndex;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe;
@@ -19,6 +20,7 @@ import mekanism.api.SerializationConstants;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
+import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
@@ -55,6 +57,7 @@ import org.jetbrains.annotations.Nullable;
 public final class SolidProcessorTile extends ExperienceProducerTile
         implements MachineUpgrades.CyclicalProcessingHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.ByproductEnrichmentHost {
     private static final String WORK = "mekenthalpy_solid_processing_work";
+    @Nullable
     private final MachineRecipeIndex<SingleRecipeInput, SolidProcessingRecipe> recipes;
     private final MachineRecipeIndex<BulkBrewingRecipe.Input, BulkBrewingRecipe> bulkRecipes;
 
@@ -64,6 +67,10 @@ public final class SolidProcessorTile extends ExperienceProducerTile
     private EnergyInventorySlot charger;
     private SealableInputSlot sharedItem;
     private OutputInventorySlot sharedOutput;
+    private BrewingContainerSlot inletContainer;
+    private OutputInventorySlot emptiedContainer;
+    private BrewingContainerSlot outletContainer;
+    private OutputInventorySlot filledContainer;
     private List<Line> lines;
     private ResourceLocation activeRecipe;
     private String signature = "";
@@ -74,12 +81,19 @@ public final class SolidProcessorTile extends ExperienceProducerTile
     public SolidProcessorTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
         var kind = variant().kind();
-        recipes = kind == Kind.PRESSING
-                ? new MachineRecipeIndex<>(AdaptivePressingRecipes::recipes, SolidProcessingRecipe.signatureCodecFor(kind))
-                : new MachineRecipeIndex<>(kind::type, SolidProcessingRecipe.signatureCodecFor(kind));
+        recipes = switch (kind) {
+            case BREWING -> null;
+            case PRESSING -> new MachineRecipeIndex<>(AdaptivePressingRecipes::recipes, SolidProcessingRecipe.signatureCodecFor(kind));
+            default -> new MachineRecipeIndex<>(kind::type, SolidProcessingRecipe.signatureCodecFor(kind));
+        };
         bulkRecipes = kind == Kind.BREWING ? new MachineRecipeIndex<>(BulkBrewingRecipe.TYPE, BulkBrewingRecipe.CODEC.codec()) : null;
         var items = configComponent.getConfig(TransmissionType.ITEM);
-        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.input).toList()));
+        var inputSlots = new ArrayList<IInventorySlot>(lineCount() + 1);
+        lines.forEach(line -> inputSlots.add(line.input));
+        if (kind.hasReagent()) {
+            inputSlots.add(sharedItem);
+        }
+        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, List.copyOf(inputSlots)));
         DataType primary = kind.hasSecondary() ? DataType.OUTPUT_1 : DataType.OUTPUT;
         items.addSlotInfo(primary, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.primary).toList()));
         if (kind.hasExtraOutput()) {
@@ -94,6 +108,12 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         if (kind.hasSharedItem()) {
             items.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, sharedItem));
             items.setDataType(DataType.EXTRA, RelativeSide.RIGHT);
+        }
+        if (bulkRecipes != null) {
+            items.addSlotInfo(DataType.INPUT_1, new InventorySlotInfo(true, false, inletContainer));
+            items.addSlotInfo(DataType.INPUT_2, new InventorySlotInfo(true, false, outletContainer));
+            items.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, emptiedContainer));
+            items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, filledContainer));
         }
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, charger));
         MachinePortRoles.items(items);
@@ -191,6 +211,22 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             sharedOutput = OutputInventorySlot.at(listener, factory ? 7 : 116, y);
             holder.addSlot(sharedOutput);
         }
+        if (variant.kind() == Kind.BREWING) {
+            int offset = FactoryGridLayout.inventoryXOffset(variant.lines());
+            int y = factory ? layout.fluidY + 21 : 71;
+            int inletX = factory ? 37 + offset : 11;
+            int outletX = factory ? 115 + offset : 133;
+            inletContainer = new BrewingContainerSlot(liquid, true, listener, inletX, y);
+            emptiedContainer = OutputInventorySlot.at(listener, inletX + 18, y);
+            outletContainer = new BrewingContainerSlot(brewOutput, false, listener, outletX, y);
+            filledContainer = OutputInventorySlot.at(listener, outletX + 18, y);
+            emptiedContainer.setSlotOverlay(SlotOverlay.OUTPUT);
+            filledContainer.setSlotOverlay(SlotOverlay.OUTPUT);
+            holder.addSlot(inletContainer);
+            holder.addSlot(emptiedContainer);
+            holder.addSlot(outletContainer);
+            holder.addSlot(filledContainer);
+        }
         return holder.build();
     }
 
@@ -212,6 +248,10 @@ public final class SolidProcessorTile extends ExperienceProducerTile
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
         charger.fillContainerOrConvert();
+        if (bulkRecipes != null) {
+            inletContainer.transfer(emptiedContainer);
+            outletContainer.transfer(filledContainer);
+        }
         var level = (ServerLevel) getLevel();
         var stats = MachineUpgrades.stats(this);
         energyUsed = 0;
@@ -225,7 +265,9 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             markForSave();
         }
         if (bulk == null) {
-            var indexed = recipes.entries(level);
+            boolean idleBrewer = bulkRecipes != null && activeRecipe == null
+                    && (sharedItem.recipeStack().isEmpty() || lines.stream().allMatch(line -> line.input.recipeStack().isEmpty()));
+            var indexed = idleBrewer ? List.<MachineRecipeIndex.Entry<SolidProcessingRecipe>>of() : recipeEntries(level);
             if (isSorting()) {
                 var shared = sharedItem == null ? ItemStack.EMPTY : sharedItem.recipeStack();
                 FactoryInputSorting.single(lines.stream().filter(line -> line.progress == 0).map(line -> line.input).toList(),
@@ -518,8 +560,12 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         return count == 0 || slot != null && slot.insertItem(stack.copyWithCount(count), action, AutomationType.INTERNAL).isEmpty();
     }
 
+    private List<MachineRecipeIndex.Entry<SolidProcessingRecipe>> recipeEntries(ServerLevel level) {
+        return recipes == null ? AdaptiveBrewingRecipes.entries(level) : recipes.entries(level);
+    }
+
     private boolean acceptsMaterial(ItemStack stack) {
-        return !(getLevel() instanceof ServerLevel level) || recipes.entries(level).stream()
+        return !(getLevel() instanceof ServerLevel level) || recipeEntries(level).stream()
                 .anyMatch(entry -> !entry.holder().value().resumeOnly() && entry.holder().value().input().ingredient().test(stack));
     }
 
@@ -530,7 +576,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
     private boolean acceptsSharedItem(ItemStack stack) {
         return !(getLevel() instanceof ServerLevel level)
                 || bulkRecipes != null && bulkRecipes.entries(level).stream().anyMatch(entry -> entry.holder().value().acceptsReagent(stack, level))
-                || recipes.entries(level).stream()
+                || recipeEntries(level).stream()
                 .map(entry -> entry.holder().value())
                 .anyMatch(recipe -> recipe.mold().or(() -> recipe.reagent().map(SizedIngredient::ingredient))
                         .filter(ingredient -> ingredient.test(stack)).isPresent());
@@ -620,19 +666,21 @@ public final class SolidProcessorTile extends ExperienceProducerTile
 
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
-        return new UpgradeData(saveWithoutMetadata(registries), sharedOutputIndex());
+        return new UpgradeData(saveWithoutMetadata(registries), sharedTailStart());
     }
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
         if (data instanceof UpgradeData snapshot) {
             var state = snapshot.state().copy();
-            int target = sharedOutputIndex();
-            if (target >= 0 && snapshot.sharedOutputIndex() >= 0) {
+            int target = sharedTailStart();
+            int source = snapshot.sharedTailStart();
+            if (target >= 0 && source >= 0 && target != source) {
                 for (Tag entry : state.getList(SerializationConstants.ITEMS, Tag.TAG_COMPOUND)) {
                     var slot = (CompoundTag) entry;
-                    if (slot.getByte(SerializationConstants.SLOT) == snapshot.sharedOutputIndex()) {
-                        slot.putByte(SerializationConstants.SLOT, (byte) target);
+                    int index = slot.getByte(SerializationConstants.SLOT);
+                    if (index >= source) {
+                        slot.putByte(SerializationConstants.SLOT, (byte) (index + target - source));
                     }
                 }
             }
@@ -642,11 +690,13 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
     }
 
-    private int sharedOutputIndex() {
-        return sharedOutput == null ? -1 : getInventorySlots(null).size() - 1;
+    private int sharedTailStart() {
+        // The original lane indices stay fixed. Tier upgrades move only the slots after the last lane.
+        var firstSharedSlot = sharedOutput == null ? inletContainer : sharedOutput;
+        return firstSharedSlot == null ? -1 : getInventorySlots(null).indexOf(firstSharedSlot);
     }
 
-    private record UpgradeData(CompoundTag state, int sharedOutputIndex) implements IUpgradeData {
+    private record UpgradeData(CompoundTag state, int sharedTailStart) implements IUpgradeData {
     }
 
     private static final class Line {

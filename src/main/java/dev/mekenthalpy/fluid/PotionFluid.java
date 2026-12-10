@@ -2,10 +2,12 @@ package dev.mekenthalpy.fluid;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.NullifierTile;
+import dev.mekenthalpy.machine.SolidProcessorTile;
 import mekanism.api.security.IBlockSecurityUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -13,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
@@ -75,6 +78,29 @@ public final class PotionFluid {
         return contents.potion().isPresent() || contents.hasEffects();
     }
 
+    public static FluidStack bottledFluid(ItemStack bottle) {
+        var contents = bottle.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        if (contents.equals(new PotionContents(Potions.WATER))) {
+            return new FluidStack(Fluids.WATER, BOTTLE);
+        }
+        return contents.potion().isPresent() || contents.hasEffects() ? dose(contents, BOTTLE) : FluidStack.EMPTY;
+    }
+
+    public static ItemStack fillBottle(FluidStack fluid) {
+        if (fluid.getAmount() != BOTTLE) {
+            return ItemStack.EMPTY;
+        }
+        if (fluid.is(FluidTags.WATER)) {
+            return PotionContents.createItemStack(Items.POTION, Potions.WATER);
+        }
+        if (!hasContents(fluid)) {
+            return ItemStack.EMPTY;
+        }
+        var bottle = new ItemStack(Items.POTION);
+        bottle.set(DataComponents.POTION_CONTENTS, contents(fluid));
+        return bottle;
+    }
+
     private static void transferBottle(PlayerInteractEvent.RightClickBlock event) {
         var world = event.getLevel();
         var player = event.getEntity();
@@ -85,17 +111,19 @@ public final class PotionFluid {
                 || !filled && !held.is(Items.GLASS_BOTTLE)) {
             return;
         }
-        var stored = held.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-        if (filled && !stored.hasEffects() && stored.potion().filter(potion -> !potion.equals(Potions.WATER)).isEmpty()) {
-            return;
-        }
-        var tank = world.getBlockEntity(pos) instanceof NullifierTile terminal ? terminal.stagingPort()
+        var tile = world.getBlockEntity(pos);
+        boolean brewer = tile instanceof SolidProcessorTile processor && processor.brewedLiquid() != null;
+        var tank = tile instanceof NullifierTile terminal ? terminal.stagingPort()
                 : world.getCapability(Capabilities.FluidHandler.BLOCK, pos, event.getFace());
         if (tank == null) {
             return;
         }
-        var simulated = filled ? dose(stored, BOTTLE) : tank.drain(BOTTLE, FluidAction.SIMULATE);
-        if (!filled && (simulated.getAmount() != BOTTLE || !hasContents(simulated))) {
+        var simulated = filled ? bottledFluid(held) : tank.drain(BOTTLE, FluidAction.SIMULATE);
+        if (simulated.isEmpty() || !brewer && !hasContents(simulated)) {
+            return;
+        }
+        var output = filled ? new ItemStack(Items.GLASS_BOTTLE) : fillBottle(simulated);
+        if (output.isEmpty()) {
             return;
         }
         event.setCanceled(true);
@@ -103,22 +131,18 @@ public final class PotionFluid {
         if (!IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, world, pos)) {
             return;
         }
-        ItemStack output;
         if (filled) {
-            if (tank.fill(simulated, FluidAction.SIMULATE) != BOTTLE || tank.fill(simulated, FluidAction.EXECUTE) <= 0) {
+            if (tank.fill(simulated, FluidAction.SIMULATE) != BOTTLE || tank.fill(simulated, FluidAction.EXECUTE) != BOTTLE) {
                 return;
             }
-            output = new ItemStack(Items.GLASS_BOTTLE);
         } else {
             var drained = tank.drain(simulated, FluidAction.EXECUTE);
-            if (drained.getAmount() != BOTTLE || !hasContents(drained)) {
+            if (drained.getAmount() != BOTTLE || !FluidStack.isSameFluidSameComponents(simulated, drained)) {
                 if (!drained.isEmpty()) {
                     tank.fill(drained, FluidAction.EXECUTE);
                 }
                 return;
             }
-            output = new ItemStack(Items.POTION);
-            output.set(DataComponents.POTION_CONTENTS, contents(drained));
         }
         player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(held, player, output));
         event.setCancellationResult(InteractionResult.CONSUME);

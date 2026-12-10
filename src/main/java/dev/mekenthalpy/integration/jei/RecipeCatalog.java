@@ -19,6 +19,7 @@ import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.WetSieveBlocks;
+import dev.mekenthalpy.recipe.AdaptiveBrewingRecipes;
 import dev.mekenthalpy.recipe.BulkBrewingRecipe;
 import dev.mekenthalpy.recipe.DynamoFuelRecipe;
 import dev.mekenthalpy.recipe.FluidDynamoFuelRecipe;
@@ -190,11 +191,10 @@ enum RecipeCatalog {
                 page.addTo(pages);
             });
             case PRESS -> AdaptivePressingRecipes.recipes(level.getRecipeManager()).forEach(holder -> solid(holder, pages));
-            case CENTRIFUGE, PYROLYZER, CRYSTALLIZER, BREWER -> {
-                holders(level, processor.type()).forEach(holder -> solid(holder, pages));
-                if (this == BREWER) {
-                    holders(level, BulkBrewingRecipe.TYPE.get()).forEach(holder -> brewing(level, holder, pages));
-                }
+            case CENTRIFUGE, PYROLYZER, CRYSTALLIZER -> holders(level, processor.type()).forEach(holder -> solid(holder, pages));
+            case BREWER -> {
+                AdaptiveBrewingRecipes.recipes(level).forEach(holder -> solid(holder, pages));
+                holders(level, BulkBrewingRecipe.TYPE.get()).forEach(holder -> brewing(level, holder, pages));
             }
             case LAVA, LIQUID -> holders(level, FluidDynamoFuelRecipe.TYPE.get()).forEach(holder -> {
                 var recipe = holder.value();

@@ -1,6 +1,7 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.recipe.AdaptiveBrewingRecipes;
 import dev.mekenthalpy.recipe.AdaptiveMetalworkingRecipes;
 import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
 import dev.mekenthalpy.recipe.AdaptiveProcessingRecipes;
@@ -14,6 +15,7 @@ import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 public final class RecipeCacheEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void recipesUpdated(RecipesUpdatedEvent event) {
+        AdaptiveBrewingRecipes.invalidate(event.getRecipeManager());
         AdaptiveProcessingRecipes.invalidate(event.getRecipeManager());
         AdaptivePressingRecipes.invalidate(event.getRecipeManager());
         AdaptiveMetalworkingRecipes.invalidate(event.getRecipeManager());

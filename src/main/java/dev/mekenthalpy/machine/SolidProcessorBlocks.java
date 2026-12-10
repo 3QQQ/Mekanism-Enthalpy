@@ -28,15 +28,25 @@ import net.minecraft.world.item.BlockItem;
 import net.neoforged.bus.api.IEventBus;
 
 public final class SolidProcessorBlocks {
+    public static final int BREWER_INVENTORY_OFFSET = 20;
     private static final BlockDeferredRegister BLOCKS = new BlockDeferredRegister(Enthalpy.MOD_ID);
     private static final TileEntityTypeDeferredRegister TILES = new TileEntityTypeDeferredRegister(Enthalpy.MOD_ID);
     private static final ContainerTypeDeferredRegister MENUS = new ContainerTypeDeferredRegister(Enthalpy.MOD_ID);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<SolidProcessorTile>> MENU =
-            MENUS.register("solid_processor", SolidProcessorTile.class);
+            MENUS.register("solid_processor", SolidProcessorTile.class, SolidProcessorBlocks::createSingleMenu);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<SolidProcessorTile>> FACTORY_MENU =
             MENUS.register("solid_processing_factory", SolidProcessorTile.class, SolidProcessorBlocks::createFactoryMenu);
 
     private SolidProcessorBlocks() {
+    }
+
+    private static MekanismTileContainer<SolidProcessorTile> createSingleMenu(int id, Inventory inventory, SolidProcessorTile tile) {
+        return new MekanismTileContainer<>(MENU, id, inventory, tile) {
+            @Override
+            protected int getInventoryYOffset() {
+                return super.getInventoryYOffset() + (tile.variant().kind() == Kind.BREWING ? BREWER_INVENTORY_OFFSET : 0);
+            }
+        };
     }
 
     private static MekanismTileContainer<SolidProcessorTile> createFactoryMenu(int id, Inventory inventory, SolidProcessorTile tile) {

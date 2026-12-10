@@ -12,7 +12,7 @@ public enum FactoryGridLayout {
     SAWING(21, 33, 96, 73),
     COMPACT_PROCESSING(1, 33, 76, 52),
     COLD_FORMING(15, 31, 78, 50),
-    BREWING(30, 33, 77, 52),
+    BREWING(48, 33, 77, 52),
     SINGLE_INPUT(30, 33, 77, 52),
     FLUID_OUTPUT(7, 33, 56, 41),
     FLUID_ONLY(20, 33, 65, 32);

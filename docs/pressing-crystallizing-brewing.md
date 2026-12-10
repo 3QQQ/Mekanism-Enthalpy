@@ -19,7 +19,9 @@
 
 ## 自动酿造
 
-左侧加入瓶装药水，右侧加入试剂，前侧取出成品。每批耗用一瓶原料、一份试剂和 2,400 J，试剂由所有列共用。初始配方包含粗制药水、夜视、隐身、抗火与力量。按瓶中药水内容匹配，五条默认配方均使用普通药水瓶。
+左侧可从同一条物品管道送入瓶装药水和试剂，机器按配方分入各自槽位。需要独立供料时可从右侧送入试剂，前侧取出成品。工厂的各列共用试剂槽。默认每批耗用一瓶原料、一份试剂和 2,400 J。
+
+瓶装配方读取当前世界的酿造规则，覆盖原版药水、延时、强化、喷溅和滞留转换。可枚举输入和试剂的 NeoForge 酿造配方也能接入。相同原料、试剂的显式焓能学配方优先，已付费的旧批次可按原配方完成。
 
 整合包可使用 `mekenthalpy:pressing`、`mekenthalpy:crystallizing` 和 `mekenthalpy:brewing`。三类配方都包含 `input`、`primary`、`ticks` 和 `energy_per_tick`。压制另定义 `mold`，结晶定义 `fluid_input`，酿造定义 `reagent`。药水输入可使用 `neoforge:components` 匹配实际物品组件。整桶药液与自动分装的配置另有记录。 [整桶酿造](bulk-brewing.md) · [NeoForge 1.21.1 配方原料文档](https://docs.neoforged.net/docs/1.21.1/resources/server/recipes/ingredients/)
 

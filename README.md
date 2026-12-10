@@ -6,7 +6,7 @@ While official Thermal Series support for Minecraft 1.21.1 is pending, this vers
 
 **Requires** Minecraft 1.21.1, NeoForge, Java 21, and Mekanism.
 
-[Download the Alpha](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.0-alpha)
+[Download 0.1.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.0)
 
 ## 通用机械：焓能学
 
@@ -16,4 +16,4 @@ While official Thermal Series support for Minecraft 1.21.1 is pending, this vers
 
 **运行要求** Minecraft 1.21.1、NeoForge、Java 21 和 Mekanism。
 
-[下载 Alpha](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.0-alpha) · [整合包配置](docs/phase-8-pack-authoring.md) · [开发资料](docs/roadmap.md) · [许可与来源](docs/third-party-licenses.md)
+[下载 0.1.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.0) · [整合包配置](docs/phase-8-pack-authoring.md) · [开发资料](docs/roadmap.md) · [许可与来源](docs/third-party-licenses.md)
