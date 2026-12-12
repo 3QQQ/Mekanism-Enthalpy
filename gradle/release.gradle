@@ -41,7 +41,8 @@ def audit = tasks.register('verifyReleaseJar') {
                 if (!clickState.contains(field)) throw new GradleException("Missing remapped click field ${field}")
             }
             def states = names.findAll { it.startsWith('assets/mekenthalpy/blockstates/') && it.endsWith('_factory.json') }
-            if (states.size() != 56) throw new GradleException("Expected 56 saved factories, got ${states.size()}")
+            if (states.size() != 60) throw new GradleException("Expected 60 saved factories, got ${states.size()}")
+            states.add("assets/mekenthalpy/blockstates/wet_sieve.json")
             def languages = ['en_us', 'zh_cn'].collect { json("assets/mekenthalpy/lang/${it}.json") }
             states.each { state ->
                 def id = state.tokenize('/').last().dropRight(5)
@@ -50,7 +51,7 @@ def audit = tasks.register('verifyReleaseJar') {
                 json("data/mekenthalpy/loot_tables/blocks/${id}.json")
                 if (languages.any { !it["block.mekenthalpy.${id}"] }) throw new GradleException("Missing translation for ${id}")
             }
-            logger.lifecycle("Verified Forge ${releaseVersion} release JAR and ${states.size()} factories")
+            logger.lifecycle("Verified Forge ${releaseVersion} release JAR and ${states.size()} machines and factories")
         }
     }
 }

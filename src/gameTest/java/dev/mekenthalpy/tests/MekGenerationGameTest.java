@@ -145,7 +145,7 @@ public final class MekGenerationGameTest {
         if (!available(test)) {
             return;
         }
-        var testSky = POS.above(140);
+        var testSky = POS.above(test.getLevel().getMaxBuildHeight() - test.absolutePos(POS).getY() - 10);
         test.assertTrue(test.getLevel().isEmptyBlock(test.absolutePos(testSky))
                         && test.getLevel().isEmptyBlock(test.absolutePos(testSky.east(2)))
                         && test.getLevel().isEmptyBlock(test.absolutePos(testSky.east(2).above())), "Use an empty sky fixture");
@@ -248,7 +248,7 @@ public final class MekGenerationGameTest {
         if (!available(test)) {
             return;
         }
-        var pos = POS.above(150);
+        var pos = POS.above(test.getLevel().getMaxBuildHeight() - test.absolutePos(POS).getY() - 20);
         var level = test.getLevel();
         test.assertTrue(level.isEmptyBlock(test.absolutePos(pos)), "Reserve an empty sky position");
         var tile = place(test, pos, "wind_generator");
@@ -270,6 +270,52 @@ public final class MekGenerationGameTest {
             System.out.println("MKE_GENERATOR_WIND native_j=" + nativeOutput + " boosted_j=" + energy(tile));
         } finally {
             level.removeBlock(tile.getBlockPos(), false);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void forgeSolarPanelFamilyUsesRegisteredBlocksAndMeasuredPower(GameTestHelper test) {
+        if (!ModList.get().isLoaded("solarpanels")) {
+            test.succeed();
+            return;
+        }
+        var level = test.getLevel();
+        long time = level.getDayTime();
+        var site = POS.above(level.getMaxBuildHeight() - test.absolutePos(POS).getY() - 30);
+        var position = test.absolutePos(site);
+        test.assertTrue(level.isEmptyBlock(position), "Use an empty sky fixture for MoreSolarPanels");
+        try {
+            level.setDayTime(6000);
+            level.updateSkyBrightness();
+            for (var tier : List.of("advanced", "hybrid", "light_absorbing", "photonic", "quantum", "singular", "spectral", "ultimate_hybrid")) {
+                var key = ResourceLocation.fromNamespaceAndPath("solarpanels", tier + "_solar_panel");
+                var tile = (TileEntityMekanism) CrossSmelterGameTest.place(test, site, key);
+                var parts = MachineParts.get(tile);
+                var buffer = tile.getEnergyContainers(null).get(0);
+                var capacity = buffer.getMaxEnergy().copy();
+                tick(tile);
+                var normal = energy(tile).copy();
+                test.assertTrue(parts != null && parts.install(0, MekThermalPart.ATOMIC.stack())
+                                && parts.install(1, MekThermalPart.RENEWABLE.stack()) && parts.install(2, MekThermalPart.MOONLIGHT.stack())
+                                && parts.install(3, MekThermalPart.EXPORT.stack()) && parts.install(4, MekThermalPart.STORAGE_COIL.stack())
+                                && buffer.getMaxEnergy().equals(capacity.multiply(36)), "Expand and specialize " + key);
+                buffer.setEnergy(FloatingLong.ZERO);
+                tick(tile);
+                test.assertTrue(!normal.isZero() && normal.multiply(1.25).equals(energy(tile)), "Actual solar boost on " + key + " " + normal + " / " + energy(tile));
+                level.setDayTime(18000);
+                level.updateSkyBrightness();
+                buffer.setEnergy(FloatingLong.ZERO);
+                tick(tile);
+                test.assertTrue(!energy(tile).isZero(), "Real moonlight production on " + key);
+                level.setDayTime(6000);
+                level.updateSkyBrightness();
+            }
+            System.out.println("MKE_FORGE_SOLAR_ADDON_OK registered=8 daylight=1.25 moonlight=8");
+        } finally {
+            level.setDayTime(time);
+            level.updateSkyBrightness();
+            level.removeBlock(position, false);
         }
         test.succeed();
     }

@@ -32,6 +32,11 @@ public final class MachinePartDrops extends LootModifier {
         if (tile instanceof RedstoneFactoryTile) {
             return drops;
         }
+        int holding = HoldingSupport.level(tile);
+        if (holding > 0) {
+            drops.stream().filter(stack -> stack.is(tile.getBlockState().getBlock().asItem())).findFirst()
+                    .ifPresent(stack -> HoldingSupport.restore(stack, holding));
+        }
         var parts = MachineParts.get(tile);
         if (parts == null || parts.belongsToStructure() || !parts.hasParts()) {
             return drops;

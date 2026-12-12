@@ -56,6 +56,7 @@ public final class RedstoneFactoryBlock extends BaseEntityBlock {
     public static final RegistryObject<BlockEntityType<RedstoneFactoryTile>> PRESSING_TILE = registerTile("basic_pressing_factory", Process.PRESSING);
     public static final RegistryObject<BlockEntityType<RedstoneFactoryTile>> INSOLATING_TILE = registerTile("basic_insolating_factory", Process.INSOLATING);
     public static final RegistryObject<BlockEntityType<RedstoneFactoryTile>> BREWING_TILE = registerTile("basic_brewing_factory", Process.BREWING);
+    private static final RegistryObject<BlockEntityType<RedstoneFactoryTile>> SIEVING_TILE = registerTile("wet_sieve", Process.WET_SIEVING);
     private final Variant variant;
 
     private RedstoneFactoryBlock(Variant variant) {
@@ -200,7 +201,12 @@ public final class RedstoneFactoryBlock extends BaseEntityBlock {
         BASIC_BREWING("basic_brewing_factory", FactoryTier.BASIC, 200_000, Process.BREWING),
         ADVANCED_BREWING("advanced_brewing_factory", FactoryTier.ADVANCED, 300_000, Process.BREWING),
         ELITE_BREWING("elite_brewing_factory", FactoryTier.ELITE, 400_000, Process.BREWING),
-        ULTIMATE_BREWING("ultimate_brewing_factory", FactoryTier.ULTIMATE, 500_000, Process.BREWING);
+        ULTIMATE_BREWING("ultimate_brewing_factory", FactoryTier.ULTIMATE, 500_000, Process.BREWING),
+        WET_SIEVE("wet_sieve", null, 100_000, Process.WET_SIEVING),
+        BASIC_SIEVING("basic_wet_sieving_factory", FactoryTier.BASIC, 200_000, Process.WET_SIEVING),
+        ADVANCED_SIEVING("advanced_wet_sieving_factory", FactoryTier.ADVANCED, 300_000, Process.WET_SIEVING),
+        ELITE_SIEVING("elite_wet_sieving_factory", FactoryTier.ELITE, 400_000, Process.WET_SIEVING),
+        ULTIMATE_SIEVING("ultimate_wet_sieving_factory", FactoryTier.ULTIMATE, 500_000, Process.WET_SIEVING);
 
         private final FactoryTier tier;
         private final int capacity;
@@ -217,7 +223,7 @@ public final class RedstoneFactoryBlock extends BaseEntityBlock {
         }
 
         public FactoryTier tier() { return tier; }
-        public int lines() { return tier.processes; }
+        public int lines() { return this == WET_SIEVE ? 1 : tier.processes; }
         public int sharedStackLimit(ItemStack stack) { return stack.isDamageableItem() ? 1 : lines() * stack.getMaxStackSize(); }
         public int capacity() { return capacity; }
         public Process process() { return process; }
@@ -254,6 +260,7 @@ public final class RedstoneFactoryBlock extends BaseEntityBlock {
                 case PRESSING -> PRESSING_TILE.get();
                 case INSOLATING -> INSOLATING_TILE.get();
                 case BREWING -> BREWING_TILE.get();
+                case WET_SIEVING -> SIEVING_TILE.get();
             };
         }
 
@@ -276,7 +283,8 @@ public final class RedstoneFactoryBlock extends BaseEntityBlock {
         CHILLING("chiller", 0, 1, 8000),
         PRESSING("press", 1, 1, 0, 4000),
         INSOLATING("insolator", 1, 4, 4000),
-        BREWING("brewer", 1, 0, 4000, 8000);
+        BREWING("brewer", 1, 0, 4000, 8000),
+        WET_SIEVING("wet_sieving", 1, 2, 4000);
 
         private final String machine;
         private final int feedRows;

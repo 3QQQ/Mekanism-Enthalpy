@@ -38,7 +38,7 @@ public final class MekCarriedParts {
     }
 
     public static MekComponentHost equippedStorage(ItemStack stack) {
-        return read(stack) == null ? null : MekComponentHost.storageKind(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        return read(stack) == null && HoldingSupport.deviceLevel(stack) == 0 ? null : MekComponentHost.storageKind(ForgeRegistries.ITEMS.getKey(stack.getItem()));
     }
 
     static TileEntityMekanism device(ItemStack item) {
@@ -65,12 +65,19 @@ public final class MekCarriedParts {
     }
 
     public static double multiplier(ItemStack stack, MekComponentHost kind) {
-        var saved = read(stack);
-        if (saved == null || MekComponentHost.storageKind(ForgeRegistries.ITEMS.getKey(stack.getItem())) != kind
-                || !ThermalEndpoints.available()) {
+        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (HoldingSupport.equipment(id)) {
+            return HoldingSupport.factor(HoldingSupport.level(stack));
+        }
+        if (MekComponentHost.storageKind(id) != kind) {
             return 1;
         }
-        return MachineParts.savedCapacity(saved, kind.supportsCoil());
+        var saved = read(stack);
+        double component = saved != null && ThermalEndpoints.available() ? MachineParts.savedCapacity(saved, kind.supportsCoil()) : 1;
+        if (component > 1 && (kind == MekComponentHost.FLUID_TANK || kind == MekComponentHost.CHEMICAL_TANK)) {
+            component *= MachineParts.savedBuffer(saved, kind == MekComponentHost.FLUID_TANK);
+        }
+        return component * HoldingSupport.factor(HoldingSupport.level(stack));
     }
 
     public interface Storage {

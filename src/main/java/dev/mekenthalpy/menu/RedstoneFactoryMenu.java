@@ -310,7 +310,7 @@ public final class RedstoneFactoryMenu extends AbstractContainerMenu implements 
         return switch (variant.process()) {
             case MELTING, BREWING -> 0;
             case SMELTING, REFINING, BOTTLING, CRYSTALLIZING, CHILLING, PRESSING -> 1;
-            case SAWING, PYROLYZING -> 2;
+            case SAWING, PYROLYZING, WET_SIEVING -> 2;
             case PULVERIZING, INDUCTION, CENTRIFUGING, INSOLATING -> 3;
         };
     }

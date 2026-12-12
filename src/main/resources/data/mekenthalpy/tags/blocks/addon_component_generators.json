@@ -144,6 +144,118 @@
     {
       "id": "compactmekanismmachines:compressed_wind_generator_x8192",
       "required": false
+    },
+    {
+      "id": "compactfusionhepheastusedition:compact_naquadah_reactor",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:advanced_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_advanced_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_hybrid_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_light_absorbing_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_photonic_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_quantum_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_singular_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_spectral_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:big_ultimate_solar_generator",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:hybrid_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:light_absorbing_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:photonic_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:quantum_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:singular_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:spectral_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismadvancedgenerators:ultimate_solar_panel",
+      "required": false
+    },
+    {
+      "id": "mekanismgizmo:heat_fusion",
+      "required": false
+    },
+    {
+      "id": "mekanismgizmo:wind_fusion",
+      "required": false
+    },
+    {
+      "id": "mekmm:solar_heat_generator",
+      "required": false
+    },
+    {
+      "id": "solarpanels:advanced_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:hybrid_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:light_absorbing_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:photonic_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:quantum_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:singular_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:spectral_solar_panel",
+      "required": false
+    },
+    {
+      "id": "solarpanels:ultimate_hybrid_solar_panel",
+      "required": false
     }
   ]
 }

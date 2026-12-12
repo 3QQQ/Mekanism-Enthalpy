@@ -70,6 +70,10 @@ public final class FactoryRecipeTransfer {
             buffer.writeCollection(recipe.getOutputItems(), FriendlyByteBuf::writeItem);
             buffer.writeCollection(recipe.getOutputItemChances(), FriendlyByteBuf::writeFloat);
             buffer.writeCollection(recipe.getOutputFluids(), FriendlyByteBuf::writeFluidStack);
+            if (recipe instanceof WetSievingRecipe wet) {
+                buffer.writeVarInt(wet.count());
+                buffer.writeVarInt(wet.liquid(true));
+            }
             buffer.writeVarInt(recipe.getEnergy());
             buffer.writeFloat(recipe.getXp());
             return Hashing.sha256().hashBytes(ByteBufUtil.getBytes(buffer)).toString();
@@ -94,7 +98,8 @@ public final class FactoryRecipeTransfer {
 
     private static boolean matchesMachine(Variant variant, ThermalRecipe recipe) {
         var type = ForgeRegistries.RECIPE_TYPES.getKey(recipe.getType());
-        return type != null && type.getNamespace().equals("thermal") && type.getPath().equals(variant.process().machine());
+        String namespace = recipe instanceof WetSievingRecipe ? dev.mekenthalpy.Enthalpy.MOD_ID : "thermal";
+        return type != null && type.getNamespace().equals(namespace) && type.getPath().equals(variant.process().machine());
     }
 
     private static TransferPlan prepare(RedstoneFactoryMenu menu, Player player, ThermalRecipe recipe,
@@ -128,6 +133,9 @@ public final class FactoryRecipeTransfer {
             fluidDose = Arrays.stream(recipe.getInputFluids().get(0).getFluids())
                     .filter(required -> required.isFluidEqual(fluid))
                     .mapToInt(FluidStack::getAmount).min().orElse(0);
+            if (fluidDose > 0 && recipe instanceof WetSievingRecipe wet) {
+                fluidDose = wet.liquid(washRecovery(menu));
+            }
             if (fluidDose <= 0 || fluid.getAmount() < fluidDose) {
                 return TransferPlan.rejected(Result.MISSING_FLUID);
             }
@@ -150,7 +158,8 @@ public final class FactoryRecipeTransfer {
             sharedOptions = sharedOptions(menu, stock, currentShared, ingredient, dose, allowSharedMove);
         }
 
-        var choices = ingredients.subList(0, feedCount).stream().map(ingredient -> choices(ingredient, stock)).toList();
+        var choices = ingredients.subList(0, feedCount).stream().map(ingredient ->
+                choices(ingredient, stock, recipe instanceof WetSievingRecipe wet ? wet.count() : itemDose(ingredient))).toList();
         int requiredFluid = fluidDose;
         Result failure = Result.MISSING_SHARED;
         for (var shared : sharedOptions) {
@@ -212,7 +221,8 @@ public final class FactoryRecipeTransfer {
                 return false;
             }
         }
-        var matched = RedstoneFactoryThermal.find(menu.variant(), inputs, shared.forRecipe(), fluid, null);
+        var matched = RedstoneFactoryThermal.find(menu.variant(), inputs, shared.forRecipe(), fluid, null,
+                recipe instanceof WetSievingRecipe && washRecovery(menu));
         if (matched == null || matched.requiredFluid().getAmount() != requiredFluid
                 || (shared.dose() > 0 && matched.sharedIngredientCount() != shared.dose())
                 || !matched.inputCounts().equals(inputs.stream().map(ItemStack::getCount).toList())) {
@@ -271,8 +281,11 @@ public final class FactoryRecipeTransfer {
         return items.length == 0 ? 0 : items[0].getCount();
     }
 
-    private static List<Dose> choices(Ingredient ingredient, List<Stock> stock) {
-        int count = itemDose(ingredient);
+    private static boolean washRecovery(RedstoneFactoryMenu menu) {
+        return menu.stockAugments().stream().anyMatch(slot -> WetSievingRecipe.isRecovery(slot.getItem()));
+    }
+
+    private static List<Dose> choices(Ingredient ingredient, List<Stock> stock, int count) {
         if (count <= 0) {
             return List.of();
         }

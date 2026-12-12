@@ -69,6 +69,35 @@ def mekanismArtifact = 'mekanism:Mekanism:1.20.1-10.4.16.80'
 def thermalCoreArtifact = 'com.teamcofh:thermal_core:1.20.1-11.0.6.24'
 def cofhArtifact = 'com.teamcofh:cofh_core:1.20.1-11.0.2.56'
 def dynamicsArtifact = 'maven.modrinth:t8bmWGI2:KaJ5ADIU'
+// Additional Forge test jars are supplied locally and never enter release artifacts.
+def integrationMods = providers.gradleProperty('phase7IntegrationMods').orNull
+if (integrationMods) {
+    if (!withExpansion) {
+        throw new GradleException('Select a thermal, addons or magic test profile for phase7IntegrationMods.')
+    }
+    def folder = file(integrationMods)
+    def jars = fileTree(folder) { include '*.jar' }.files.toList().sort { it.name }
+    if (jars.empty) throw new GradleException("No local integration test jars found in ${folder}")
+    repositories {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'localIntegrationMods'
+                    url = folder.toURI()
+                    patternLayout { artifact '[artifact].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup 'local.mekenthalpy.test' }
+        }
+    }
+    dependencies {
+        jars.each { jar ->
+            modRuntimeOnly("local.mekenthalpy.test:${jar.name.dropRight(4)}:1") { transitive = false }
+        }
+    }
+}
+
 def mixinBootstrap = tasks.register('mixinBootstrap', Jar) {
     archiveFileName = 'mke-forge-mixin-config.jar'
     destinationDirectory = layout.buildDirectory.dir('mixin-bootstrap')

@@ -101,8 +101,16 @@ public final class RedstoneFactoryThermal {
 
     public static ThermalFactoryPlan find(Variant variant, List<ItemStack> inputs, ItemStack catalyst,
                                           FluidStack fluid, MachineProperties properties) {
+        return find(variant, inputs, catalyst, fluid, properties, false);
+    }
+
+    public static ThermalFactoryPlan find(Variant variant, List<ItemStack> inputs, ItemStack catalyst, FluidStack fluid,
+                                          MachineProperties properties, boolean recoverWash) {
         if (inputs.size() != variant.feedRows() || fluid.isEmpty() && catalyst.isEmpty() && inputs.stream().allMatch(ItemStack::isEmpty)) {
             return null;
+        }
+        if (variant.process() == Process.WET_SIEVING) {
+            return WetSievingRecipe.find(inputs.get(0), fluid, properties, recoverWash);
         }
         var effective = properties == null ? STOCK_PROPERTIES : properties;
         var feedOnly = view(variant, inputs, ItemStack.EMPTY, fluid, effective);
@@ -153,6 +161,7 @@ public final class RedstoneFactoryThermal {
             case CHILLING -> ChillerRecipeManager.instance().validFluid(fluid);
             case INSOLATING -> FluidHelper.IS_WATER.test(fluid);
             case BREWING -> BrewerRecipeManager.instance().validFluid(fluid);
+            case WET_SIEVING -> WetSievingRecipe.recipes().stream().anyMatch(recipe -> recipe.accepts(fluid));
             default -> false;
         };
     }
@@ -168,6 +177,7 @@ public final class RedstoneFactoryThermal {
             case PRESSING -> PressRecipeManager.instance().validInput(stack);
             case INSOLATING -> InsolatorRecipeManager.instance().validRecipe(stack);
             case BREWING -> BrewerRecipeManager.instance().validItem(stack);
+            case WET_SIEVING -> WetSievingRecipe.recipes().stream().anyMatch(recipe -> recipe.getInputItems().get(0).test(stack));
             default -> find(variant, stack, ItemStack.EMPTY) != null;
         };
     }
@@ -205,7 +215,7 @@ public final class RedstoneFactoryThermal {
     }
 
     public static int basePower(Variant variant) {
-        return manager(variant).getBasePower();
+        return variant.process() == Process.WET_SIEVING ? WetSievingRecipe.BASE_POWER : manager(variant).getBasePower();
     }
 
     private static AbstractManager manager(Variant variant) {
@@ -224,6 +234,7 @@ public final class RedstoneFactoryThermal {
             case PRESSING -> PressRecipeManager.instance();
             case INSOLATING -> InsolatorRecipeManager.instance();
             case BREWING -> BrewerRecipeManager.instance();
+            case WET_SIEVING -> throw new IllegalArgumentException("Wet sieving uses its own recipe type");
         };
     }
 
@@ -248,7 +259,7 @@ public final class RedstoneFactoryThermal {
         if (tile instanceof RedstoneFactoryTile factory && state.getBlock() instanceof RedstoneFactoryBlock) {
             event.setCanceled(true);
             var next = factory.variant().next();
-            if (next == null || installer.getFromTier() != factory.variant().tier().getBaseTier()
+            if (next == null || installer.getFromTier() != (factory.variant().tier() == null ? null : factory.variant().tier().getBaseTier())
                     || installer.getToTier() != next.tier().getBaseTier() || !canReach(player, factory) || !factory.canAccess(player)) {
                 event.setCancellationResult(InteractionResult.FAIL);
                 return;

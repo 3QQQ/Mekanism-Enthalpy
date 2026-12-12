@@ -42,7 +42,7 @@ abstract class MekStructureFluidMixin implements MekStructureParts.BoundContaine
         } else if (mekenthalpy$structure != null) {
             callback.setReturnValue(mekenthalpy$structure.fluidCapacity(callback.getReturnValue()));
         } else if ((Object) this instanceof MekComponentHost.OwnedContainer owned && owned.mekenthalpy$componentHost() != null) {
-            callback.setReturnValue(MekComponentHost.intCapacity(owned.mekenthalpy$componentHost(), callback.getReturnValue()));
+            callback.setReturnValue(MekComponentHost.fluidCapacity(owned.mekenthalpy$componentHost(), callback.getReturnValue()));
         }
     }
 }

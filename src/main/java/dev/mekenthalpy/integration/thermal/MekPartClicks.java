@@ -12,7 +12,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MekPartClicks {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Enthalpy.MOD_ID, "machine_parts"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -67,6 +67,8 @@ public final class MekPartClicks {
                 message = "part_slot_full";
             } else if (!parts.supports(part) || part.isComponent() != (socket == 0)) {
                 message = "part_incompatible";
+            } else if (part == MekThermalPart.FACTORY_BUFFER && parts.componentTier() < 2) {
+                message = "reinforced_required";
             } else if (socket > parts.componentTier()) {
                 message = "component_required";
             } else {

@@ -1,6 +1,8 @@
 package dev.mekenthalpy.mixin;
 
 import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.HoldingSupport;
+import dev.mekenthalpy.integration.thermal.MekComponentHost;
 import dev.mekenthalpy.integration.thermal.MachineParts.Kind;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableDouble;
@@ -15,7 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MekMenuMixin {
     @Inject(method = "addContainerTrackers", at = @At("TAIL"))
     private void mekenthalpy$trackThermalParts(MekanismContainer menu, CallbackInfo callback) {
-        var parts = MachineParts.get((TileEntityMekanism) (Object) this);
+        var tile = (TileEntityMekanism) (Object) this;
+        if (MekComponentHost.storageKind(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(tile.getBlockState().getBlock())) != null) {
+            menu.track(mekanism.common.inventory.container.sync.SyncableInt.create(() -> HoldingSupport.level(tile), value -> HoldingSupport.place(tile, value)));
+        }
+        var parts = MachineParts.get(tile);
         if (parts != null && parts.kind() == Kind.MEKANISM) {
             menu.track(SyncableDouble.create(parts::storageMultiplier, parts::syncStorageMultiplier));
             for (int slot = 0; slot < parts.trackedSockets(); slot++) {

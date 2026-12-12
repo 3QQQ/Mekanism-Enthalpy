@@ -126,5 +126,22 @@
   "menu.mekenthalpy.generation.renewable": "风力、日光或月光发电量提高 25%%。",
   "menu.mekenthalpy.generation.gas_burn": "气体燃烧速率翻倍，单位燃料发电量不变。",
   "menu.mekenthalpy.generation.moonlight": "夜间露天太阳能板可以按至多 25%% 的功率发电。",
-  "menu.mekenthalpy.component_rate": " 加工速率 ×%s。"
+  "menu.mekenthalpy.component_rate": " 加工速率 ×%s。",
+  "item.mekenthalpy.wash_water_recovery_augment": "洗水回用增幅",
+  "block.mekenthalpy.wet_sieve": "水洗筛分机",
+  "block.mekenthalpy.basic_wet_sieving_factory": "基础水洗筛分工厂",
+  "block.mekenthalpy.advanced_wet_sieving_factory": "高级水洗筛分工厂",
+  "block.mekenthalpy.elite_wet_sieving_factory": "精英水洗筛分工厂",
+  "block.mekenthalpy.ultimate_wet_sieving_factory": "终极水洗筛分工厂",
+  "info.mekenthalpy.wet_sieve": "通入洗水，将粒料分成细料和粗料。可通过管道或右侧桶位供水。",
+  "jei.mekenthalpy.wet_sieving": "水洗筛分",
+  "jei.mekenthalpy.wet_sieving_cost": "每批消耗 %s FE",
+  "jei.mekenthalpy.wet_sieving_recovered": "回用后 %s mB",
+  "item.mekenthalpy.chemical_capacity_augment": "化学品扩容增幅",
+  "item.mekenthalpy.factory_energy_capacity_augment": "工厂储能增幅",
+  "menu.mekenthalpy.fluid_capacity_augment": "液体容量 ×%s，不影响化学品。",
+  "menu.mekenthalpy.chemical_capacity_augment": "化学品容量 ×1.5，不影响储能。",
+  "menu.mekenthalpy.factory_capacity_augment": "工厂储能 ×1.5，需要强化或更高档组件。",
+  "message.mekenthalpy.reinforced_required": "请先装入强化或更高档整体组件。",
+  "itemGroup.mekenthalpy.main": "通用机械：焓能学"
 }

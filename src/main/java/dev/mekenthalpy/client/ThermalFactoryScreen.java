@@ -61,10 +61,11 @@ public final class ThermalFactoryScreen extends ContainerScreenCoFH<RedstoneFact
         drawTitle = false;
         drawInventory = false;
         energy = new EnergyStorageCoFH(menu.variant().capacity());
-        machine = menu.variant().process().machine();
+        boolean sieve = menu.variant().process() == dev.mekenthalpy.factory.RedstoneFactoryBlock.Process.WET_SIEVING;
+        machine = sieve ? "centrifuge" : menu.variant().process().machine();
         texture = new ResourceLocation("thermal", "textures/gui/container/" + machine + ".png");
         if (ThermalEndpoints.available()) {
-            info = GuiHelper.generatePanelInfo("info.thermal.machine_" + machine);
+            info = GuiHelper.generatePanelInfo(sieve ? "info.mekenthalpy.wet_sieve" : "info.thermal.machine_" + machine);
         }
     }
 

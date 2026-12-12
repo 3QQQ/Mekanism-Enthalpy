@@ -23,6 +23,13 @@ public final class MekStorageTooltip {
     }
 
     @SubscribeEvent
+    public static void updateRecipes(net.minecraftforge.client.event.RecipesUpdatedEvent event) {
+        if (dev.mekenthalpy.integration.thermal.ThermalEndpoints.available()) {
+            dev.mekenthalpy.integration.thermal.WetSievingRecipe.clientUpdate(event.getRecipeManager());
+        }
+    }
+
+    @SubscribeEvent
     public static void showCapacity(ItemTooltipEvent event) {
         var stack = event.getItemStack();
         var kind = MekCarriedParts.equippedStorage(stack);

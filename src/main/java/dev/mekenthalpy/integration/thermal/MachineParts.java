@@ -53,6 +53,8 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
     private ItemStack muffling = ItemStack.EMPTY;
     private double storageMultiplier = 1;
     private double contentCapacityMultiplier = 1;
+    private double fluidCapacityMultiplier = 1;
+    private double chemicalCapacityMultiplier = 1;
 
     private MachineParts(BlockEntity tile, Kind kind, MekComponentHost mekHost, MekStructureParts structure) {
         this.tile = tile;
@@ -248,6 +250,14 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         return contentCapacityMultiplier;
     }
 
+    public double fluidCapacityMultiplier() {
+        return fluidCapacityMultiplier;
+    }
+
+    public double chemicalCapacityMultiplier() {
+        return chemicalCapacityMultiplier;
+    }
+
     public void syncStorageMultiplier(double multiplier) {
         if (tile.getLevel() != null && tile.getLevel().isClientSide() && Double.isFinite(multiplier) && multiplier >= 1 && multiplier <= 256) {
             storageMultiplier = multiplier;
@@ -306,7 +316,9 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         return switch (mekHost) {
             case PROCESSOR, GENERATOR -> SOCKET_KEYS.size();
             case BIN -> tile instanceof mekanism.common.tile.TileEntityBin ? 3 : 2;
-            case FLUID_TANK -> 2;
+            case FLUID_TANK, COMPACT_COOLANT, STRUCTURE_COOLANT, COMPACT_TURBINE -> 3;
+            case CHEMICAL_TANK -> 2;
+            case COMPACT_FUSION -> 4;
             default -> mekHost.supportsCoil() ? 2 : 1;
         };
     }
@@ -334,6 +346,14 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         }
         if (part.isComponent() || mekHost == MekComponentHost.GENERATOR && MekGeneration.supports(tile, part)) {
             return true;
+        }
+        if (part == MekThermalPart.FLUID_BUFFER || part == MekThermalPart.CHEMICAL_BUFFER) {
+            return mekHost.supportsBuffer(tile, part == MekThermalPart.FLUID_BUFFER);
+        }
+        if (part == MekThermalPart.FACTORY_BUFFER) {
+            var id = ForgeRegistries.BLOCKS.getKey(tile.getBlockState().getBlock());
+            return mekHost == MekComponentHost.PROCESSOR && (tile instanceof mekanism.common.tile.factory.TileEntityFactory<?>
+                    || id != null && id.getPath().endsWith("_factory"));
         }
         if (part == MekThermalPart.BULK) {
             return mekHost == MekComponentHost.BIN && tile instanceof mekanism.common.tile.TileEntityBin
@@ -372,6 +392,13 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
                     / CofhParts.storageMultiplier(MekThermalPart.HARDENED.stack(), ItemStack.EMPTY);
             return Component.translatable(mekHost == MekComponentHost.ENERGY_CUBE
                     ? "menu.mekenthalpy.cube_coil" : "menu.mekenthalpy.machine_coil", storage, CofhParts.transferMultiplier(item));
+        }
+        if (part == MekThermalPart.FLUID_BUFFER) {
+            return Component.translatable("menu.mekenthalpy.fluid_capacity_augment", CofhParts.tankMultiplier());
+        }
+        if (part == MekThermalPart.CHEMICAL_BUFFER || part == MekThermalPart.FACTORY_BUFFER) {
+            return Component.translatable(part == MekThermalPart.CHEMICAL_BUFFER
+                    ? "menu.mekenthalpy.chemical_capacity_augment" : "menu.mekenthalpy.factory_capacity_augment");
         }
         if (MekGeneration.supports(tile, part)) {
             return Component.translatable("menu.mekenthalpy.generation." + part.name().toLowerCase(java.util.Locale.ROOT));
@@ -452,7 +479,25 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         return CofhParts.storageMultiplier(main, ItemStack.EMPTY);
     }
 
+    static double savedBuffer(CompoundTag tag, boolean fluid) {
+        var component = MekThermalPart.forStack(ItemStack.of(tag.getCompound("first")));
+        if (component == null) {
+            return 1;
+        }
+        var target = fluid ? MekThermalPart.FLUID_BUFFER : MekThermalPart.CHEMICAL_BUFFER;
+        for (int slot = 1; slot <= component.tier(); slot++) {
+            if (MekThermalPart.forStack(ItemStack.of(tag.getCompound(SOCKET_KEYS.get(slot)))) == target) {
+                return fluid ? CofhParts.tankMultiplier() : 1.5;
+            }
+        }
+        return 1;
+    }
+
     Component removalBlocked(int slot) {
+        var part = MekThermalPart.forStack(stackAt(slot));
+        if (part == MekThermalPart.FLUID_BUFFER || part == MekThermalPart.CHEMICAL_BUFFER) {
+            return Component.translatable("message.mekenthalpy.content_remove_blocked");
+        }
         if (slot == 0 && hasAugments()) {
             return Component.translatable("message.mekenthalpy.remove_coil_first");
         }
@@ -522,10 +567,23 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             if (slot == 0 && hasAugments()) {
                 return false;
             }
-            if (slot > 0 && stackAt(slot) != coil()) {
+            if (slot > 0) {
+                var removed = MekThermalPart.forStack(stackAt(slot));
+                if (removed == MekThermalPart.FLUID_BUFFER || removed == MekThermalPart.CHEMICAL_BUFFER) {
+                    boolean fluid = removed == MekThermalPart.FLUID_BUFFER;
+                    double current = fluid ? fluidCapacityMultiplier : chemicalCapacityMultiplier;
+                    return structure == null ? mekHost.fitsBuffer(machine, fluid, current, contentCapacityMultiplier)
+                            : structure.fitsBuffer(fluid, current, contentCapacityMultiplier);
+                }
+                if (removed == MekThermalPart.FACTORY_BUFFER || removed != null && removed.isCoil()) {
+                    double reduced = removed == MekThermalPart.FACTORY_BUFFER ? CofhParts.storageMultiplier(first, coil())
+                            : contentCapacityMultiplier * (count(MekThermalPart.FACTORY_BUFFER) > 0 ? 1.5 : 1);
+                    return structure == null ? MekComponentHost.energyFitsWhenReduced(machine.getEnergyContainers(null), storageMultiplier, reduced)
+                            : structure.fitsWhenReduced(storageMultiplier, reduced);
+                }
                 return true;
             }
-            double next = slot == 0 ? 1 : CofhParts.storageMultiplier(first, ItemStack.EMPTY);
+            double next = 1;
             return structure == null ? mekHost.fitsWhenReduced(machine, storageMultiplier, next)
                     : structure.fitsWhenReduced(storageMultiplier, next);
         }
@@ -577,8 +635,10 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
     private void refresh() {
         if (kind == Kind.MEKANISM) {
             var coil = coil();
-            storageMultiplier = CofhParts.storageMultiplier(first, coil);
+            storageMultiplier = CofhParts.storageMultiplier(first, coil) * (count(MekThermalPart.FACTORY_BUFFER) > 0 ? 1.5 : 1);
             contentCapacityMultiplier = CofhParts.storageMultiplier(first, ItemStack.EMPTY);
+            fluidCapacityMultiplier = contentCapacityMultiplier * (count(MekThermalPart.FLUID_BUFFER) > 0 ? CofhParts.tankMultiplier() : 1);
+            chemicalCapacityMultiplier = contentCapacityMultiplier * (count(MekThermalPart.CHEMICAL_BUFFER) > 0 ? 1.5 : 1);
             transferMultiplier = CofhParts.transferMultiplier(coil);
             if (processing != null) {
                 processing.configure(componentTier(), count(MekThermalPart.SPEED));
@@ -619,7 +679,8 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (slot == 0) {
             return true;
         }
-        return slot <= componentTier() && (part.isCoil() ? coil().isEmpty() : count(part) < part.limit());
+        return slot <= componentTier() && (part != MekThermalPart.FACTORY_BUFFER || componentTier() >= 2)
+                && (part.isCoil() ? coil().isEmpty() : count(part) < part.limit());
     }
 
     private int limit(int slot) {

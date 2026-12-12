@@ -48,6 +48,11 @@
     "mekenthalpy:basic_brewing_factory",
     "mekenthalpy:advanced_brewing_factory",
     "mekenthalpy:elite_brewing_factory",
-    "mekenthalpy:ultimate_brewing_factory"
+    "mekenthalpy:ultimate_brewing_factory",
+    "mekenthalpy:wet_sieve",
+    "mekenthalpy:basic_wet_sieving_factory",
+    "mekenthalpy:advanced_wet_sieving_factory",
+    "mekenthalpy:elite_wet_sieving_factory",
+    "mekenthalpy:ultimate_wet_sieving_factory"
   ]
 }

@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import static cofh.core.util.helpers.AugmentableHelper.*;
 import static cofh.lib.util.constants.NBTTags.*;
 
-public record FactoryThermalAugments(MachineProperties recipe, double storage, double transfer, double rate, double fluidStorage, boolean cyclesInputs,
+public record FactoryThermalAugments(MachineProperties recipe, double storage, double transfer, double rate, double fluidStorage, boolean cyclesInputs, boolean washRecovery,
                                      java.util.function.Predicate<ItemStack> itemFilter,
                                      java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidFilter) {
     private static final List<String> SUPPORTED = List.of(TAG_AUGMENT_BASE_MOD, TAG_AUGMENT_RF_STORAGE,
@@ -30,6 +30,9 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         if (stack.isEmpty()) {
             return false;
         }
+        if (WetSievingRecipe.isRecovery(stack)) {
+            return variant.process() == Process.WET_SIEVING && otherSlots.stream().noneMatch(WetSievingRecipe::isRecovery);
+        }
         ItemStack original = canonical(stack);
         CompoundTag data = AugmentDataHelper.getAugmentData(original);
         var validator = variant.hasFluidTanks() ? ThermalAugmentRules.MACHINE_VALIDATOR : ThermalAugmentRules.MACHINE_NO_FLUID_VALIDATOR;
@@ -41,6 +44,9 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         }
         return data != null && validator.test(original, otherSlots.stream().map(FactoryThermalAugments::canonical).toList())
                 && SUPPORTED.stream().anyMatch(data::contains)
+                && (variant.process() != Process.WET_SIEVING || !data.contains(TAG_AUGMENT_MACHINE_PRIMARY)
+                        && !data.contains(TAG_AUGMENT_MACHINE_SECONDARY) && !data.contains(TAG_AUGMENT_MACHINE_XP)
+                        && !data.contains(TAG_AUGMENT_FEATURE_XP_STORAGE))
                 && (variant.supportsCatalyst() || !data.contains(TAG_AUGMENT_MACHINE_CATALYST))
                 && getAttributeMod(data, TAG_AUGMENT_RF_CREATIVE) <= 0
                 && getAttributeMod(data, TAG_AUGMENT_FLUID_CREATIVE) <= 0
@@ -92,6 +98,7 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         double rate = base * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_POWER) * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_SPEED);
         double fluidStorage = base * getAttributeMod(attributes, TAG_AUGMENT_FLUID_STORAGE);
         return new FactoryThermalAugments(recipe, Math.max(1, storage), Math.max(1, transfer), Math.max(.01, rate),
-                Math.max(1, fluidStorage), getAttributeMod(attributes, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) > 0, itemFilter, fluidFilter);
+                Math.max(1, fluidStorage), getAttributeMod(attributes, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) > 0,
+                items.stream().anyMatch(WetSievingRecipe::isRecovery), itemFilter, fluidFilter);
     }
 }

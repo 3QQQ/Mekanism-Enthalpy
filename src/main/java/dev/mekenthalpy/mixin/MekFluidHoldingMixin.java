@@ -35,7 +35,7 @@ abstract class MekFluidHoldingMixin implements MekComponentHost.OwnedContainer, 
     @Inject(method = "getCapacity", at = @At("RETURN"), cancellable = true)
     private void mekenthalpy$expandCapacity(CallbackInfoReturnable<Integer> callback) {
         if (mekenthalpy$componentHost != null) {
-            callback.setReturnValue(MekComponentHost.intCapacity(mekenthalpy$componentHost, callback.getReturnValue()));
+            callback.setReturnValue(MekComponentHost.fluidCapacity(mekenthalpy$componentHost, callback.getReturnValue()));
         }
     }
 }

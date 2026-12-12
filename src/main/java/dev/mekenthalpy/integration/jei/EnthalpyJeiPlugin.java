@@ -32,6 +32,20 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
+        if (ThermalEndpoints.available()) {
+            registration.addRecipeCategories(new WetSievingCategory(registration.getJeiHelpers().getGuiHelper()));
+        }
+    }
+
+    @Override
+    public void registerRecipes(mezz.jei.api.registration.IRecipeRegistration registration) {
+        if (ThermalEndpoints.available()) {
+            registration.addRecipes(WetSievingCategory.TYPE, dev.mekenthalpy.integration.thermal.WetSievingRecipe.recipes());
+        }
+    }
+
+    @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         if (!ThermalEndpoints.available()) {
             return;
@@ -96,8 +110,10 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
     }
 
     private static Map<String, RecipeType<?>> thermalRecipeTypes(IJeiHelpers helpers) {
-        return helpers.getAllRecipeTypes()
+        Map<String, RecipeType<?>> types = helpers.getAllRecipeTypes()
                 .filter(type -> type.getUid().getNamespace().equals("thermal"))
                 .collect(Collectors.toMap(type -> type.getUid().getPath(), Function.identity()));
+        types.put(Process.WET_SIEVING.machine(), WetSievingCategory.TYPE);
+        return types;
     }
 }

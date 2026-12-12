@@ -26,7 +26,7 @@ public final class ThermalFactorySounds {
         if (instance != null && !instance.isStopped()) {
             return;
         }
-        var sound = ForgeRegistries.SOUND_EVENTS.getValue(SOUND_IDS.computeIfAbsent(tile.variant().process(), process -> soundId(process.machine())));
+        var sound = ForgeRegistries.SOUND_EVENTS.getValue(SOUND_IDS.computeIfAbsent(tile.variant().process(), process -> soundId(process == RedstoneFactoryBlock.Process.WET_SIEVING ? "centrifuge" : process.machine())));
         if (sound != null) {
             var loop = new ConditionalSoundInstance(sound, SoundSource.AMBIENT, tile, () ->
                     !tile.isRemoved() && tile.getBlockState().getValue(BlockStateProperties.LIT)

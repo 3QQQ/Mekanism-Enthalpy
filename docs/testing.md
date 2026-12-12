@@ -8,7 +8,7 @@
 .\gradlew.bat build releaseFiles
 ```
 
-从 `build/release/1.2.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
+从 `build/release/1.3.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
 
 要检查源码可重建性，将 ZIP 解压到新目录，再从解压目录执行同一命令并比较两个游戏用 JAR 的 SHA-256。保持 JDK、Gradle Wrapper 和依赖版本一致。
 
@@ -39,7 +39,7 @@
 | 测试 | 命令 | 完成标记 |
 | --- | --- | --- |
 | 热力原机和工厂抽测 4 台 | `.\gradlew.bat -Pphase7Profile=thermal runPhase7ClientCheck` | `MKE_CLIENT_PROFILE_OK devices=4` |
-| 热力原机 15 台和工厂 56 台 | `.\gradlew.bat -Pphase7Profile=thermal -Pphase7AllWindows=true runPhase7ClientCheck` | `MKE_CLIENT_PROFILE_OK devices=71` |
+| 热力原机 15 台、水洗筛分机和工厂 60 台 | `.\gradlew.bat -Pphase7Profile=thermal -Pphase7AllWindows=true runPhase7ClientCheck` | `MKE_CLIENT_PROFILE_OK devices=76` |
 | MEK 侧 94 个组件页和 48 件储存物品提示 | `.\gradlew.bat -Pphase7Profile=magic runPhase7ClientCheck` | `MKE_COMPONENT_PROFILE_OK` 与 `MKE_STORAGE_TOOLTIPS_OK` |
 | 玩家生存升级及自动化 | `.\gradlew.bat -Pphase7Profile=magic -Pphase7Survival=true runPhase7ClientCheck` | `MKE_SURVIVAL_OK` |
 
@@ -75,3 +75,25 @@
 - `MekHighSpeedGameTest` 对照单机和九线的真实产出、能源差值、余料和堵塞，并检查换组件后重读区块。核对 `MKE_MEASURED_SPEED`、`MKE_MEASURED_FACTORY`、`MKE_THERMAL_SUBTICK`。短熔炉配方只在测试夹具中加载。
 - `MekAutomationGameTest` 和 `FactoryStockPanelsGameTest` 检查原生过滤菜单、模拟与实际输入、设备升档、拆卸、箱柜和自动弹出。组件客户端检查还需看到 `MKE_NATIVE_FILTER_MENUS_OK`。
 - `MekGenerationGameTest` 对照氢气和乙烯的能量与燃料消耗，检查生物发电机满载停扣、接收端输出、热量上限，以及相同位置的风光发电能力。测试服短暂设置昼夜并在同一回调内恢复。
+
+## 扩容和水洗筛分
+
+水洗筛分测试覆盖单机、四次安装器升档、区块保存重读、两排产物、堵塞、九线洗水回用以及 JEI 的服务端配方指纹。检查 `MKE_WET_SIEVING_OK`。扩容测试检查铁砧、19 件 MEK 设备的真实容量、砂轮退回限制、四种储存块和组件叠加。
+
+### 附属模组的可选实测
+
+要复现额外组合，在一个独立目录放入下表中的 Forge 1.20.1 发行 JAR。只使用可信来源。通过 `phase7IntegrationMods` 指向该目录，测试任务会读取该目录下全部 JAR，不会把附属打进焓能学。普通构建无需此目录。
+
+```powershell
+.\gradlew.bat -Pphase7Profile=magic "-Pphase7IntegrationMods=./integration-mods" runPhase7GameTestServer
+```
+
+| 组合 | 实测依赖 |
+| --- | --- |
+| AE2 | Applied Energistics 2 15.4.10、GuideME 20.1.15、AE2 Things 1.2.1、Applied Mekanistics 1.4.3、MEGA Cells 2.4.6、Cloth Config 11.1.136 |
+| 精妙 | Sophisticated Core 1.3.21.1676、Sophisticated Storage 1.4.36.1621、Sophisticated Backpacks 3.24.35.1675 |
+| 太阳能板 | MoreSolarPanels 1.5.9 |
+
+未加载可选模组时，对应测试会跳过实际操作。确认日志里出现 `MKE_AE2_INSERT_OK`、`MKE_BACKPACK_HOLDING_OK`、`MKE_SOPH_STORAGE_OK`、`MKE_FORGE_SOLAR_ADDON_OK`。版本配错时 Forge 可能在载入测试前退出，需要同时确认游戏测试报告中的通过数量。
+
+方块标签只在对应 ID 实际注册且具有受支持的 MEK 类型时起作用。对照分支中独有的压制、魔法工厂和发电设备保留可选 ID。它们不计入 Forge 版的实际通过名单。

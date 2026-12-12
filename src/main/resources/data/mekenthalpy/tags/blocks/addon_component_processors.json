@@ -1220,6 +1220,162 @@
     {
       "id": "mekanism_magic:ultimate_spirit_factory",
       "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:absolute_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:absolute_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:absolute_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:advanced_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:advanced_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:advanced_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:basic_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:basic_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:basic_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:cosmic_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:cosmic_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:cosmic_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:elite_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:elite_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:elite_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:infinite_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:infinite_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:infinite_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:supreme_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:supreme_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:supreme_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:ultimate_nature_altar_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:ultimate_universal_assembly_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:ultimate_universal_conversion_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:chemical_replicator",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:presser",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_pressing_factory",
+      "required": false
     }
   ]
 }

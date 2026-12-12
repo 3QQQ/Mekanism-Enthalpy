@@ -1,0 +1,31 @@
+{
+  "type": "mekenthalpy:wet_sieving",
+  "input": {
+    "item": "minecraft:gravel",
+    "count": 2
+  },
+  "liquid": {
+    "tag": "minecraft:water",
+    "amount": 500
+  },
+  "minimum_liquid": 250,
+  "fine": {
+    "count": 1,
+    "item": "minecraft:sand"
+  },
+  "coarse": {
+    "count": 1,
+    "item": "minecraft:flint"
+  },
+  "energy": 960,
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "thermal"
+    },
+    {
+      "type": "forge:mod_loaded",
+      "modid": "thermal_expansion"
+    }
+  ]
+}

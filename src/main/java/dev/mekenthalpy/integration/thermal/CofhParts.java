@@ -68,6 +68,10 @@ public final class CofhParts {
         return filter.getFluidRules();
     }
 
+    public static double tankMultiplier() {
+        return multiplier(MekThermalPart.FLUID_BUFFER.stack(), NBTTags.TAG_AUGMENT_FLUID_STORAGE);
+    }
+
     public static double transferMultiplier(ItemStack coil) {
         return multiplier(coil, NBTTags.TAG_AUGMENT_RF_XFER);
     }

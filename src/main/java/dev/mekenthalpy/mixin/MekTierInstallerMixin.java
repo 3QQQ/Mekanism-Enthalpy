@@ -2,6 +2,8 @@ package dev.mekenthalpy.mixin;
 
 import dev.mekenthalpy.integration.mekanism.GeneratorUpgradeData;
 import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.HoldingSupport;
+import dev.mekenthalpy.integration.thermal.MekComponentHost;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
@@ -67,13 +69,26 @@ abstract class MekTierInstallerMixin {
 
     @Unique
     private static boolean mekenthalpy$replaceMachine(Level level, BlockPos pos, BlockState state, UseOnContext use) {
-        var source = MachineParts.get(level.getBlockEntity(pos));
+        var original = level.getBlockEntity(pos);
+        int holding = HoldingSupport.level(original);
+        if (holding > 0 && MekComponentHost.storageKind(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(state.getBlock()))
+                != MekComponentHost.find(original)) {
+            return false;
+        }
+        var source = MachineParts.get(original);
         if (source == null || source.kind() != MachineParts.Kind.MEKANISM || !source.hasUpgradeData()) {
-            return level.setBlockAndUpdate(pos, state);
+            boolean changed = level.setBlockAndUpdate(pos, state);
+            if (changed && holding > 0) {
+                HoldingSupport.place(level.getBlockEntity(pos), holding);
+            }
+            return changed;
         }
         var snapshot = source.serializeNBT();
         if (!level.setBlockAndUpdate(pos, state)) {
             return false;
+        }
+        if (holding > 0) {
+            HoldingSupport.place(level.getBlockEntity(pos), holding);
         }
         var target = MachineParts.get(level.getBlockEntity(pos));
         if (target == source) {

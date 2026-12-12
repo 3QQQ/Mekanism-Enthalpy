@@ -106,6 +106,11 @@ public final class MekComponentClientCheck {
         }
         all.add(new Device("mekanismgenerators:heat_generator", 2));
         all.add(new Device("mekanismgenerators:bio_generator", 2));
+        if (net.minecraftforge.fml.ModList.get().isLoaded("solarpanels")) {
+            for (String tier : List.of("advanced", "hybrid", "light_absorbing", "photonic", "quantum", "singular", "spectral", "ultimate_hybrid")) {
+                all.add(new Device("solarpanels:" + tier + "_solar_panel", 2));
+            }
+        }
         return List.copyOf(all);
     }
 
@@ -205,7 +210,7 @@ public final class MekComponentClientCheck {
         var menu = screen.getMenu();
         var parts = MachineParts.get(menu.getTileEntity());
         require(parts != null && parts.slots() == (sample.lateTier() && parts.componentTier() > 0 ? 6
-                        : parts.componentTier() > 0 && sample.id.endsWith("fluid_tank") ? 2 : sample.slots),
+                        : parts.componentTier() > 0 && (sample.id.endsWith("fluid_tank") || sample.id.endsWith("chemical_tank")) ? 2 : sample.slots),
                 "Wrong component slots for " + sample.id);
         if (stage == Stage.OPEN) {
             var tab = screen.children().stream().filter(GuiElement.class::isInstance).map(GuiElement.class::cast)

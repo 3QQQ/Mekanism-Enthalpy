@@ -28,7 +28,10 @@ public enum MekThermalPart {
     GENERATION_EFFICIENCY(new ResourceLocation(Enthalpy.MOD_ID, "generator_efficiency_augment"), 0),
     RENEWABLE(new ResourceLocation(Enthalpy.MOD_ID, "renewable_generation_augment"), 0),
     GAS_BURN(new ResourceLocation(Enthalpy.MOD_ID, "gas_burn_rate_augment"), 0),
-    MOONLIGHT(new ResourceLocation(Enthalpy.MOD_ID, "moonlight_generation_augment"), 0);
+    MOONLIGHT(new ResourceLocation(Enthalpy.MOD_ID, "moonlight_generation_augment"), 0),
+    FLUID_BUFFER(thermal("fluid_tank_augment"), 0),
+    CHEMICAL_BUFFER(new ResourceLocation(Enthalpy.MOD_ID, "chemical_capacity_augment"), 0),
+    FACTORY_BUFFER(new ResourceLocation(Enthalpy.MOD_ID, "factory_energy_capacity_augment"), 0);
 
     private static final Map<ResourceLocation, MekThermalPart> TYPES = new HashMap<>();
     static {

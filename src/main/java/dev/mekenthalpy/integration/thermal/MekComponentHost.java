@@ -73,7 +73,7 @@ public enum MekComponentHost {
         return storageKind(id);
     }
 
-    static MekComponentHost storageKind(ResourceLocation id) {
+    public static MekComponentHost storageKind(ResourceLocation id) {
         var tiers = id == null ? null : STORAGE_TIERS.get(id.getNamespace());
         if (tiers == null) {
             return null;
@@ -98,6 +98,31 @@ public enum MekComponentHost {
     public boolean supportsCoil() {
         return this == PROCESSOR || this == GENERATOR || this == ENERGY_CUBE
                 || this == COMPACT_FUSION || this == COMPACT_TURBINE || this == STRUCTURE_POWER;
+    }
+
+    boolean supportsBuffer(BlockEntity tile, boolean fluid) {
+        return switch (this) {
+            case FLUID_TANK, COMPACT_TURBINE -> fluid;
+            case CHEMICAL_TANK -> !fluid;
+            case COMPACT_COOLANT, STRUCTURE_COOLANT, COMPACT_FUSION -> true;
+            case PROCESSOR, GENERATOR -> tile.getBlockState().is(fluid ? FLUID_BUFFERS : CHEMICAL_BUFFERS);
+            default -> false;
+        };
+    }
+
+    boolean fitsBuffer(TileEntityMekanism tile, boolean fluid, double current, double next) {
+        double ratio = next / current;
+        if (this == COMPACT_FUSION) {
+            var reactor = (CompactFusionCoolant) tile;
+            return fluid ? fluidFitsWhenReduced(reactor.mekenthalpy$water(), ratio, next)
+                    : chemicalFitsWhenReduced(reactor.mekenthalpy$steam(), ratio, next);
+        }
+        if (fluid) {
+            return tile.getFluidTanks(null).stream().filter(tank -> this != COMPACT_COOLANT || compactWaterTank(tank))
+                    .allMatch(tank -> fluidFitsWhenReduced(tank, ratio, next));
+        }
+        return chemicalTanks(tile).stream().filter(tank -> this != COMPACT_COOLANT || compactGasTank(tank))
+                .allMatch(tank -> chemicalFitsWhenReduced(tank, ratio, next));
     }
 
     boolean expandsWorkingTanks(BlockEntity tile) {
@@ -224,6 +249,9 @@ public enum MekComponentHost {
 
     private static long reducedCapacity(Object tank, long currentCapacity, long maximum, double ratio, double nextMultiplier) {
         if (unwrap(tank) instanceof NativeCapacity nativeCapacity) {
+            if (nativeCapacity instanceof OwnedContainer owned) {
+                nextMultiplier *= HoldingSupport.factor(HoldingSupport.level(owned.mekenthalpy$componentHost()));
+            }
             // Recover the unscaled capacity even when the enlarged tank reached its storage limit.
             long base = nativeCapacity.mekenthalpy$baseCapacity();
             return nextMultiplier == 1 ? base : (long) Math.min(maximum, base * nextMultiplier);
@@ -268,7 +296,7 @@ public enum MekComponentHost {
 
     public static double multiplier(TileEntityMekanism tile) {
         var parts = MachineParts.get(tile);
-        return parts == null ? 1 : parts.storageMultiplier();
+        return (parts == null ? 1 : parts.storageMultiplier()) * HoldingSupport.factor(HoldingSupport.level(tile));
     }
 
     public static FloatingLong outputRate(TileEntityMekanism cube, FloatingLong nativeRate) {
@@ -287,11 +315,21 @@ public enum MekComponentHost {
     }
 
     public static int intCapacity(TileEntityMekanism tile, int capacity) {
-        return (int) Math.min(Integer.MAX_VALUE, capacity * contentMultiplier(tile));
+        int expanded = (int) Math.min(Integer.MAX_VALUE, capacity * contentMultiplier(tile));
+        return HoldingSupport.scale(expanded, HoldingSupport.level(tile));
+    }
+
+    public static int fluidCapacity(TileEntityMekanism tile, int capacity) {
+        var parts = MachineParts.get(tile);
+        double boost = parts == null ? 1 : parts.fluidCapacityMultiplier();
+        return HoldingSupport.scale((int) Math.min(Integer.MAX_VALUE, capacity * boost), HoldingSupport.level(tile));
     }
 
     public static long longCapacity(TileEntityMekanism tile, long capacity) {
-        return (long) Math.min(Long.MAX_VALUE, capacity * contentMultiplier(tile));
+        var parts = MachineParts.get(tile);
+        double boost = parts == null ? 1 : parts.chemicalCapacityMultiplier();
+        long expanded = boost == 1 ? capacity : (long) Math.min(Long.MAX_VALUE, capacity * boost);
+        return HoldingSupport.scale(expanded, HoldingSupport.level(tile));
     }
 }
 

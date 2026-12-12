@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekenthalpy:item/chemical_capacity_augment"
+  }
+}

@@ -126,5 +126,22 @@
   "menu.mekenthalpy.generation.renewable": "Increases renewable power generation by 25%%.",
   "menu.mekenthalpy.generation.gas_burn": "Doubles the gas burn rate without increasing energy per unit.",
   "menu.mekenthalpy.generation.moonlight": "Allows exposed panels to run at up to 25%% power at night.",
-  "menu.mekenthalpy.component_rate": " Processing rate ×%s."
+  "menu.mekenthalpy.component_rate": " Processing rate ×%s.",
+  "item.mekenthalpy.wash_water_recovery_augment": "Wash Water Recovery Augment",
+  "block.mekenthalpy.wet_sieve": "Wet Sieve",
+  "block.mekenthalpy.basic_wet_sieving_factory": "Basic Wet Sieving Factory",
+  "block.mekenthalpy.advanced_wet_sieving_factory": "Advanced Wet Sieving Factory",
+  "block.mekenthalpy.elite_wet_sieving_factory": "Elite Wet Sieving Factory",
+  "block.mekenthalpy.ultimate_wet_sieving_factory": "Ultimate Wet Sieving Factory",
+  "info.mekenthalpy.wet_sieve": "Separates wet aggregate into fine and coarse products. Supply water from a pipe or the bucket slot.",
+  "jei.mekenthalpy.wet_sieving": "Wet Sieving",
+  "jei.mekenthalpy.wet_sieving_cost": "%s FE per batch",
+  "jei.mekenthalpy.wet_sieving_recovered": "%s mB with recovery",
+  "item.mekenthalpy.chemical_capacity_augment": "Chemical Capacity Augment",
+  "item.mekenthalpy.factory_energy_capacity_augment": "Factory Energy Capacity Augment",
+  "menu.mekenthalpy.fluid_capacity_augment": "Fluid capacity ×%s.",
+  "menu.mekenthalpy.chemical_capacity_augment": "Chemical capacity ×1.5.",
+  "menu.mekenthalpy.factory_capacity_augment": "Factory energy capacity ×1.5. Requires Reinforced or higher.",
+  "message.mekenthalpy.reinforced_required": "Install a Reinforced or higher component first.",
+  "itemGroup.mekenthalpy.main": "Mekanism: Enthalpy"
 }

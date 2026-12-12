@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -25,10 +26,17 @@ abstract class MekPartCraftingMixin {
     @Inject(method = "assemble" + ASSEMBLE, at = @At("RETURN"), cancellable = true)
     private void mekenthalpy$carryInstalledParts(CraftingContainer input, RegistryAccess registries, CallbackInfoReturnable<ItemStack> callback) {
         var original = callback.getReturnValue();
-        var result = MekPartCrafting.transfer(input, original);
+        var result = MekPartCrafting.transfer(input, original, true);
         if (result != original) {
             callback.setReturnValue(result);
         }
+    }
+
+    // Prime the copied result before MEK examines its capabilities. Leave the type lookup to MEK and Evolved.
+    @ModifyVariable(method = "assemble" + ASSEMBLE, at = @At(value = "STORE", ordinal = 0), ordinal = 1, allow = 1)
+    private ItemStack mekenthalpy$prepareStorage(ItemStack output, CraftingContainer grid, RegistryAccess registries) {
+        MekPartCrafting.prepareStorage(grid, output);
+        return output;
     }
 
     // Reading the lock creates a live BinMekanismInventory, which can rewrite the donor's slot tag.

@@ -30,14 +30,19 @@ public final class Enthalpy {
         var bus = context.getModEventBus();
         bus.addListener(this::commonSetup);
         bus.addListener(MachineParts::register);
+        if (ModList.get().isLoaded("thermal_expansion") && ModList.get().isLoaded("thermal")) {
+            dev.mekenthalpy.integration.thermal.WetSievingRecipe.register(bus);
+        }
         RedstoneFactoryMenu.REGISTRY.register(bus);
         RedstoneFactoryBlock.BLOCKS.register(bus);
         for (String name : new String[]{"atomic_integral_component", "antimatter_integral_component", "bulk_ejection_augment",
-                "generator_efficiency_augment", "renewable_generation_augment", "gas_burn_rate_augment", "moonlight_generation_augment"}) {
+                "generator_efficiency_augment", "renewable_generation_augment", "gas_burn_rate_augment", "moonlight_generation_augment",
+                "wash_water_recovery_augment", "chemical_capacity_augment", "factory_energy_capacity_augment"}) {
             RedstoneFactoryBlock.ITEMS.register(name, () -> new Item(new Item.Properties()));
         }
         RedstoneFactoryBlock.ITEMS.register(bus);
         RedstoneFactoryBlock.TILES.register(bus);
+        EnthalpyCreativeTab.register(bus);
         MachinePartDrops.REGISTRY.register(bus);
         MekPartClicks.register();
         FactoryFluidSync.register();
@@ -46,11 +51,13 @@ public final class Enthalpy {
         MinecraftForge.EVENT_BUS.addListener(RedstoneFactoryBlock::protectBreak);
         MinecraftForge.EVENT_BUS.addListener(MekBinParts::interact);
         MinecraftForge.EVENT_BUS.addListener(MekFilterClicks::use);
+        MinecraftForge.EVENT_BUS.addListener(dev.mekenthalpy.integration.thermal.HoldingRemoval::onPlace);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             AddonStorageUpgrades.configure();
+            dev.mekenthalpy.integration.thermal.HoldingSupport.register();
             if (!ModList.get().isLoaded("thermal_expansion")) {
                 LOGGER.info("MKE Forge started without Thermal Expansion");
             } else if (ThermalEndpoints.available()) {

@@ -22,6 +22,8 @@ public final class MekStructureParts {
     private MachineParts live;
     private CompoundTag saved = new CompoundTag();
     private double savedMultiplier = 1;
+    private double savedWater = 1;
+    private double savedGas = 1;
 
     public MekStructureParts(MultiblockData data) {
         this.data = data;
@@ -66,6 +68,8 @@ public final class MekStructureParts {
     public void restore(CompoundTag parts) {
         saved = parts.copy();
         savedMultiplier = ThermalEndpoints.available() ? MachineParts.savedCapacity(saved, kind(data) == MekComponentHost.STRUCTURE_POWER) : 1;
+        savedWater = savedMultiplier > 1 ? savedMultiplier * MachineParts.savedBuffer(saved, true) : 1;
+        savedGas = savedMultiplier > 1 ? savedMultiplier * MachineParts.savedBuffer(saved, false) : 1;
         if (live != null) {
             live.deserializeNBT(saved);
         }
@@ -112,6 +116,15 @@ public final class MekStructureParts {
         return MekComponentHost.energyFitsWhenReduced(data.getEnergyContainers(null), current, next);
     }
 
+    boolean fitsBuffer(boolean fluid, double current, double next) {
+        if (!(data instanceof CoolantTanks tanks)) {
+            return false;
+        }
+        double ratio = next / current;
+        return fluid ? MekComponentHost.fluidFitsWhenReduced(tanks.mekenthalpy$waterCoolant(), ratio, next)
+                : tanks.mekenthalpy$gasCoolants().stream().allMatch(tank -> MekComponentHost.chemicalFitsWhenReduced(tank, ratio, next));
+    }
+
     private double multiplier() {
         return live == null ? savedMultiplier : live.storageMultiplier();
     }
@@ -122,11 +135,11 @@ public final class MekStructureParts {
     }
 
     public int fluidCapacity(int base) {
-        return (int) Math.min(Integer.MAX_VALUE, base * multiplier());
+        return (int) Math.min(Integer.MAX_VALUE, base * (live == null ? savedWater : live.fluidCapacityMultiplier()));
     }
 
     public long gasCapacity(long base) {
-        return (long) Math.min(Long.MAX_VALUE, base * multiplier());
+        return (long) Math.min(Long.MAX_VALUE, base * (live == null ? savedGas : live.chemicalCapacityMultiplier()));
     }
 
     public interface Carrier {

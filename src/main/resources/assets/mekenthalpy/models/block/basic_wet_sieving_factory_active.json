@@ -1,0 +1,18 @@
+{
+  "loader": "forge:composite",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mekenthalpy:block/machine/wet_sieve"
+  },
+  "children": {
+    "base": {
+      "parent": "mekenthalpy:block/thermal_factory_case",
+      "textures": {
+        "front": "mekenthalpy:block/machine/wet_sieve_active"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/active/basic"
+    }
+  }
+}

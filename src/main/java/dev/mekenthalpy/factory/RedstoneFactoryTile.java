@@ -200,7 +200,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         var fluid = fluidStorage == null ? FluidStack.EMPTY : fluidStorage.suppliedInput();
         var properties = thermalAugments == null ? null : thermalAugments.recipe();
         FactoryInputSorting.sort(items, lines, variant.feedRows(), lane -> work[lane] == null && !hasSealedInput(lane),
-                feed -> RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, properties), this::canSortTo);
+                feed -> RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, properties, thermalAugments != null && thermalAugments.washRecovery()), this::canSortTo);
         sortingNeeded = false;
     }
 
@@ -265,7 +265,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         }
         if (current == null) {
             var plan = thermalAugments == null ? identity
-                    : RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, thermalAugments.recipe());
+                    : RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, thermalAugments.recipe(), thermalAugments.washRecovery());
             if (plan == null || !plan.hasInputFluid(fluid)
                     || plan.sharedIngredientCount() > 0 && catalysts.available() < plan.sharedIngredientCount()) {
                 return -1;

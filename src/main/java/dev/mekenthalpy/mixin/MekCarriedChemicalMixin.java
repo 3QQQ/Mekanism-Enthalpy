@@ -17,7 +17,10 @@ abstract class MekCarriedChemicalMixin {
     @Inject(method = "load", at = @At("HEAD"))
     private void mekenthalpy$loadCarriedCapacity(CallbackInfo callback) {
         var handler = (MergedTankContentsHandler<?>) (Object) this;
-        MekCarriedParts.scale(mergedTank.getAllTanks(),
-                MekCarriedParts.multiplier(handler.getStack(), MekComponentHost.CHEMICAL_TANK));
+        double multiplier = MekCarriedParts.multiplier(handler.getStack(), MekComponentHost.CHEMICAL_TANK);
+        MekCarriedParts.scale(mergedTank.getAllTanks(), multiplier);
+        if (handler instanceof mekanism.common.capabilities.merged.GaugeDropperContentsHandler dropper) {
+            MekCarriedParts.scale(dropper.getFluidTanks(null), multiplier);
+        }
     }
 }
