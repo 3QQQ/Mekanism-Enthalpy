@@ -1,0 +1,13 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "ingredient": {
+      "tag": "mekenthalpy:qa_crushing_inputs"
+    },
+    "amount": 2
+  },
+  "output": {
+    "item": "minecraft:clay_ball",
+    "count": 3
+  }
+}

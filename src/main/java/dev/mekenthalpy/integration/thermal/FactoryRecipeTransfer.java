@@ -6,6 +6,7 @@ import cofh.thermal.core.util.managers.machine.FurnaceRecipeManager;
 import cofh.thermal.lib.util.recipes.ThermalRecipe;
 import com.google.common.hash.Hashing;
 import dev.mekenthalpy.factory.RedstoneFactoryBlock.Variant;
+import dev.mekenthalpy.factory.FactorySpecialization;
 import dev.mekenthalpy.factory.ThermalFactoryPlan;
 import dev.mekenthalpy.menu.RedstoneFactoryMenu;
 import io.netty.buffer.ByteBufUtil;
@@ -134,7 +135,11 @@ public final class FactoryRecipeTransfer {
                     .filter(required -> required.isFluidEqual(fluid))
                     .mapToInt(FluidStack::getAmount).min().orElse(0);
             if (fluidDose > 0 && recipe instanceof WetSievingRecipe wet) {
-                fluidDose = wet.liquid(washRecovery(menu));
+                fluidDose = wet.liquid(liquidAdjustment(menu));
+            } else if (fluidDose > 0 && menu.variant().process() == dev.mekenthalpy.factory.RedstoneFactoryBlock.Process.BOTTLING
+                    && liquidAdjustment(menu) && recipe.getOutputItems().size() == 1 && !ingredients.isEmpty()
+                    && ingredients.get(0).test(new ItemStack(net.minecraft.world.item.Items.DIRT))) {
+                fluidDose = FactorySpecialization.meteredWater(fluid, recipe.getOutputItems().get(0), fluidDose);
             }
             if (fluidDose <= 0 || fluid.getAmount() < fluidDose) {
                 return TransferPlan.rejected(Result.MISSING_FLUID);
@@ -222,7 +227,7 @@ public final class FactoryRecipeTransfer {
             }
         }
         var matched = RedstoneFactoryThermal.find(menu.variant(), inputs, shared.forRecipe(), fluid, null,
-                recipe instanceof WetSievingRecipe && washRecovery(menu));
+                liquidAdjustment(menu));
         if (matched == null || matched.requiredFluid().getAmount() != requiredFluid
                 || (shared.dose() > 0 && matched.sharedIngredientCount() != shared.dose())
                 || !matched.inputCounts().equals(inputs.stream().map(ItemStack::getCount).toList())) {
@@ -281,8 +286,14 @@ public final class FactoryRecipeTransfer {
         return items.length == 0 ? 0 : items[0].getCount();
     }
 
-    private static boolean washRecovery(RedstoneFactoryMenu menu) {
-        return menu.stockAugments().stream().anyMatch(slot -> WetSievingRecipe.isRecovery(slot.getItem()));
+    private static boolean liquidAdjustment(RedstoneFactoryMenu menu) {
+        for (var slot : menu.stockAugments()) {
+            var effect = FactorySpecialization.type(slot.getItem());
+            if ((effect == FactorySpecialization.WASH || effect == FactorySpecialization.METER) && effect.supports(menu.variant())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<Dose> choices(Ingredient ingredient, List<Stock> stock, int count) {

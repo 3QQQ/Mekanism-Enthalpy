@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:slag",
+      "required": false
+    },
+    {
+      "id": "thermal:rich_slag",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "enabled": true,
+  "use_almost_unified": true,
+  "material_priority": [
+    "thermal",
+    "mekanism",
+    "minecraft"
+  ],
+  "excluded_sources": [],
+  "excluded_items": [],
+  "max_recipes": 4096,
+  "max_operations_per_tick": 64,
+  "rules": {
+    "mekanism_crushing": {
+      "enabled": true,
+      "energy": 1600
+    },
+    "blasting_to_milling": {
+      "enabled": true,
+      "energy": 1280
+    },
+    "metal_blasting": {
+      "enabled": true,
+      "energy": 1920
+    },
+    "reversible_packing": {
+      "enabled": true,
+      "energy": 160
+    },
+    "log_sawing": {
+      "enabled": true
+    },
+    "tconstruct_melting": {
+      "enabled": true,
+      "energy": 3200
+    },
+    "tconstruct_casting": {
+      "enabled": true,
+      "energy": 500
+    },
+    "alloy_furnace": {
+      "enabled": true,
+      "energy": 2000
+    }
+  }
+}

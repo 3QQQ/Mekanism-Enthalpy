@@ -113,7 +113,7 @@ public final class WetSievingRecipe extends ThermalRecipe {
             int amount = GsonHelper.getAsInt(wash, "amount");
             var fluid = TagKey.create(Registries.FLUID, ResourceLocation.parse(GsonHelper.getAsString(wash, "tag")));
             return new WetSievingRecipe(id, Ingredient.fromJson(solid), GsonHelper.getAsInt(solid, "count", 1),
-                    FluidIngredient.of(fluid, amount), amount, GsonHelper.getAsInt(json, "minimum_liquid", amount),
+                    FluidIngredient.of(fluid, amount).setAmount(amount), amount, GsonHelper.getAsInt(json, "minimum_liquid", amount),
                     result(GsonHelper.getAsJsonObject(json, "fine")), result(GsonHelper.getAsJsonObject(json, "coarse")),
                     GsonHelper.getAsInt(json, "energy"));
         }

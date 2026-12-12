@@ -34,6 +34,7 @@ import com.mojang.authlib.GameProfile;
 import dev.mekenthalpy.factory.FactoryControls;
 import dev.mekenthalpy.factory.RedstoneFactoryBlock;
 import dev.mekenthalpy.factory.RedstoneFactoryBlock.Process;
+import dev.mekenthalpy.factory.FactorySpecialization;
 import dev.mekenthalpy.factory.RedstoneFactoryBlock.Variant;
 import dev.mekenthalpy.factory.RedstoneFactoryTile;
 import dev.mekenthalpy.factory.ThermalFactoryPlan;
@@ -105,12 +106,12 @@ public final class RedstoneFactoryThermal {
     }
 
     public static ThermalFactoryPlan find(Variant variant, List<ItemStack> inputs, ItemStack catalyst, FluidStack fluid,
-                                          MachineProperties properties, boolean recoverWash) {
+                                          MachineProperties properties, boolean specialized) {
         if (inputs.size() != variant.feedRows() || fluid.isEmpty() && catalyst.isEmpty() && inputs.stream().allMatch(ItemStack::isEmpty)) {
             return null;
         }
         if (variant.process() == Process.WET_SIEVING) {
-            return WetSievingRecipe.find(inputs.get(0), fluid, properties, recoverWash);
+            return WetSievingRecipe.find(inputs.get(0), fluid, properties, specialized);
         }
         var effective = properties == null ? STOCK_PROPERTIES : properties;
         var feedOnly = view(variant, inputs, ItemStack.EMPTY, fluid, effective);
@@ -140,9 +141,19 @@ public final class RedstoneFactoryThermal {
         }
         var products = new ArrayList<ThermalFactoryPlan.Product>(outputs.size());
         for (int i = 0; i < outputs.size(); i++) {
-            products.add(new ThermalFactoryPlan.Product(outputs.get(i).copy(), chances.get(i)));
+            float chance = chances.get(i);
+            if (specialized && variant.process() == Process.INDUCTION && i > 0
+                    && recipe instanceof FactoryThermalAugments.OutputRules rules && rules.mekenthalpy$canSort(i)) {
+                chance = FactorySpecialization.slagChance(outputs.get(i), chance);
+            }
+            products.add(new ThermalFactoryPlan.Product(outputs.get(i).copy(), chance));
         }
-        var inputFluid = fluidCounts.isEmpty() ? FluidStack.EMPTY : new FluidStack(fluid, fluidCounts.get(0));
+        int dose = fluidCounts.isEmpty() ? 0 : fluidCounts.get(0);
+        if (specialized && variant.process() == Process.BOTTLING && dose > 0 && outputs.size() == 1
+                && inputs.get(0).is(net.minecraft.world.item.Items.DIRT)) {
+            dose = FactorySpecialization.meteredWater(fluid, outputs.get(0), dose);
+        }
+        var inputFluid = dose == 0 ? FluidStack.EMPTY : new FluidStack(fluid, dose);
         var outputFluids = recipe.getOutputFluids(view);
         var batch = inputFluid.isEmpty() && outputFluids.isEmpty() ? null
                 : new ThermalFactoryPlan.FluidBatch(inputFluid, outputFluids.stream().map(FluidStack::copy).toList());

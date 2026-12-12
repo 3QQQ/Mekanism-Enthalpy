@@ -46,7 +46,18 @@ public final class MekAddonBufferGameTest {
         int copper = base.get(0) + 1;
         int silver = base.get(1) + 1;
         int signalum = base.get(3) + 1;
-        var metal = ForgeRegistries.FLUIDS.getValue(id(mod, "molten_signalum"));
+        var source = test.getLevel().getRecipeManager().byKey(id(mod, "fluid_alloying/signalum")).orElseThrow();
+        net.minecraft.world.level.material.Fluid metal;
+        try {
+            // Evolved selects the resulting fluid from forge:molten_signalum. Tinkers can supply that tag too.
+            var products = (List<?>) source.getClass().getMethod("getOutputDefinition").invoke(source);
+            var actual = (FluidStack) products.get(0);
+            test.assertTrue(actual.getAmount() == 360 && actual.getFluid().is(net.minecraft.tags.TagKey.create(
+                    net.minecraft.core.registries.Registries.FLUID, id("forge", "molten_signalum"))), "Validate the selected signalum fluid and amount");
+            metal = actual.getFluid();
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError("Evolved alloyer output is unavailable", failure);
+        }
         fill(test, tanks.get(0), ForgeRegistries.FLUIDS.getValue(id(mod, "molten_copper")), copper);
         fill(test, tanks.get(1), ForgeRegistries.FLUIDS.getValue(id(mod, "molten_silver")), silver);
         fill(test, tanks.get(2), ForgeRegistries.FLUIDS.getValue(id(mod, "molten_redstone")), 360);

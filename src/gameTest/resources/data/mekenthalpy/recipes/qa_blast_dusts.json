@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "minecraft:dead_tube_coral"
+  },
+  "result": "minecraft:dead_bubble_coral",
+  "experience": 0.25,
+  "cookingtime": 100
+}

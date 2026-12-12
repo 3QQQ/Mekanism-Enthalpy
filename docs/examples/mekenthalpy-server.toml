@@ -1,0 +1,12 @@
+# Example world/serverconfig/mekenthalpy-server.toml for a restricted pack.
+[components]
+enabled = true
+allowNativeMekanism = true
+allowSpecializations = false
+maxSlots = 2
+maxSpeedAugments = 1
+maxEfficiencyAugments = 3
+maxCapacityMultiplier = 16.0
+minEnergyUsageMultiplier = 0.85
+excludedMachines = ["mekanism:crusher"]
+excludedParts = ["thermal:rf_coil_xfer_augment"]

@@ -1,12 +1,12 @@
 # Mekanism: Enthalpy · Forge 1.20.1
 
-**1.3.0** 将 Mekanism 的并行加工和升级带到热力系列，同时让 MEK 设备使用热力组件扩容和提速。原有机器仍使用各自的配方、界面和能量系统。
+**1.4.0** 为 14 类热力加工机和水洗筛分机提供四档工厂，共 60 个工厂方块。热力原机与工厂可使用 MEK 升级，适用的 MEK 设备可安装五档整体组件。整合包还可按实际材料和配方补全加工。
 
-**For Minecraft 1.20.1 on Forge.** Upgrade 14 Thermal machine families and the Wet Sieve into 60 factories. Combine Mekanism upgrades with integral components, and use CoFH Holding on supported storage and equipment. Install the same JAR on the client and server. Thermal Expansion and its dependencies enable the integration. JEI is optional.
+**For Minecraft 1.20.1 on Forge.** Upgrade 14 Thermal machine families and the Wet Sieve into 60 factories. Combine Mekanism upgrades with integral components, and use CoFH Holding on supported storage and equipment. Install the same JAR on the client and server. Thermal Expansion and its dependencies enable the integration. JEI is optional. Use [pack settings](docs/pack-authoring.md) to control derived recipes and new component installations.
 
 ## 安装
 
-把 `mekenthalpy-forge-1.20.1-1.3.0.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
+把 `mekenthalpy-forge-1.20.1-1.4.0.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
 
 | 组件 | 用途 | 本版测试版本 |
 | --- | --- | --- |
@@ -30,11 +30,28 @@
 - **共用槽**按当前并行数和物品单组上限计算可堆叠材料的容量。可复用模具放一件即可。感应工厂每列保留三种输入和三排可取产物，额外缓存会补回同一列。
 - **流体**在右侧竖罐进出，每个罐下方都有容器交互槽。能量与流体费用按实际加工批次结算。
 - **JEI** 可从进度箭头打开配方。适用配方点击「+」投一批，按住 Shift 可按原料、模具、进液量和空闲产线投多批。纯流体配方请先接通进液。
+
 ## 水洗筛分
 
 合成水洗筛分机，用管道或右侧桶位加水。默认每批消耗两份砾石、500 mB 水和 960 FE，在 40 刻内得到一份沙和一份燧石。绿色页签装入洗水回用增幅后，每批用水 350 mB。两排产物均可直接取出，任一产物没有空间时该产线暂停扣费。
 
 用 MEK 安装器连升四档，原有水量、物品、已付费用和部件保留。JEI 中点击进度箭头可查看水洗筛分配方。可替换的数据包配方见 [gravel.json](src/main/resources/data/mekenthalpy/recipes/wet_sieving/gravel.json)。
+
+## 热力工厂专用增幅
+
+下列物品装在热力原生绿色增幅页，每种只装一件。MEK 的速度、能量和消音升级仍走独立蓝色页签。
+
+| 工厂 | 增幅 | 每批效果 |
+| --- | --- | --- |
+| 熔岩 | 余热回收 | 同一产线在上一批结束后 100 刻内再次加工相同原料和配方，费用降低 25%，向上取整。可再生熔岩仍受最低费用保护 |
+| 灌装 | 定量灌注 | 泥土制泥巴从 250 mB 水减至 200 mB。瓶装水、蜂蜜和其他可回收液体按原量结算 |
+| 感应 | 炉渣分选 | 可调概率的炉渣类副产物增加 25 个百分点，最高 100%。锁定概率的产物保持原值 |
+| 有机灌注 | 种源回收 | 每批保留一份符合条件的种子，照常消耗水、能量和配方需要的肥料 |
+| 水洗筛分 | 洗水回用 | 默认配方从 500 mB 降至 350 mB |
+
+热力原版的**循环处理升级**可把当批收获的种子用于下一轮。离心分离、热解、冲压、结晶、灌装工厂也可把当批主产物送回刚好用空的原料格，前提是有匹配的下一步配方。已有成品和剩余原料都会保留。
+
+磨粉、感应、流体精炼、离心分离和热解工厂支持热力原版的**辅助仙人掌**。开工时已安装且结算时仍在，才会丢弃本批无法存入的物品副产物。主产物、罐中流体和库存不受影响。未安装时请给全部产物留出空间。
 
 ## MEK 组件页
 
@@ -77,6 +94,14 @@
 
 [MoreSolarPanels 1.5.9](https://www.curseforge.com/minecraft/mc-mods/mekanism-advancedgenerators/files/5138626) 的八档非创造面板支持组件与太阳能专精。较新的 [Advanced Generators 2.1.1](https://www.curseforge.com/minecraft/mc-mods/mekanism-advancedgenerators/files/6431429) 在发行包中限定了其他 MEK 版本，不在本分支测试组合内。
 
+## 自适应加工
+
+服务器在数据加载时读取现有配方。磨粉机可接标准 MEK 粉碎，感应工厂可接同材料高炉加工，多驱冲压可接经过双向验证的可逆压缩。已有的专属机器配方优先。JEI 会显示这次加载实际生成的配方。
+
+MEK 精密锯木机和锯切工厂可补全缺少专属配方的原木制板。新配方每次产出一份木屑，有 25% 概率再出一份。安装锯末回收增幅后，可收集该次锯切允许的最大木屑量。
+
+安装 Almost Unified 时优先采用其普通材料映射。安装匠魂后，适用的金属可通过热力熔岩炉和急速冷冻机熔融、回铸。实际液量来自已加载配方。配置说明、示例和重载方法见[整合包配置](docs/pack-authoring.md)。
+
 ## 存档与附属兼容
 
 熔岩工厂用石头、圆石制取熔岩时会在能效折扣后计算最低费用。已经开工的批次保留原费用。可通过物品标签 `mekenthalpy:renewable_lava_inputs` 调整受保护的原料。
@@ -89,7 +114,7 @@ Evolved Mekanism 和 Mekanism Extras 同装时，MEK 的终极能量立方、流
 
 ## 构建与反馈
 
-使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.3.0` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
+使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.4.0` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
 
 提交问题时请附上 Forge、MEK、热力与本模组版本，列出相关附属、机器档位和复现步骤。日志请去掉个人信息。
 

@@ -8,7 +8,7 @@
 .\gradlew.bat build releaseFiles
 ```
 
-从 `build/release/1.3.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
+从 `build/release/1.4.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
 
 要检查源码可重建性，将 ZIP 解压到新目录，再从解压目录执行同一命令并比较两个游戏用 JAR 的 SHA-256。保持 JDK、Gradle Wrapper 和依赖版本一致。
 
@@ -97,3 +97,17 @@
 未加载可选模组时，对应测试会跳过实际操作。确认日志里出现 `MKE_AE2_INSERT_OK`、`MKE_BACKPACK_HOLDING_OK`、`MKE_SOPH_STORAGE_OK`、`MKE_FORGE_SOLAR_ADDON_OK`。版本配错时 Forge 可能在载入测试前退出，需要同时确认游戏测试报告中的通过数量。
 
 方块标签只在对应 ID 实际注册且具有受支持的 MEK 类型时起作用。对照分支中独有的压制、魔法工厂和发电设备保留可选 ID。它们不计入 Forge 版的实际通过名单。
+
+## 自适应加工及整合包配置
+
+完整的附属组合另含 Almost Unified 0.10.1、匠魂 3.11.2.166 和 Mantle 1.11.104。可将对应的 Forge 1.20.1 发行包加入上面的本地测试依赖目录。观察 `MKE_ADAPTIVE_CRUSH_OK`、`MKE_TINKERS_IRON_OK` 和 `MKE_SAWDUST_RECOVERY_OK`。测试夹具会加入几条临时配方，因此生成数量与正式 JAR 不同。
+
+独立数据包回归会在专用测试世界中连续重载五次。它测试费用修改、无效规则回退、来源排除、停用和恢复。期望看到 `MKE_RULE_RELOAD_OK` 以及原生测试通过信息。
+
+```powershell
+.\gradlew.bat -Pphase7Profile=thermal -Pphase7ReloadChecks=true runPhase7GameTestServer
+```
+
+还可以在首次运行前将 [服务端限制示例](examples/mekenthalpy-server.toml) 放进 `run/phase7-qa/thermal/resource-reload/defaultconfigs`，然后在上条命令中加 `-Pphase7CheckPolicy=true`。如果测试世界已经生成，请只在这个专用世界里使用对应的 `world/serverconfig`。确认看到 `MKE_PACK_POLICY_OK`。示例将新安装上限设为两格，测试会验证旧第五格仍可取回。
+
+测试代码和夹具只参与专用验证任务。不要把单个测试输出目录的 JAR 当作游戏用发行文件。

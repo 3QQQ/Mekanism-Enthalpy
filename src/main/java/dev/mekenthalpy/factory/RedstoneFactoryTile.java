@@ -112,6 +112,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         }
     };
     private final Work[] work = new Work[lines];
+    private final Heat[] heat = variant.process() == RedstoneFactoryBlock.Process.MELTING ? new Heat[lines] : null;
     private final FactoryControls controls = new FactoryControls();
     private final SimpleContainer stockAugments = new SimpleContainer(STOCK_AUGMENT_STORAGE);
     private FactoryThermalAugments thermalAugments;
@@ -200,7 +201,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         var fluid = fluidStorage == null ? FluidStack.EMPTY : fluidStorage.suppliedInput();
         var properties = thermalAugments == null ? null : thermalAugments.recipe();
         FactoryInputSorting.sort(items, lines, variant.feedRows(), lane -> work[lane] == null && !hasSealedInput(lane),
-                feed -> RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, properties, thermalAugments != null && thermalAugments.washRecovery()), this::canSortTo);
+                feed -> RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, properties, thermalAugments != null && thermalAugments.specialized(variant)), this::canSortTo);
         sortingNeeded = false;
     }
 
@@ -216,12 +217,12 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
     private boolean canSortTo(int lane, ThermalFactoryPlan recipe) {
         var guaranteed = recipe.products().stream().filter(product -> product.chance() >= 1)
                 .map(product -> product.stack().copyWithCount((int) product.chance() * product.stack().getCount())).toList();
-        return prepareOutput(lane, guaranteed) != null;
+        return prepareOutput(lane, guaranteed, canDiscardOverflow()) != null;
     }
 
     private boolean process(int lane, int rate, double efficiency) {
         boolean active = false;
-        for (int operation = 0; operation < dev.mekenthalpy.integration.thermal.MekProcessing.MAX_OPERATIONS && rate > 0; operation++) {
+        for (int operation = 0; operation < dev.mekenthalpy.integration.thermal.MekProcessing.operationsLimit() && rate > 0; operation++) {
             int remaining = processBatch(lane, rate, efficiency);
             if (remaining < 0) {
                 break;
@@ -265,13 +266,18 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         }
         if (current == null) {
             var plan = thermalAugments == null ? identity
-                    : RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, thermalAugments.recipe(), thermalAugments.washRecovery());
+                    : RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, thermalAugments.recipe(), thermalAugments.specialized(variant));
             if (plan == null || !plan.hasInputFluid(fluid)
                     || plan.sharedIngredientCount() > 0 && catalysts.available() < plan.sharedIngredientCount()) {
                 return -1;
             }
             int cost = Math.max(1, (int) Math.ceil(plan.energy() / efficiency));
             if (variant.process() == RedstoneFactoryBlock.Process.MELTING) {
+                var warm = heat[lane];
+                if (warm != null && specialized() && warm.applies(level.getGameTime(), feed.get(0), identity)) {
+                    cost = (int) ((cost * 3L + 3) / 4);
+                }
+                // The renewable fuel floor is always the last adjustment, after heat recovery and energy upgrades.
                 long floor = RedstoneFactoryThermal.minimumMeltingCost(feed.get(0), plan);
                 if (floor > Integer.MAX_VALUE) {
                     return -1;
@@ -285,6 +291,9 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 }
             }
             work[lane] = current = sample(feed, catalyst, plan, identity, cost, 0, true);
+            if (heat != null) {
+                heat[lane] = null;
+            }
             setChanged();
         }
         var recipe = current.plan();
@@ -297,7 +306,24 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             // Replenishing the stock or returning the mold resumes the paid batch.
             return -1;
         }
-        var result = prepareOutput(lane, current.outputs());
+        var products = current.outputs();
+        int retained = current.retainSeed() && FactorySpecialization.recoverSeed(feed.get(0)) ? 1 : 0;
+        ItemStack followUp = ItemStack.EMPTY;
+        if (current.cycleInput() && !products.isEmpty() && !feed.isEmpty()) {
+            if (variant.process() == RedstoneFactoryBlock.Process.INSOLATING && retained == 0) {
+                // Replant only from this harvest, never by withdrawing from previously stored output.
+                var harvest = products.stream().map(ItemStack::copy).toList();
+                int seeds = recipe.inputCounts().get(0);
+                if (takeReturnedInput(harvest, feed.get(0), seeds)) {
+                    products = harvest;
+                    retained = seeds;
+                }
+            } else if (canRepeat(feed, current, products.get(0))) {
+                followUp = products.get(0).copy();
+                products = products.subList(1, products.size());
+            }
+        }
+        var result = prepareOutput(lane, products, current.overflow() && canDiscardOverflow() && followUp.isEmpty());
         if (result == null) {
             return -1;
         }
@@ -312,7 +338,8 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         buffer.debit(debit);
         if (paid + debit < current.cost()) {
             work[lane] = new Work(current.inputs(), current.catalyst(), recipe, current.outputs(), current.cost(),
-                    paid + debit, current.sharedItemUse(), current.sharedCatalyst(), current.cycleInput(), current.identity());
+                    paid + debit, current.sharedItemUse(), current.sharedCatalyst(), current.cycleInput(),
+                    current.retainSeed(), current.overflow(), current.identity());
         } else {
             if (recipe.fluid() != null) {
                 fluidStorage.finish(recipe.fluid(), fluidOutputs);
@@ -321,8 +348,11 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 int count = recipe.inputCounts().get(row);
                 if (count > 0) {
                     var stack = feed.get(row);
-                    if (!current.cycleInput() || !takeReturnedInput(result, stack, count)) {
-                        items.setStackInSlot(row * lines + lane, stack.copyWithCount(stack.getCount() - count));
+                    int left = stack.getCount() - count + (row == 0 ? Math.min(count, retained) : 0);
+                    if (row == 0 && !followUp.isEmpty()) {
+                        items.setStackInSlot(lane, followUp);
+                    } else if (left != stack.getCount()) {
+                        items.setStackInSlot(row * lines + lane, stack.copyWithCount(left));
                     }
                 }
             }
@@ -344,6 +374,9 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             int baseXp = (int) recipeXp;
             int earned = level.random.nextFloat() < recipeXp - baseXp ? baseXp + 1 : baseXp;
             xp = (int) Math.min(XP_CAPACITY, (long) xp + earned);
+            if (heat != null && specialized()) {
+                heat[lane] = new Heat(feed.get(0).copyWithCount(1), identity, level.getGameTime() + Heat.DURATION);
+            }
             work[lane] = null;
             sortingNeeded = true;
         }
@@ -452,19 +485,48 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                         int cost, int paid, boolean sharedCatalyst) {
         int sharedItemUse = variant.hasCatalyst() ? RedstoneFactoryThermal.sampleSharedItemUse(variant, feed, catalyst,
                 recipe, thermalAugments == null ? null : thermalAugments.recipe()) : 0;
-        boolean cycleInput = variant.process() == RedstoneFactoryBlock.Process.INSOLATING
-                && thermalAugments != null && thermalAugments.cyclesInputs();
+        boolean cycleInput = FactorySpecialization.supportsCycle(variant) && thermalAugments != null && thermalAugments.cyclesInputs();
+        boolean retainSeed = variant.process() == RedstoneFactoryBlock.Process.INSOLATING && specialized()
+                && FactorySpecialization.recoverSeed(feed.get(0));
         return new Work(feed.stream().map(stack -> stack.copyWithCount(1)).toList(),
                 catalyst.copyWithCount(1), recipe, recipe.sample(level.random), cost, paid,
-                sharedItemUse, sharedCatalyst, cycleInput, identity);
+                sharedItemUse, sharedCatalyst, cycleInput, retainSeed, canDiscardOverflow(), identity);
     }
 
-    private List<ItemStack> prepareOutput(int lane, List<ItemStack> products) {
+    private boolean specialized() {
+        return thermalAugments != null && thermalAugments.specialized(variant);
+    }
+
+    private boolean canDiscardOverflow() {
+        return thermalAugments != null && thermalAugments.voidOverflow() && FactorySpecialization.supportsOverflow(variant);
+    }
+
+    private boolean canRepeat(List<ItemStack> feed, Work current, ItemStack product) {
+        if (variant.process() == RedstoneFactoryBlock.Process.INSOLATING || !FactorySpecialization.supportsCycle(variant)
+                || product.isEmpty() || product.getCount() > product.getMaxStackSize() || current.plan().products().isEmpty()
+                || !ItemStack.isSameItemSameTags(product, current.plan().products().get(0).stack())
+                || feed.get(0).getCount() != current.plan().inputCounts().get(0)
+                || ItemStack.isSameItemSameTags(feed.get(0), product)) {
+            return false;
+        }
+        var next = new ArrayList<>(feed);
+        next.set(0, product);
+        for (int i = 1; i < next.size(); i++) {
+            if (current.plan().inputCounts().get(i) > 0 || !next.get(i).isEmpty()) {
+                return false;
+            }
+        }
+        var plan = RedstoneFactoryThermal.find(variant, next, current.catalyst(), current.identity().requiredFluid(), null);
+        return plan != null && plan.hasInputs(next);
+    }
+
+    private List<ItemStack> prepareOutput(int lane, List<ItemStack> products, boolean overflow) {
         var slots = new ArrayList<ItemStack>(variant.outputsPerLine());
         for (int index = 0; index < variant.outputsPerLine(); index++) {
             slots.add(items.getStackInSlot(variant.outputStart(lane) + index).copy());
         }
-        for (ItemStack product : products) {
+        for (int index = 0; index < products.size(); index++) {
+            var product = products.get(index);
             int remaining = product.getCount();
             for (var target : slots) {
                 if (!target.isEmpty() && ItemStack.isSameItemSameTags(target, product)) {
@@ -476,6 +538,11 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             if (remaining > 0) {
                 int empty = slots.indexOf(ItemStack.EMPTY);
                 if (empty < 0) {
+                    // Only an explicitly installed Auxiliary Cactus may discard the excess of a new secondary.
+                    // A refinery has two primary fluid products and one optional residue item.
+                    if (overflow && (index > 0 || variant.process() == RedstoneFactoryBlock.Process.REFINING)) {
+                        continue;
+                    }
                     return null;
                 }
                 slots.set(empty, product.copyWithCount(remaining));
@@ -802,6 +869,13 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             lanes.add(job == null ? new CompoundTag() : job.save());
         }
         tag.put("paid_work", lanes);
+        if (heat != null) {
+            var residual = new ListTag();
+            for (var retained : heat) {
+                residual.add(retained == null ? new CompoundTag() : retained.save());
+            }
+            tag.put("residual_heat", residual);
+        }
         if (owner != null) {
             var identity = new CompoundTag();
             identity.putUUID("uuid", owner.getId());
@@ -836,6 +910,12 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         var lanes = tag.getList("paid_work", Tag.TAG_COMPOUND);
         for (int i = 0; i < lines; i++) {
             work[i] = Work.load(lanes.getCompound(i), variant);
+        }
+        if (heat != null) {
+            var residual = tag.getList("residual_heat", Tag.TAG_COMPOUND);
+            for (int lane = 0; lane < lines; lane++) {
+                heat[lane] = Heat.load(residual.getCompound(lane), variant);
+            }
         }
         var identity = tag.getCompound("owner");
         owner = identity.hasUUID("uuid") ? new GameProfile(identity.getUUID("uuid"), identity.getString("name")) : null;
@@ -1032,8 +1112,34 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         });
     }
 
+    private record Heat(ItemStack feed, ThermalFactoryPlan recipe, long until) {
+        private static final int DURATION = 100;
+
+        boolean applies(long now, ItemStack candidate, ThermalFactoryPlan plan) {
+            return until > now && until - now <= DURATION && ItemStack.isSameItemSameTags(feed, candidate) && recipe.matches(plan);
+        }
+
+        CompoundTag save() {
+            var tag = new CompoundTag();
+            tag.putLong("until", until);
+            tag.put("feed", feed.save(new CompoundTag()));
+            tag.put("recipe", recipe.save());
+            return tag;
+        }
+
+        static Heat load(CompoundTag tag, Variant variant) {
+            var item = ItemStack.of(tag.getCompound("feed"));
+            if (item.isEmpty()) {
+                return null;
+            }
+            var recipe = ThermalFactoryPlan.load(tag.getCompound("recipe"));
+            return recipe.valid(variant) ? new Heat(item, recipe, tag.getLong("until")) : null;
+        }
+    }
+
     private record Work(List<ItemStack> inputs, ItemStack catalyst, ThermalFactoryPlan plan, List<ItemStack> outputs,
-                        int cost, int paid, int sharedItemUse, boolean sharedCatalyst, boolean cycleInput, ThermalFactoryPlan identity) {
+                        int cost, int paid, int sharedItemUse, boolean sharedCatalyst, boolean cycleInput, boolean retainSeed,
+                        boolean overflow, ThermalFactoryPlan identity) {
         boolean matchesInputs(List<ItemStack> feed) {
             if (inputs.size() != feed.size()) {
                 return false;
@@ -1077,6 +1183,12 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             }
             if (cycleInput) {
                 tag.putBoolean("cycle_input", true);
+            }
+            if (retainSeed) {
+                tag.putBoolean("retain_seed", true);
+            }
+            if (overflow) {
+                tag.putBoolean("overflow", true);
             }
             var sampled = new ListTag();
             for (var output : outputs) {
@@ -1132,7 +1244,9 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 return null;
             }
             return new Work(List.copyOf(inputs), catalyst, plan, List.copyOf(outputs), cost, paid,
-                    sharedItemUse, tag.getBoolean("shared_catalyst"), tag.getBoolean("cycle_input"), identity);
+                    sharedItemUse, tag.getBoolean("shared_catalyst"), tag.getBoolean("cycle_input"),
+                    variant.process() == RedstoneFactoryBlock.Process.INSOLATING && tag.getBoolean("retain_seed"),
+                    tag.getBoolean("overflow"), identity);
         }
     }
 }

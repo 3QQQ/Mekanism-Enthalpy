@@ -143,5 +143,17 @@
   "menu.mekenthalpy.chemical_capacity_augment": "Chemical capacity ×1.5.",
   "menu.mekenthalpy.factory_capacity_augment": "Factory energy capacity ×1.5. Requires Reinforced or higher.",
   "message.mekenthalpy.reinforced_required": "Install a Reinforced or higher component first.",
-  "itemGroup.mekenthalpy.main": "Mekanism: Enthalpy"
+  "itemGroup.mekenthalpy.main": "Mekanism: Enthalpy",
+  "message.mekenthalpy.pack_restriction": "Server settings do not allow this installation.",
+  "item.mekenthalpy.sawdust_recovery_augment": "Sawdust Recovery Augment",
+  "menu.mekenthalpy.sawdust_recovery": "Collects the maximum sawdust yield of each cut.",
+  "item.mekenthalpy.heat_recovery_augment": "Heat Recovery Augment",
+  "item.mekenthalpy.metered_infusion_augment": "Metered Infusion Augment",
+  "item.mekenthalpy.slag_sorting_augment": "Slag Sorting Augment",
+  "item.mekenthalpy.seed_recovery_augment": "Seed Recovery Augment",
+  "tooltip.mekenthalpy.wash_water_recovery_augment": "Wet sieving uses 30% less water, down to the recipe minimum.",
+  "tooltip.mekenthalpy.heat_recovery_augment": "A repeat melt within 100 ticks saves 25% energy, subject to the fuel cost floor.",
+  "tooltip.mekenthalpy.metered_infusion_augment": "Bottling factories use 20% less water for mud, with a 150 mB minimum.",
+  "tooltip.mekenthalpy.slag_sorting_augment": "Raises eligible induction factory slag chances by 25 percentage points.",
+  "tooltip.mekenthalpy.seed_recovery_augment": "Retains one eligible seed per harvest. Water and fertilizer costs still apply."
 }

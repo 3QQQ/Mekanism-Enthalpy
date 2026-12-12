@@ -1,6 +1,7 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.ComponentPolicy;
 import dev.mekenthalpy.integration.thermal.MekPartClicks;
 import dev.mekenthalpy.integration.thermal.MekThermalPart;
 import java.util.ArrayList;
@@ -34,7 +35,9 @@ public final class MachineAugmentWindow extends GuiWindow {
     private final MekanismButton help;
     private final List<GuiSlot> components = new ArrayList<>();
     private final List<GuiSlot> augments = new ArrayList<>();
+    private final List<ItemStack> integralExamples = new ArrayList<>();
     private final List<ItemStack> examples = new ArrayList<>();
+    private ComponentPolicy.Limits lastRules;
     private int page;
     private boolean showingCompatibility;
 
@@ -42,19 +45,13 @@ public final class MachineAugmentWindow extends GuiWindow {
         super(gui, windowLeft(gui, menu), 0, WIDTH, parts.trackedSockets() > 1 ? HEIGHT : COMPONENT_ONLY_HEIGHT, SelectedWindowData.UNSPECIFIED);
         this.parts = parts;
         interactionStrategy = InteractionStrategy.ALL;
-        for (var part : MekThermalPart.values()) {
-            if (!parts.supports(part) || part.stack().isEmpty()) {
-                continue;
-            }
-            if (part.isComponent()) {
-                components.add(addChild(socket(menu, components.size(), part)));
-            } else {
-                examples.add(part.stack());
+        for (int index = 0; index < MachineParts.SOCKET_KEYS.size() - 1; index++) {
+            components.add(addChild(socket(menu, index, true)));
+            if (parts.trackedSockets() > 1) {
+                augments.add(addChild(socket(menu, index, false)));
             }
         }
-        while (augments.size() < Math.max(parts.trackedSockets() - 1, Math.min(5, examples.size()))) {
-            augments.add(addChild(socket(menu, augments.size(), null)));
-        }
+        refreshExamples();
         updateSlots();
 
         help = addChild(new MekanismButton(gui, relativeX + WIDTH - 19, relativeY + 4, 14, 13,
@@ -121,18 +118,35 @@ public final class MachineAugmentWindow extends GuiWindow {
         updateSlots();
     }
 
+    private void refreshExamples() {
+        lastRules = ComponentPolicy.limits();
+        integralExamples.clear();
+        examples.clear();
+        for (var part : MekThermalPart.values()) {
+            if (parts.listed(part) && !part.stack().isEmpty()) {
+                (part.isComponent() ? integralExamples : examples).add(part.stack());
+            }
+        }
+    }
+
     private void updateSlots() {
-        setVisible(components, showingCompatibility ? components.size() : 1);
-        setVisible(augments, showingCompatibility ? supportedAugments() : parts.slots() - 1);
+        if (lastRules != ComponentPolicy.limits()) {
+            refreshExamples();
+            page = 0;
+            showingCompatibility = false;
+            help.setMessage(Component.literal("?"));
+        }
+        setVisible(components, showingCompatibility ? integralExamples.size() : 1);
+        setVisible(augments, showingCompatibility ? supportedAugments() : parts.visibleSockets() - 1);
     }
 
     private int supportedAugments() {
         return Math.min(5, examples.size() - 5 * (page - 1));
     }
 
-    private ItemStack exampleAt(int index, ItemStack component) {
+    private ItemStack exampleAt(int index, int column) {
         if (index == 0) {
-            return component;
+            return column < integralExamples.size() ? integralExamples.get(column) : ItemStack.EMPTY;
         }
         int example = (page - 1) * 5 + index - 1;
         return example < 0 || example >= examples.size() ? ItemStack.EMPTY : examples.get(example);
@@ -145,12 +159,10 @@ public final class MachineAugmentWindow extends GuiWindow {
         }
     }
 
-    private GuiSlot socket(MekanismTileContainer<?> menu, int column, MekThermalPart example) {
-        boolean integral = example != null && example.isComponent();
+    private GuiSlot socket(MekanismTileContainer<?> menu, int column, boolean integral) {
         int index = integral ? 0 : column + 1;
         int x = relativeX + SLOT_MARGIN + column * 19;
         int y = relativeY + (integral ? COMPONENT_Y : COIL_Y);
-        var candidate = example == null ? ItemStack.EMPTY : example.stack();
         return new GuiSlot(integral ? SlotType.EXTRA : SlotType.NORMAL, gui(), x, y) {
             @Override
             public void drawBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
@@ -159,19 +171,19 @@ public final class MachineAugmentWindow extends GuiWindow {
                     graphics.fill(relativeX + 1, relativeY + 1, relativeX + 17, relativeY + 17, 0x65000000);
                 }
             }
-        }.stored(() -> showingCompatibility ? exampleAt(index, candidate) : parts.copyAt(index))
-                .hover((element, graphics, mouseX, mouseY) -> gui().displayTooltips(graphics, mouseX, mouseY, tooltip(index, candidate)))
+        }.stored(() -> showingCompatibility ? exampleAt(index, column) : parts.copyAt(index))
+                .hover((element, graphics, mouseX, mouseY) -> gui().displayTooltips(graphics, mouseX, mouseY, tooltip(index, column)))
                 .click((element, mouseX, mouseY) -> {
                     ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
-                    if (!showingCompatibility && index < parts.slots() && (!menu.getCarried().isEmpty() || !parts.copyAt(index).isEmpty())) {
+                    if (!showingCompatibility && index < parts.visibleSockets() && (!menu.getCarried().isEmpty() || !parts.copyAt(index).isEmpty())) {
                         MekPartClicks.send(menu.containerId, index);
                     }
                     return true;
                 }).setRenderHover(true);
     }
 
-    private List<Component> tooltip(int index, ItemStack candidate) {
-        var stack = showingCompatibility ? exampleAt(index, candidate) : parts.copyAt(index);
+    private List<Component> tooltip(int index, int column) {
+        var stack = showingCompatibility ? exampleAt(index, column) : parts.copyAt(index);
         var part = MekThermalPart.forStack(stack);
         if (part != null) {
             return showingCompatibility ? List.of(stack.getHoverName(), parts.describe(part))
@@ -189,10 +201,16 @@ public final class MachineAugmentWindow extends GuiWindow {
     @Override
     public void renderForeground(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderForeground(graphics, mouseX, mouseY);
+        if (showingCompatibility && integralExamples.isEmpty() && examples.isEmpty()) {
+            drawTitleText(graphics, COMPATIBILITY, 5);
+            drawScaledTextScaledBound(graphics, Component.translatable("message.mekenthalpy.pack_restriction"),
+                    relativeX + SLOT_MARGIN, relativeY + COMPONENT_Y + 5, 0xFF404040, WIDTH - 2 * SLOT_MARGIN, 1);
+            return;
+        }
         drawTitleText(graphics, showingCompatibility ? COMPATIBILITY : TITLE, 5);
-        label(graphics, "integral_component", COMPONENT_Y, showingCompatibility ? components.size() : 1);
-        if (!augments.isEmpty() && (showingCompatibility || parts.slots() > 1)) {
-            label(graphics, "augment_socket", COIL_Y, showingCompatibility ? supportedAugments() : parts.slots() - 1);
+        label(graphics, "integral_component", COMPONENT_Y, showingCompatibility ? integralExamples.size() : 1);
+        if (!augments.isEmpty() && (showingCompatibility ? !examples.isEmpty() : parts.visibleSockets() > 1)) {
+            label(graphics, "augment_socket", COIL_Y, showingCompatibility ? supportedAugments() : parts.visibleSockets() - 1);
         }
     }
 

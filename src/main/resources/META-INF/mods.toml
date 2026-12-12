@@ -8,7 +8,7 @@ modId="mekenthalpy"
 version="${mod_version}"
 displayName="Mekanism: Enthalpy"
 displayURL="https://github.com/3QQQ/Mekanism-Enthalpy"
-description='''Adds 60 factories across 14 Thermal machine families and wet sieving, five component tiers, native upgrades, automation, and Holding support.
+description='''Adds 60 factories across 14 Thermal machine families and wet sieving, five component tiers, automation, CoFH Holding, and adaptive recipes for modpacks.
 
 Requires Mekanism. Install Thermal Expansion and its dependencies to enable the cross-mod features.'''
 

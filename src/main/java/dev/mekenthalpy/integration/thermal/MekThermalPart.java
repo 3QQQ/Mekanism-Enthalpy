@@ -31,7 +31,8 @@ public enum MekThermalPart {
     MOONLIGHT(new ResourceLocation(Enthalpy.MOD_ID, "moonlight_generation_augment"), 0),
     FLUID_BUFFER(thermal("fluid_tank_augment"), 0),
     CHEMICAL_BUFFER(new ResourceLocation(Enthalpy.MOD_ID, "chemical_capacity_augment"), 0),
-    FACTORY_BUFFER(new ResourceLocation(Enthalpy.MOD_ID, "factory_energy_capacity_augment"), 0);
+    FACTORY_BUFFER(new ResourceLocation(Enthalpy.MOD_ID, "factory_energy_capacity_augment"), 0),
+    SAWDUST(new ResourceLocation(Enthalpy.MOD_ID, "sawdust_recovery_augment"), 0);
 
     private static final Map<ResourceLocation, MekThermalPart> TYPES = new HashMap<>();
     static {
@@ -62,6 +63,10 @@ public enum MekThermalPart {
 
     public int limit() {
         return this == EFFICIENCY || this == SPEED || this == FUEL_RECOVERY ? 4 : 1;
+    }
+
+    public ResourceLocation id() {
+        return itemId;
     }
 
     public int tier() {

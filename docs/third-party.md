@@ -15,3 +15,5 @@ CoFH 的说明允许开发依赖其代码的附属，并对相关源码的可见
 ## 可选联动
 
 [JEI](https://github.com/mezz/JustEnoughItems) 提供配方展示及投料 API。其他联动按实际装载的模组启用。项目的配方条件和标签用于减少材料及配方冲突。游戏用 JAR 不内嵌这些依赖。验证用依赖坐标与版本在 [build.gradle](../build.gradle) 中列出。
+
+本项目通过运行时接口读取 [Almost Unified](https://github.com/AlmostReliable/almostunified) 提供的材料映射，以及[匠魂](https://github.com/SlimeKnights/TinkersConstruct) 的简单熔融与浇铸配方。水洗筛分、原子和反物质组件以及相应专精物品使用本项目双版本共用的资源。可选测试模组由测试者另行安装，版本见[验证说明](testing.md)。

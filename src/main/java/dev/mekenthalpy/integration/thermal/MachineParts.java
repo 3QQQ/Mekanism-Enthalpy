@@ -45,6 +45,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
     private double transferMultiplier = 1;
     private double energyUsage = 1;
     private boolean bulkEjection;
+    private boolean sawdustRecovery;
     private MekGeneration generation = MekGeneration.NONE;
     private java.util.function.Predicate<ItemStack> itemRules;
     private java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidRules;
@@ -331,6 +332,41 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         return Math.min(trackedSockets(), 1 + Math.max(mekHost.supportsCoil() ? 1 : 0, componentTier()));
     }
 
+    public int visibleSockets() {
+        int count = slots();
+        int maximum = ComponentPolicy.limits().maxSlots() + 1;
+        // A pack may lower the limit after players have installed parts. Keep those positions accessible.
+        while (count > maximum && stackAt(count - 1).isEmpty()) {
+            count--;
+        }
+        return count;
+    }
+
+    public boolean listed(MekThermalPart part) {
+        var policy = ComponentPolicy.limits();
+        return supports(part) && policy.allows(tile, part) && (!part.isComponent()
+                || CofhParts.storageMultiplier(part.stack(), ItemStack.EMPTY) <= policy.capacityLimit());
+    }
+
+    boolean allowedByPack(int slot, MekThermalPart part) {
+        var policy = ComponentPolicy.limits();
+        if (!policy.allows(tile, part) || slot > policy.maxSlots() || slot > 0 && policy.limit(part) < part.limit() && count(part) >= policy.limit(part)) {
+            return false;
+        }
+        if (part == MekThermalPart.EFFICIENCY && energyUsage * CofhParts.energyUsage(part.stack()) + 1E-10 < policy.minimumEnergy()) {
+            return false;
+        }
+        double proposed = switch (part) {
+            case STORAGE_COIL, TRANSFER_COIL, BALANCED_COIL -> CofhParts.storageMultiplier(first, part.stack())
+                    * (count(MekThermalPart.FACTORY_BUFFER) == 0 ? 1 : 1.5);
+            case FLUID_BUFFER -> contentCapacityMultiplier * CofhParts.tankMultiplier();
+            case CHEMICAL_BUFFER -> contentCapacityMultiplier * 1.5;
+            case FACTORY_BUFFER -> storageMultiplier * 1.5;
+            default -> part.isComponent() ? CofhParts.storageMultiplier(part.stack(), ItemStack.EMPTY) : 1;
+        };
+        return proposed <= policy.capacityLimit();
+    }
+
     public int componentTier() {
         var component = MekThermalPart.forStack(first);
         return component == null ? 0 : component.tier();
@@ -349,6 +385,10 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         }
         if (part == MekThermalPart.FLUID_BUFFER || part == MekThermalPart.CHEMICAL_BUFFER) {
             return mekHost.supportsBuffer(tile, part == MekThermalPart.FLUID_BUFFER);
+        }
+        if (part == MekThermalPart.SAWDUST) {
+            return tile instanceof mekanism.common.tile.machine.TileEntityPrecisionSawmill
+                    || tile instanceof mekanism.common.tile.factory.TileEntitySawingFactory;
         }
         if (part == MekThermalPart.FACTORY_BUFFER) {
             var id = ForgeRegistries.BLOCKS.getKey(tile.getBlockState().getBlock());
@@ -381,7 +421,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (part.isComponent()) {
             double multiplier = CofhParts.storageMultiplier(item, ItemStack.EMPTY);
             String key = !mekHost.supportsCoil() ? "content" : mekHost.expandsWorkingTanks(tile) ? "buffer" : "energy";
-            var description = Component.translatable("menu.mekenthalpy.component_" + key, multiplier, Math.min(part.tier(), trackedSockets() - 1));
+            var description = Component.translatable("menu.mekenthalpy.component_" + key, multiplier, Math.min(ComponentPolicy.limits().maxSlots(), Math.min(part.tier(), trackedSockets() - 1)));
             if (processing != null) {
                 description.append(Component.translatable("menu.mekenthalpy.component_rate", part.tier() + 1));
             }
@@ -399,6 +439,9 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (part == MekThermalPart.CHEMICAL_BUFFER || part == MekThermalPart.FACTORY_BUFFER) {
             return Component.translatable(part == MekThermalPart.CHEMICAL_BUFFER
                     ? "menu.mekenthalpy.chemical_capacity_augment" : "menu.mekenthalpy.factory_capacity_augment");
+        }
+        if (part == MekThermalPart.SAWDUST) {
+            return Component.translatable("menu.mekenthalpy.sawdust_recovery");
         }
         if (MekGeneration.supports(tile, part)) {
             return Component.translatable("menu.mekenthalpy.generation." + part.name().toLowerCase(java.util.Locale.ROOT));
@@ -446,6 +489,10 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
 
     public MekGeneration generation() {
         return generation;
+    }
+
+    public boolean sawdustRecovery() {
+        return sawdustRecovery;
     }
 
     public boolean bulkEjection() {
@@ -543,7 +590,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
     }
 
     public boolean canInstall(int slot, ItemStack stack) {
-        if (!valid(slot, stack)) {
+        if (!valid(slot, stack) || kind == Kind.MEKANISM && !allowedByPack(slot, MekThermalPart.forStack(stack))) {
             return false;
         }
         ItemStack installed = stackAt(slot);
@@ -649,6 +696,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
                         count(MekThermalPart.RENEWABLE) > 0, count(MekThermalPart.THROTTLE) > 0, count(MekThermalPart.MOONLIGHT) > 0);
             }
             bulkEjection = count(MekThermalPart.BULK) != 0;
+            sawdustRecovery = count(MekThermalPart.SAWDUST) > 0;
             itemRules = null;
             fluidRules = null;
             for (int s = 1; s < trackedSockets(); s++) {

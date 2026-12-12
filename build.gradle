@@ -19,12 +19,19 @@ def soakTicks = providers.gradleProperty('phase7SoakTicks').orNull
 if (soakTicks != null && (!withExpansion || !soakTicks.isInteger() || !(soakTicks.toInteger() in 100..144000))) {
     throw new GradleException('Use phase7SoakTicks=100..144000 with a thermal, addons or magic test profile.')
 }
+def reloadChecks = providers.gradleProperty('phase7ReloadChecks').getOrElse('false').toBoolean()
+if (reloadChecks && (!withExpansion || soakTicks != null)) {
+    throw new GradleException('Resource reload tests require a Thermal test profile without soak ticks.')
+}
 def addonChecks = profile in ['addons', 'magic']
 def dynamicsChecks = withExpansion && (!profile.empty || providers.gradleProperty('phase7DynamicsChecks').getOrElse('false').toBoolean())
 def generatorChecks = withExpansion && (!profile.empty || providers.gradleProperty('phase7GeneratorChecks').getOrElse('false').toBoolean())
 def testRoot = profile.empty ? file('run/phase7-tests') : file("run/phase7-qa/${profile}")
 if (soakTicks != null) {
     testRoot = new File(testRoot, 'soak')
+}
+if (reloadChecks) {
+    testRoot = new File(testRoot, 'resource-reload')
 }
 def clientFixture = 'phase7-upgrade-check'
 def clientRoot = new File(testRoot, 'client')
@@ -161,13 +168,16 @@ legacyForge {
                 gameDirectory = testRoot
                 systemProperty 'forge.enabledGameTestNamespaces', 'mekenthalpy'
                 systemProperty 'mekenthalpy.testProfile', profile
+                if (reloadChecks && providers.gradleProperty('phase7CheckPolicy').getOrElse('false').toBoolean()) {
+                    systemProperty 'mekenthalpy.checkPolicy', 'true'
+                }
                 if (soakTicks != null) {
                     systemProperty 'mekenthalpy.soakTicks', soakTicks
                 }
                 jvmArguments.addAll '-XX:ActiveProcessorCount=5', '-Xmx2300M'
                 programArguments.addAll '--mixin', 'mekenthalpy.forge.mixins.json'
             }
-            if (clientChecks && soakTicks == null) {
+            if (clientChecks && soakTicks == null && !reloadChecks) {
                 phase7ClientCheck {
                     client()
                     gameDirectory = clientRoot
@@ -189,18 +199,18 @@ legacyForge {
 }
 
 if (phase7Checks) {
-    sourceSets.main.java.srcDir(soakTicks == null ? 'src/profileGameTest/java' : 'src/soakGameTest/java')
+    sourceSets.main.java.srcDir(reloadChecks ? 'src/reloadGameTest/java' : soakTicks == null ? 'src/profileGameTest/java' : 'src/soakGameTest/java')
     sourceSets.main.resources.srcDir('src/gameTest/resources')
     if (!withExpansion) {
         sourceSets.main.resources.exclude('data/mekenthalpy/recipes/qa_*.json')
     }
 }
 
-if (withExpansion && soakTicks == null) {
+if (withExpansion && soakTicks == null && !reloadChecks) {
     sourceSets.main.java.srcDir('src/gameTest/java')
 }
 
-if (clientChecks && soakTicks == null) {
+if (clientChecks && soakTicks == null && !reloadChecks) {
     sourceSets.main.java.srcDir('src/clientGameTest/java')
     def fixture = tasks.register('preparePhase7ClientFixture', Copy) {
         def world = new File(testRoot, 'world')
@@ -213,7 +223,7 @@ if (clientChecks && soakTicks == null) {
     tasks.named('runPhase7ClientCheck') { dependsOn fixture }
 }
 
-if (dynamicsChecks && soakTicks == null) {
+if (dynamicsChecks && soakTicks == null && !reloadChecks) {
     sourceSets.main.java.srcDir('src/dynamicsGameTest/java')
     sourceSets.main.resources.srcDir('src/dynamicsGameTest/resources')
 }

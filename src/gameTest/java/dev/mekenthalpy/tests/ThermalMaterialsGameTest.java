@@ -136,18 +136,34 @@ public final class ThermalMaterialsGameTest {
         var factory = (RedstoneFactoryTile) test.getBlockEntity(thermalPos);
         var inventory = factory.getCapability(ForgeCapabilities.ITEM_HANDLER).orElseThrow(IllegalStateException::new);
         var plan = RedstoneFactoryThermal.find(mekFeed);
-        test.assertTrue(plan != null && plan.products().size() == 1 && ItemStack.matches(plan.products().get(0).stack(), item("mekanism:ingot_tin"))
-                        && inventory.insertItem(0, mekFeed, false).isEmpty(), "The Thermal recipe index must accept the MEK material with its expected result");
+        test.assertTrue(plan != null && plan.products().size() == 1 && ItemStack.matches(plan.products().get(0).stack(), expected(item("mekanism:ingot_tin")))
+                        && inventory.insertItem(0, mekFeed, false).isEmpty(), "The Thermal recipe index must accept the MEK material with its expected result, got " + plan);
         var thermalEnergy = factory.getCapability(ForgeCapabilities.ENERGY).orElseThrow(IllegalStateException::new);
         test.assertTrue(thermalEnergy.receiveEnergy(plan.energy(), false) == plan.energy(), "The factory must be fed its exact recipe budget");
         test.runAfterDelay(smelter.getTicksRequired() + 8, () -> {
-            test.assertTrue(ItemStack.matches(nativeOutput.getStack(), item("thermal:lead_ingot"))
-                            && ItemStack.matches(inventory.getStackInSlot(3), item("mekanism:ingot_tin"))
+            test.assertTrue(ItemStack.matches(nativeOutput.getStack(), expected(item("thermal:lead_ingot")))
+                            && ItemStack.matches(inventory.getStackInSlot(3), expected(item("mekanism:ingot_tin")))
                             && smelter.getEnergyContainer().getEnergy().isZero() && factory.energy() == 0,
                     "An MEK machine and a Thermal factory must process the opposite mod's materials with no duplicate batch or unpaid energy");
-            System.out.println("MKE_PHASE7_MATERIALS mekanism=thermal:lead_ingot thermal=mekanism:ingot_tin");
+            System.out.println("MKE_PHASE7_MATERIALS mekanism=" + nativeOutput.getStack() + " thermal=" + inventory.getStackInSlot(3));
             test.succeed();
         });
+    }
+
+    private static ItemStack expected(ItemStack stack) {
+        if (!ModList.get().isLoaded("almostunified")) {
+            return stack;
+        }
+        try {
+            Object runtime = Class.forName("com.almostreliable.unified.AlmostUnified").getMethod("getRuntime").invoke(null);
+            Object map = ((java.util.Optional<?>) Class.forName("com.almostreliable.unified.AlmostUnifiedRuntime")
+                    .getMethod("getReplacementMap").invoke(runtime)).orElseThrow();
+            Object result = map.getClass().getMethod("getReplacementForItem", ResourceLocation.class)
+                    .invoke(map, ForgeRegistries.ITEMS.getKey(stack.getItem()));
+            return result instanceof ResourceLocation name ? item(name.toString()).copyWithCount(stack.getCount()) : stack;
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Cannot verify the live Almost Unified preference", error);
+        }
     }
 
     private static ItemStack item(String id) {
@@ -174,9 +190,18 @@ public final class ThermalMaterialsGameTest {
         var matches = level.getRecipeManager().getRecipesFor(type, new SimpleContainer(input), level);
         test.assertTrue(matches.size() == 1, "Expected one " + type + " recipe for " + input + ", saw " + matches.stream().map(AbstractCookingRecipe::getId).toList());
         var found = matches.get(0);
-        test.assertTrue(ItemStack.matches(found.getResultItem(level.registryAccess()), item(output))
+        if (ModList.get().isLoaded("almostunified") && ModList.get().isLoaded("occultism")
+                && ForgeRegistries.ITEMS.getKey(input.getItem()).getNamespace().equals("thermal")
+                && found.getId().getNamespace().equals("occultism") && found.getId().getPath().endsWith("_ingot_from_dust")) {
+            // AU's default HigherRule merges equivalent raw tags before the recipe manager sees them.
+            // The retained Occultism dust recipe is worth 0.7 XP, including the unified Thermal input.
+            experience = 0.7F;
+            System.out.println("MKE_AU_HIGHER_RULE input=" + input + " source=" + found.getId());
+        }
+        test.assertTrue(ItemStack.matches(found.getResultItem(level.registryAccess()), expected(item(output)))
                         && Float.compare(found.getExperience(), experience) == 0 && found.getCookingTime() == ticks,
-                "Recipe for " + input + " must preserve its own expected output, experience and duration");
+                "Recipe for " + input + " must preserve its own expected output, experience and duration. Expected "
+                        + expected(item(output)) + " / " + experience + " actual " + found.getResultItem(level.registryAccess()) + " / " + found.getExperience() + " source " + found.getId());
     }
 
     static TransientCraftingContainer inventory() {
@@ -203,7 +228,7 @@ public final class ThermalMaterialsGameTest {
     private static void crafts(GameTestHelper test, TransientCraftingContainer grid, ItemStack output) {
         var level = test.getLevel();
         var matches = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level);
-        test.assertTrue(matches.size() == 1 && ItemStack.matches(matches.get(0).assemble(grid, level.registryAccess()), output),
+        test.assertTrue(matches.size() == 1 && ItemStack.matches(matches.get(0).assemble(grid, level.registryAccess()), expected(output)),
                 "Expected one stock packing or disassembly recipe with output " + output + ", saw " + matches.stream().map(r -> r.getId()).toList());
     }
 

@@ -143,5 +143,17 @@
   "menu.mekenthalpy.chemical_capacity_augment": "化学品容量 ×1.5，不影响储能。",
   "menu.mekenthalpy.factory_capacity_augment": "工厂储能 ×1.5，需要强化或更高档组件。",
   "message.mekenthalpy.reinforced_required": "请先装入强化或更高档整体组件。",
-  "itemGroup.mekenthalpy.main": "通用机械：焓能学"
+  "itemGroup.mekenthalpy.main": "通用机械：焓能学",
+  "message.mekenthalpy.pack_restriction": "整合包设置不允许此安装方式。",
+  "item.mekenthalpy.sawdust_recovery_augment": "锯末回收增幅",
+  "menu.mekenthalpy.sawdust_recovery": "回收本次锯切配方能产出的全部木屑。",
+  "item.mekenthalpy.heat_recovery_augment": "余热回收增幅",
+  "item.mekenthalpy.metered_infusion_augment": "定量灌注增幅",
+  "item.mekenthalpy.slag_sorting_augment": "炉渣分选增幅",
+  "item.mekenthalpy.seed_recovery_augment": "种源回收增幅",
+  "tooltip.mekenthalpy.wash_water_recovery_augment": "水洗筛分机与工厂每批节水 30%，受配方最低耗水量限制。",
+  "tooltip.mekenthalpy.heat_recovery_augment": "熔岩工厂在 100 刻内连续加工同一配方可节能 25%，仍受最低费用限制。",
+  "tooltip.mekenthalpy.metered_infusion_augment": "灌装工厂将泥土制成泥巴时耗水减少 20%，每批至少 150 mB。",
+  "tooltip.mekenthalpy.slag_sorting_augment": "感应工厂可分选的炉渣产出概率提高 25 个百分点。",
+  "tooltip.mekenthalpy.seed_recovery_augment": "有机灌注工厂每批保留一份可回收种子，仍消耗水和肥料。"
 }

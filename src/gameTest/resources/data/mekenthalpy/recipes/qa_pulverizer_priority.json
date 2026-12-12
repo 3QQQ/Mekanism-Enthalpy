@@ -1,0 +1,12 @@
+{
+  "type": "thermal:pulverizer",
+  "ingredient": {
+    "item": "minecraft:barrier"
+  },
+  "result": [
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "energy": 750
+}

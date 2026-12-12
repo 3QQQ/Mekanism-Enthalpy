@@ -7,7 +7,7 @@
     "SophisticatedCacheMixin", "SophisticatedHandlerMixin", "SophisticatedLimitMixin", "SophisticatedBackpackMixin", "SophisticatedStackMixin", "SophisticatedBlockWrapperMixin",
     "SophisticatedDataMixin", "SophisticatedPlacementMixin", "SophisticatedChestMixin",
     "MekHoldingBookMixin", "MekHoldingDataMixin", "MekHoldingPlacementMixin", "MekEquipmentHoldingMixin", "AeCellHoldingMixin",
-    "MekEnergyMixin", "MekRecipeBudgetMixin", "MekProcessingClockMixin", "MekSingleTimeMixin", "MekCubeRateMixin", "MekCubeEjectMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
+    "ThermalRecipeChanceMixin", "MekEnergyMixin", "MekRecipeBudgetMixin", "MekSawingOutputMixin", "MekProcessingClockMixin", "MekSingleTimeMixin", "MekCubeRateMixin", "MekCubeEjectMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
     "MekGeneratorExportMixin", "MekBioGeneratorMixin", "MekGasGeneratorMixin", "MekWindGeneratorMixin",
     "MoreSolarPanelsMixin", "MekSolarGeneratorMixin", "MekLunarGeneratorMixin", "MekHeatGeneratorMixin",
     "ThermalFilterAugmentMixin", "ThermalFilterTypeMixin", "MekInputFilterMixin", "MekFluidFilterMixin",
@@ -19,7 +19,7 @@
     "MekStructureChemicalMixin", "MekFissionHoldingMixin", "MekWrappedTankAccessor",
     "MekMagicHostMixin", "BfrCacheNameMixin", "MekStructureStorageMixin", "MekCompactFusionCoolantMixin"
   ],
-  "client": ["MachineAugmentScreenMixin", "ThermalUpgradeSlotMixin", "CofhUpgradeScreenMixin", "ThermalMachineScreenMixin",
+  "client": ["MekSawingChanceMixin", "MachineAugmentScreenMixin", "ThermalUpgradeSlotMixin", "CofhUpgradeScreenMixin", "ThermalMachineScreenMixin",
     "MekUpgradeWindowMixin", "MekCubeOutputScreenMixin"],
   "injectors": {"defaultRequire": 1}
 }

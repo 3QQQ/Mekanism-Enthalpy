@@ -1,0 +1,12 @@
+{
+  "type": "thermal:centrifuge",
+  "ingredient": {
+    "item": "minecraft:smooth_red_sandstone_stairs"
+  },
+  "result": [
+    {
+      "item": "minecraft:chiseled_red_sandstone"
+    }
+  ],
+  "energy": 80
+}

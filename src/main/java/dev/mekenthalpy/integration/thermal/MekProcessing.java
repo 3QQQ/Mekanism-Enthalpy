@@ -10,7 +10,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** MEK owns the recipe, progress, inventory, active flag and final extraction. This only supplies timing and power. */
 public final class MekProcessing {
-    public static final int MAX_OPERATIONS = 256;
+    public static int operationsLimit() {
+        return dev.mekenthalpy.integration.thermal.adaptive.ProcessingReload.operationsLimit();
+    }
+
     private static final String PROFILE = "processing_profile";
     private final TileEntityMekanism tile;
     private Rate configured = Rate.NONE;
@@ -86,7 +89,7 @@ public final class MekProcessing {
         double ticks = unroundedTicks();
         int accelerated = (int) Math.floor(rate.power() / (ticks * rate.cost()) + 1E-10);
         // The host may already provide native batching. Respect any larger native maximum.
-        return Math.max(nativeOperations, Math.min(accelerated, MAX_OPERATIONS));
+        return Math.max(nativeOperations, Math.min(accelerated, operationsLimit()));
     }
 
     public double power() {
