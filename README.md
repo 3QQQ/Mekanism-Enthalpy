@@ -5,7 +5,7 @@ Mekanism: Enthalpy brings Mekanism and Thermal Series together. It is primarily 
 | Minecraft | Loader | Download | Requirements |
 | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [0.1.1](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.1) | Java 21, Mekanism |
-| 1.20.1 | Forge | [1.1.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.1.0) | Java 17, Mekanism. Install Thermal Expansion with its dependencies for the integration. |
+| 1.20.1 | Forge | [1.2.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.2.0) | Java 17, Mekanism. Install Thermal Expansion with its dependencies for the integration. |
 
 **NeoForge 1.21.1** adds Thermal-style machines, factories, integral components and augments powered by Mekanism. The plan is to switch to direct integration when official Thermal Series support arrives for this version.
 
@@ -20,7 +20,7 @@ Mekanism: Enthalpy brings Mekanism and Thermal Series together. It is primarily 
 | Minecraft | 加载器 | 下载 | 运行要求 |
 | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [0.1.1](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.1) | Java 21、Mekanism |
-| 1.20.1 | Forge | [1.1.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.1.0) | Java 17、Mekanism。启用热力联动需安装 Thermal Expansion 及其前置。 |
+| 1.20.1 | Forge | [1.2.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.2.0) | Java 17、Mekanism。启用热力联动需安装 Thermal Expansion 及其前置。 |
 
 **NeoForge 1.21.1** 基于 MEK 提供热力风格的机器、工厂、整合组件和增幅。官方热力系列支持这个版本后，计划转为直接联动。
 
