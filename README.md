@@ -5,11 +5,11 @@ Mekanism: Enthalpy brings Mekanism and Thermal Series together. It is primarily 
 | Minecraft | Loader | Download | Requirements |
 | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [0.1.1](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.1) | Java 21, Mekanism |
-| 1.20.1 | Forge | [1.3.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.3.0) | Java 17, Mekanism. Install Thermal Expansion with its dependencies for the integration. |
+| 1.20.1 | Forge | [1.4.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.4.0) | Java 17, Mekanism. Install Thermal Expansion with its dependencies for the integration. |
 
 **NeoForge 1.21.1** adds Thermal-style machines, factories, integral components and augments powered by Mekanism. The plan is to switch to direct integration when official Thermal Series support arrives for this version.
 
-**Forge 1.20.1** upgrades 14 Thermal machine families to factories with 3, 5, 7 or 9 parallel lanes. Install Mekanism upgrades on Thermal machines and Thermal components on supported Mekanism equipment. JEI recipe lookup and batch transfers are optional.
+**Forge 1.20.1** turns 14 Thermal machine families and the Wet Sieve into 60 factories with 3, 5, 7 or 9 parallel lanes. Install Mekanism upgrades on Thermal machines and five tiers of integral components on supported Mekanism equipment. CoFH Holding expands compatible storage. JEI supports batch transfers. [Pack settings](https://github.com/3QQQ/Mekanism-Enthalpy/blob/forge/1.20.1/docs/pack-authoring.md) control derived recipes, material preferences and new component installations.
 
 [NeoForge source](https://github.com/3QQQ/Mekanism-Enthalpy/tree/main) · [Forge source and installation guide](https://github.com/3QQQ/Mekanism-Enthalpy/tree/forge/1.20.1) · [Report an issue](https://github.com/3QQQ/Mekanism-Enthalpy/issues)
 
@@ -20,11 +20,11 @@ Mekanism: Enthalpy brings Mekanism and Thermal Series together. It is primarily 
 | Minecraft | 加载器 | 下载 | 运行要求 |
 | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [0.1.1](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.1) | Java 21、Mekanism |
-| 1.20.1 | Forge | [1.3.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.3.0) | Java 17、Mekanism。启用热力联动需安装 Thermal Expansion 及其前置。 |
+| 1.20.1 | Forge | [1.4.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.4.0) | Java 17、Mekanism。启用热力联动需安装 Thermal Expansion 及其前置。 |
 
 **NeoForge 1.21.1** 基于 MEK 提供热力风格的机器、工厂、整合组件和增幅。官方热力系列支持这个版本后，计划转为直接联动。
 
-**Forge 1.20.1** 可用 MEK 的工厂安装器把 14 类热力加工机逐档升为 3、5、7、9 线工厂。热力机器可以安装 MEK 升级，支持的 MEK 设备也能用热力组件扩容。选装 JEI 后可以查询配方和批量投料。
+**Forge 1.20.1** 可用 MEK 安装器把 14 类热力加工机和水洗筛分机逐档升级为 3、5、7、9 线工厂，共 60 个工厂方块。热力机器可装 MEK 升级，适用的 MEK 设备可装五档整体组件。支持 CoFH 扩容附魔和 JEI 批量投料。[整合包配置](https://github.com/3QQQ/Mekanism-Enthalpy/blob/forge/1.20.1/docs/pack-authoring.md)可调整自适应配方、材料优先级和新部件的安装限制。
 
 - **1.21.1**　[整合包配置](docs/phase-8-pack-authoring.md) · [开发资料](docs/roadmap.md) · [许可与来源](docs/third-party-licenses.md)
 - **1.20.1**　[安装与使用](https://github.com/3QQQ/Mekanism-Enthalpy/tree/forge/1.20.1) · [更新记录](https://github.com/3QQQ/Mekanism-Enthalpy/blob/forge/1.20.1/CHANGELOG.md) · [许可与来源](https://github.com/3QQQ/Mekanism-Enthalpy/blob/forge/1.20.1/docs/third-party.md)
