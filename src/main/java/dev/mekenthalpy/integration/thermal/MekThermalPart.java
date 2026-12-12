@@ -17,7 +17,18 @@ public enum MekThermalPart {
     STORAGE_COIL(ThermalEndpoints.STORAGE_COIL, 0),
     BALANCED_COIL(thermal("rf_coil_augment"), 0),
     TRANSFER_COIL(thermal("rf_coil_xfer_augment"), 0),
-    EFFICIENCY(thermal("machine_efficiency_augment"), 0);
+    EFFICIENCY(thermal("machine_efficiency_augment"), 0),
+    SPEED(thermal("machine_speed_augment"), 0),
+    BULK(new ResourceLocation(Enthalpy.MOD_ID, "bulk_ejection_augment"), 0),
+    ITEM_FILTER(thermal("item_filter_augment"), 0),
+    FLUID_FILTER(thermal("fluid_filter_augment"), 0),
+    EXPORT(thermal("dynamo_output_augment"), 0),
+    FUEL_RECOVERY(thermal("dynamo_fuel_augment"), 0),
+    THROTTLE(thermal("dynamo_throttle_augment"), 0),
+    GENERATION_EFFICIENCY(new ResourceLocation(Enthalpy.MOD_ID, "generator_efficiency_augment"), 0),
+    RENEWABLE(new ResourceLocation(Enthalpy.MOD_ID, "renewable_generation_augment"), 0),
+    GAS_BURN(new ResourceLocation(Enthalpy.MOD_ID, "gas_burn_rate_augment"), 0),
+    MOONLIGHT(new ResourceLocation(Enthalpy.MOD_ID, "moonlight_generation_augment"), 0);
 
     private static final Map<ResourceLocation, MekThermalPart> TYPES = new HashMap<>();
     static {
@@ -44,6 +55,10 @@ public enum MekThermalPart {
 
     public boolean isCoil() {
         return this == STORAGE_COIL || this == BALANCED_COIL || this == TRANSFER_COIL;
+    }
+
+    public int limit() {
+        return this == EFFICIENCY || this == SPEED || this == FUEL_RECOVERY ? 4 : 1;
     }
 
     public int tier() {

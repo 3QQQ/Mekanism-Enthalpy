@@ -86,4 +86,59 @@ public final class FactoryStockPanelsGameTest {
                 "The augmentation inventory and expanded buffer persist");
         test.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void factoryUsesNativeFiltersOnAutomationAndPreservesSavedConfiguration(GameTestHelper test) {
+        var owner = nearby(test);
+        var original = (MachineBlockEntity) CrossSmelterGameTest.place(test, POS, ThermalEndpoints.REDSTONE_FURNACE);
+        var item = dev.mekenthalpy.integration.thermal.MekThermalPart.ITEM_FILTER.stack();
+        original.getSlot(original.invSize() - original.augSize()).setItemStack(item.copy());
+        var saved = original.saveWithoutMetadata();
+        var filter = new cofh.core.util.filter.BaseItemFilter(15);
+        filter.setItems(java.util.List.of(new ItemStack(Items.RAW_IRON)));
+        filter.setAllowList(true);
+        filter.write(saved);
+        original.load(saved);
+        test.assertTrue(original.saveWithoutMetadata().getCompound("Filter").getBoolean("AllowList"), "The original furnace must contain a real filter");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MekanismItems.BASIC_TIER_INSTALLER.get()));
+        test.assertTrue(useInstaller(owner, original.getBlockPos()).consumesAction(), "A configured filter must not block the upgrade");
+        var factory = (RedstoneFactoryTile) test.getBlockEntity(POS);
+        var port = inventory(factory);
+        var denied = new ItemStack(Items.RAW_GOLD);
+        test.assertTrue(factory.stockAugments().getItem(0).getOrCreateTag().getCompound("Filter").getBoolean("AllowList")
+                        && !port.isItemValid(0, denied) && !port.insertItem(0, denied.copy(), true).isEmpty()
+                        && !port.insertItem(0, denied.copy(), false).isEmpty()
+                        && port.insertItem(0, new ItemStack(Items.RAW_IRON), false).isEmpty(),
+                "Carry the exact allow-list and apply it to real and simulated factory input");
+        var after = (RedstoneFactoryTile) CrossSmelterGameTest.readRegion(test, factory);
+        test.assertTrue(!inventory(after).isItemValid(1, denied), "Factory filter survives region IO");
+        factory.stockAugments().removeItemNoUpdate(0);
+        factory.stockAugments().setChanged();
+        test.assertTrue(port.insertItem(1, denied, false).isEmpty(), "Existing connections immediately respect filter removal");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void nativeFluidFilterAppliesOnlyToAFactoryWithAnInlet(GameTestHelper test) {
+        var filtered = dev.mekenthalpy.integration.thermal.MekThermalPart.FLUID_FILTER.stack();
+        var filter = new cofh.core.util.filter.BaseFluidFilter(15);
+        var water = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+        filter.setFluids(java.util.List.of(water.copy()));
+        filter.setAllowList(false);
+        filter.write(filtered.getOrCreateTag());
+        test.setBlock(POS, Variant.BASIC.block());
+        var furnace = (RedstoneFactoryTile) test.getBlockEntity(POS);
+        test.assertTrue(!furnace.canModifyAugment(0, filtered), "Do not offer a fluid filter to a dry furnace");
+        test.setBlock(POS, Variant.BASIC_BOTTLING.block());
+        var factory = (RedstoneFactoryTile) test.getBlockEntity(POS);
+        var port = factory.getCapability(ForgeCapabilities.FLUID_HANDLER).orElseThrow(AssertionError::new);
+        test.assertTrue(factory.canModifyAugment(0, filtered)
+                        && port.fill(water, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 1000,
+                "Water can enter the stock bottling factory");
+        factory.stockAugments().setItem(0, filtered);
+        test.assertTrue(port.fill(water, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 0
+                        && port.fill(water, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0,
+                "Installed fluid filter rejects both simulation and actual automation");
+        test.succeed();
+    }
 }

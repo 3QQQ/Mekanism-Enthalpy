@@ -68,7 +68,7 @@ abstract class MekTierInstallerMixin {
     @Unique
     private static boolean mekenthalpy$replaceMachine(Level level, BlockPos pos, BlockState state, UseOnContext use) {
         var source = MachineParts.get(level.getBlockEntity(pos));
-        if (source == null || source.kind() != MachineParts.Kind.MEKANISM || !source.hasParts()) {
+        if (source == null || source.kind() != MachineParts.Kind.MEKANISM || !source.hasUpgradeData()) {
             return level.setBlockAndUpdate(pos, state);
         }
         var snapshot = source.serializeNBT();

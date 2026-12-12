@@ -88,7 +88,7 @@ public final class MekTieredPartsGameTest {
         test.assertTrue(saved.serializeNBT().equals(snapshot) && saved.storageMultiplier() == 34 && saved.transferMultiplier() == 4
                         && saved.copies().stream().filter(stack -> !stack.isEmpty()).count() == 6,
                 "Persist all six items, custom tags and capacity across real chunk IO");
-        var cost = nativeCost.multiply(0.6561);
+        var cost = nativeCost.multiply(6 * 0.6561);
         test.assertTrue(cost.equals(energy.getEnergyPerTick()), "Apply four real Thermal factors after MEK upgrades: "
                 + nativeCost + " -> " + energy.getEnergyPerTick() + " expected " + cost);
         int duration = restored.getTicksRequired();
@@ -114,7 +114,7 @@ public final class MekTieredPartsGameTest {
             for (int slot = 1; slot <= 5; slot++) {
                 test.assertTrue(!saved.remove(slot).isEmpty(), "Return slot " + slot);
             }
-            test.assertTrue(energy.getEnergyPerTick().equals(nativeCost) && !saved.remove(0).isEmpty(), "Restore native energy use");
+            test.assertTrue(!saved.remove(0).isEmpty() && energy.getEnergyPerTick().equals(nativeCost), "Restore native energy use");
             test.succeed();
         });
     }

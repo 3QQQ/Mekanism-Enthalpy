@@ -4,8 +4,11 @@
   "package": "dev.mekenthalpy.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "MekEnergyMixin", "MekRecipeBudgetMixin", "MekCubeRateMixin", "MekCubeEjectMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
-    "MekMenuMixin", "DynamicsFluidMergeMixin", "MekComponentHostMixin", "MekStandaloneEnergyMixin",
+    "MekEnergyMixin", "MekRecipeBudgetMixin", "MekProcessingClockMixin", "MekSingleTimeMixin", "MekCubeRateMixin", "MekCubeEjectMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
+    "MekGeneratorExportMixin", "MekBioGeneratorMixin", "MekGasGeneratorMixin", "MekWindGeneratorMixin",
+    "MekSolarGeneratorMixin", "MekLunarGeneratorMixin", "MekHeatGeneratorMixin",
+    "ThermalFilterAugmentMixin", "ThermalFilterTypeMixin", "MekInputFilterMixin", "MekFluidFilterMixin",
+    "MekBulkEjectorMixin", "MekBinEjectionMixin", "MekMenuMixin", "DynamicsFluidMergeMixin", "MekComponentHostMixin", "MekStandaloneEnergyMixin",
     "MekFluidHoldingMixin", "MekChemicalHoldingMixin", "MekBinHoldingMixin", "MekTierInstallerMixin", "MekPartCraftingMixin",
     "MekShapedCraftingMixin", "MekCarriedStorageMixin", "MekCarriedChemicalMixin", "MekCarriedBinMixin",
     "MekUpgradeDestination", "MekGeneratorBoundingMixin", "EvolvedGeneratorItemMixin",

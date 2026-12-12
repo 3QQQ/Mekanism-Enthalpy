@@ -9,6 +9,7 @@ import dev.mekenthalpy.integration.thermal.FactoryFluidSync;
 import dev.mekenthalpy.integration.thermal.FactoryRecipeTransferPackets;
 import dev.mekenthalpy.integration.thermal.MekPartClicks;
 import dev.mekenthalpy.integration.thermal.MekBinParts;
+import dev.mekenthalpy.integration.thermal.MekFilterClicks;
 import dev.mekenthalpy.integration.thermal.RedstoneFactoryThermal;
 import dev.mekenthalpy.integration.thermal.ThermalEndpoints;
 import dev.mekenthalpy.menu.RedstoneFactoryMenu;
@@ -31,7 +32,8 @@ public final class Enthalpy {
         bus.addListener(MachineParts::register);
         RedstoneFactoryMenu.REGISTRY.register(bus);
         RedstoneFactoryBlock.BLOCKS.register(bus);
-        for (String name : new String[]{"atomic_integral_component", "antimatter_integral_component"}) {
+        for (String name : new String[]{"atomic_integral_component", "antimatter_integral_component", "bulk_ejection_augment",
+                "generator_efficiency_augment", "renewable_generation_augment", "gas_burn_rate_augment", "moonlight_generation_augment"}) {
             RedstoneFactoryBlock.ITEMS.register(name, () -> new Item(new Item.Properties()));
         }
         RedstoneFactoryBlock.ITEMS.register(bus);
@@ -43,6 +45,7 @@ public final class Enthalpy {
         MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.level.block.entity.BlockEntity.class, MachineParts::attach);
         MinecraftForge.EVENT_BUS.addListener(RedstoneFactoryBlock::protectBreak);
         MinecraftForge.EVENT_BUS.addListener(MekBinParts::interact);
+        MinecraftForge.EVENT_BUS.addListener(MekFilterClicks::use);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -13,7 +13,9 @@ import net.minecraft.world.item.ItemStack;
 import static cofh.core.util.helpers.AugmentableHelper.*;
 import static cofh.lib.util.constants.NBTTags.*;
 
-public record FactoryThermalAugments(MachineProperties recipe, double storage, double transfer, double rate, double fluidStorage, boolean cyclesInputs) {
+public record FactoryThermalAugments(MachineProperties recipe, double storage, double transfer, double rate, double fluidStorage, boolean cyclesInputs,
+                                     java.util.function.Predicate<ItemStack> itemFilter,
+                                     java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidFilter) {
     private static final List<String> SUPPORTED = List.of(TAG_AUGMENT_BASE_MOD, TAG_AUGMENT_RF_STORAGE,
             TAG_AUGMENT_RF_XFER, TAG_AUGMENT_FLUID_STORAGE, TAG_AUGMENT_MACHINE_POWER, TAG_AUGMENT_MACHINE_SPEED, TAG_AUGMENT_MACHINE_ENERGY,
             TAG_AUGMENT_MACHINE_PRIMARY, TAG_AUGMENT_MACHINE_SECONDARY, TAG_AUGMENT_MACHINE_MIN_OUTPUT,
@@ -31,6 +33,12 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         ItemStack original = canonical(stack);
         CompoundTag data = AugmentDataHelper.getAugmentData(original);
         var validator = variant.hasFluidTanks() ? ThermalAugmentRules.MACHINE_VALIDATOR : ThermalAugmentRules.MACHINE_NO_FLUID_VALIDATOR;
+        var part = MekThermalPart.forStack(stack);
+        if (part == MekThermalPart.ITEM_FILTER || part == MekThermalPart.FLUID_FILTER) {
+            boolean hasInlet = part == MekThermalPart.ITEM_FILTER ? variant.inputSlots() > 0 : variant.hasFluidInput();
+            return hasInlet && otherSlots.stream().noneMatch(other -> MekThermalPart.forStack(other) == part)
+                    && validator.test(original, otherSlots.stream().map(FactoryThermalAugments::canonical).toList());
+        }
         return data != null && validator.test(original, otherSlots.stream().map(FactoryThermalAugments::canonical).toList())
                 && SUPPORTED.stream().anyMatch(data::contains)
                 && (variant.supportsCatalyst() || !data.contains(TAG_AUGMENT_MACHINE_CATALYST))
@@ -53,9 +61,17 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         setAttribute(attributes, TAG_AUGMENT_FLUID_STORAGE, 1);
         setAttribute(attributes, TAG_AUGMENT_MACHINE_POWER, 1);
         setAttribute(attributes, TAG_AUGMENT_MACHINE_SPEED, 1);
+        java.util.function.Predicate<ItemStack> itemFilter = stack -> true;
+        java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidFilter = stack -> true;
         var recipe = new MachineProperties();
         recipe.resetAttributes();
         for (ItemStack current : items) {
+            var part = MekThermalPart.forStack(current);
+            if (part == MekThermalPart.ITEM_FILTER) {
+                itemFilter = CofhParts.itemRules(current);
+            } else if (part == MekThermalPart.FLUID_FILTER) {
+                fluidFilter = CofhParts.fluidRules(current);
+            }
             CompoundTag augment = AugmentDataHelper.getAugmentData(canonical(current));
             if (augment == null) {
                 continue;
@@ -76,6 +92,6 @@ public record FactoryThermalAugments(MachineProperties recipe, double storage, d
         double rate = base * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_POWER) * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_SPEED);
         double fluidStorage = base * getAttributeMod(attributes, TAG_AUGMENT_FLUID_STORAGE);
         return new FactoryThermalAugments(recipe, Math.max(1, storage), Math.max(1, transfer), Math.max(.01, rate),
-                Math.max(1, fluidStorage), getAttributeMod(attributes, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) > 0);
+                Math.max(1, fluidStorage), getAttributeMod(attributes, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) > 0, itemFilter, fluidFilter);
     }
 }

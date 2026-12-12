@@ -182,7 +182,7 @@ public final class MekComponentHostGameTest {
         test.assertTrue(parts != null && parts.install(0, CrossSmelterGameTest.part(ThermalEndpoints.HARDENED_COMPONENT)),
                 "Install the actual Thermal component on " + tile.getBlockState());
         boolean installed = parts.install(1, CrossSmelterGameTest.part(ThermalEndpoints.STORAGE_COIL));
-        test.assertTrue(installed == coil && parts.slots() == (coil ? 2 : 1), "Only suitable native containers have the electricity coil slot");
+        test.assertTrue(installed == coil && parts.supports(MekThermalPart.STORAGE_COIL) == coil, "Only suitable native containers have the electricity coil slot");
         return parts;
     }
 

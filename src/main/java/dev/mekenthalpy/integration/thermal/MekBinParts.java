@@ -19,7 +19,8 @@ public final class MekBinParts {
         }
         var parts = MachineParts.get(bin);
         var held = event.getItemStack();
-        boolean installing = MekThermalPart.isComponent(held);
+        var type = MekThermalPart.forStack(held);
+        boolean installing = parts != null && parts.supports(type);
         boolean removing = held.isEmpty() && parts != null && parts.hasParts();
         if (parts == null || !installing && !removing) {
             return;
@@ -30,15 +31,25 @@ public final class MekBinParts {
             return;
         }
         if (installing) {
-            boolean installed = parts.install(0, held);
+            int socket = 0;
+            if (!type.isComponent()) {
+                for (socket = 1; socket < parts.slots() && !parts.copyAt(socket).isEmpty(); socket++) {
+                    // The bin has no machine screen. Fill the next available augment slot.
+                }
+            }
+            boolean installed = parts.install(socket, held);
             player.displayClientMessage(Component.translatable(installed ? "message.mekenthalpy.bin_part_inserted"
                     : "message.mekenthalpy.part_slot_full"), true);
         } else {
-            var part = parts.remove(0);
+            int socket = parts.slots() - 1;
+            while (socket > 0 && parts.copyAt(socket).isEmpty()) {
+                socket--;
+            }
+            var part = parts.remove(socket);
             if (!part.isEmpty()) {
                 player.setItemInHand(event.getHand(), part);
             }
-            player.displayClientMessage(part.isEmpty() ? parts.removalBlocked(0)
+            player.displayClientMessage(part.isEmpty() ? parts.removalBlocked(socket)
                     : Component.translatable("message.mekenthalpy.bin_part_removed"), true);
         }
     }

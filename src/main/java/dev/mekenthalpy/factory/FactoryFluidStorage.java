@@ -225,8 +225,8 @@ public final class FactoryFluidStorage {
         @Override public int getTanks() { return (fill ? 1 : 0) + (drain ? tanks.size() - outputStart : 0); }
         @Override public FluidStack getFluidInTank(int tank) { return tanks.get(tank + offset).getFluid().copy(); }
         @Override public int getTankCapacity(int tank) { return tanks.get(tank + offset).getCapacity(); }
-        @Override public boolean isFluidValid(int tank, FluidStack stack) { return fill && tank == 0 && tanks.get(0).isFluidValid(stack); }
-        @Override public int fill(FluidStack resource, FluidAction action) { return fill ? tanks.get(0).fill(resource, action) : 0; }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return fill && tank == 0 && tile.admitsFluid(stack) && tanks.get(0).isFluidValid(stack); }
+        @Override public int fill(FluidStack resource, FluidAction action) { return fill && tile.admitsFluid(resource) ? tanks.get(0).fill(resource, action) : 0; }
 
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {

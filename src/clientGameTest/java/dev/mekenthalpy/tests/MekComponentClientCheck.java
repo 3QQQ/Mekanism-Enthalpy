@@ -48,12 +48,15 @@ public final class MekComponentClientCheck {
             "evolvedmekanism:overclocked_", "evolvedmekanism:quantum_", "evolvedmekanism:dense_", "evolvedmekanism:multiversal_");
     private static final List<Device> DEVICES = devices();
     private static int index;
+    private static boolean checkedFilters;
+    private static mekanism.api.math.FloatingLong nativeCapacity;
+    private static mekanism.api.math.FloatingLong nativeCost;
     private static int ticks;
     private static int age;
     private static Stage stage = Stage.PREPARE;
 
     private enum Stage {
-        PREPARE, PLACE, OPEN, PICK_PART, INSERT, INSTALLED, PICK_COIL, INSERT_COIL, REMOVE_COIL, RETURN_COIL, PICK_EFFICIENCY, INSERT_EFFICIENCY, TAKE_EFFICIENCY, RETURN_EFFICIENCY, REMOVE_PART, RETURN_PART, FINISH
+        PREPARE, FILTER_ITEM, FILTER_ITEM_OPEN, FILTER_FLUID, FILTER_FLUID_OPEN, PLACE, OPEN, SHOW_HELP, NEXT_HELP, CLOSE_HELP, PICK_PART, INSERT, INSTALLED, PICK_COIL, INSERT_COIL, REMOVE_COIL, RETURN_COIL, PICK_EFFICIENCY, INSERT_EFFICIENCY, TAKE_EFFICIENCY, RETURN_EFFICIENCY, REMOVE_PART, RETURN_PART, FINISH
     }
 
     private record Device(String id, int slots) {
@@ -122,11 +125,41 @@ public final class MekComponentClientCheck {
             require(server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString().equals(FIXTURE),
                     "Component checks require the isolated test fixture");
             client.options.pauseOnLostFocus = false;
-            if (index == 0) {
+            if (index == 0 && !checkedFilters) {
                 checkTooltips(client);
+                equipFilter(server, MekThermalPart.ITEM_FILTER);
+                advance(Stage.FILTER_ITEM);
+                return;
             }
             server.execute(() -> prepare(server, sample));
             advance(Stage.PLACE);
+        } else if (stage == Stage.FILTER_ITEM || stage == Stage.FILTER_FLUID) {
+            var type = stage == Stage.FILTER_ITEM ? MekThermalPart.ITEM_FILTER : MekThermalPart.FLUID_FILTER;
+            if (MekThermalPart.forStack(client.player.getMainHandItem()) == type && client.screen == null && ++age >= 4) {
+                client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+                advance(stage == Stage.FILTER_ITEM ? Stage.FILTER_ITEM_OPEN : Stage.FILTER_FLUID_OPEN);
+            }
+        } else if (stage == Stage.FILTER_ITEM_OPEN && client.player.containerMenu instanceof cofh.core.common.inventory.ItemFilterMenu menu
+                && client.screen != null && ++age >= 4) {
+            require(menu.getFilterSize() == 15 && !menu.lockedSlot.mayPickup(client.player)
+                            && menu.lockedSlot.getItem().is(MekThermalPart.ITEM_FILTER.stack().getItem())
+                            && ItemStack.isSameItemSameTags(menu.lockedSlot.getItem(), menu.getFilterStack()),
+                    "Native item filter must lock its real stack. Size " + menu.getFilterSize() + ", held " + menu.getFilterStack()
+                            + ", slot " + menu.lockedSlot.getItem());
+            client.player.closeContainer();
+            equipFilter(server, MekThermalPart.FLUID_FILTER);
+            advance(Stage.FILTER_FLUID);
+        } else if (stage == Stage.FILTER_FLUID_OPEN && client.player.containerMenu instanceof cofh.core.common.inventory.FluidFilterMenu menu
+                && client.screen != null && ++age >= 4) {
+            require(menu.getFilterSize() == 15 && !menu.lockedSlot.mayPickup(client.player)
+                            && menu.lockedSlot.getItem().is(MekThermalPart.FLUID_FILTER.stack().getItem())
+                            && ItemStack.isSameItemSameTags(menu.lockedSlot.getItem(), menu.getFilterStack()),
+                    "Native fluid filter must lock its real stack. Size " + menu.getFilterSize() + ", held " + menu.getFilterStack()
+                            + ", slot " + menu.lockedSlot.getItem());
+            client.player.closeContainer();
+            LogUtils.getLogger().info("MKE_NATIVE_FILTER_MENUS_OK");
+            checkedFilters = true;
+            advance(Stage.PREPARE);
         } else if (stage == Stage.PLACE) {
             if (client.player.getMainHandItem().is(sample.block().asItem()) && client.level.isEmptyBlock(POS)
                     && client.level.getBlockState(POS.below()).is(Blocks.STONE) && client.player.distanceToSqr(Vec3.atCenterOf(POS)) < 20) {
@@ -142,6 +175,14 @@ public final class MekComponentClientCheck {
                 && screen.getMenu().getTileEntity().getBlockState().is(sample.block()) && ++age >= 6) {
             exercise(client, screen, sample);
         }
+    }
+
+    private static void equipFilter(MinecraftServer server, MekThermalPart type) {
+        server.execute(() -> {
+            var player = server.getPlayerList().getPlayers().get(0);
+            player.getInventory().selected = 0;
+            player.getInventory().setItem(0, type.stack());
+        });
     }
 
     private static void prepare(MinecraftServer server, Device sample) {
@@ -163,18 +204,35 @@ public final class MekComponentClientCheck {
     private static void exercise(Minecraft client, GuiMekanismTile<?, ?> screen, Device sample) {
         var menu = screen.getMenu();
         var parts = MachineParts.get(menu.getTileEntity());
-        require(parts != null && parts.slots() == (sample.lateTier() && parts.componentTier() > 0 ? 6 : sample.slots),
+        require(parts != null && parts.slots() == (sample.lateTier() && parts.componentTier() > 0 ? 6
+                        : parts.componentTier() > 0 && sample.id.endsWith("fluid_tank") ? 2 : sample.slots),
                 "Wrong component slots for " + sample.id);
         if (stage == Stage.OPEN) {
             var tab = screen.children().stream().filter(GuiElement.class::isInstance).map(GuiElement.class::cast)
                     .filter(widget -> widget.getMessage().getString().equals(MachineAugmentWindow.TITLE.getString()))
                     .findFirst().orElseThrow(() -> new AssertionError("Missing component tab on " + sample.id));
-            click(screen, tab.getRelativeX() + tab.getWidth() / 2, tab.getRelativeY() + tab.getHeight() / 2, Stage.PICK_PART);
+            click(screen, tab.getRelativeX() + tab.getWidth() / 2, tab.getRelativeY() + tab.getHeight() / 2, sample.lateTier() ? Stage.SHOW_HELP : Stage.PICK_PART);
             return;
         }
         var window = screen.getWindows().stream().filter(MachineAugmentWindow.class::isInstance)
                 .map(MachineAugmentWindow.class::cast).findFirst().orElseThrow();
         var sockets = window.children().stream().filter(GuiSlot.class::isInstance).map(GuiSlot.class::cast).filter(slot -> slot.visible).toList();
+        if (stage == Stage.SHOW_HELP || stage == Stage.NEXT_HELP || stage == Stage.CLOSE_HELP) {
+            var help = window.children().stream().filter(GuiElement.class::isInstance).map(GuiElement.class::cast)
+                    .filter(widget -> widget.getMessage().getString().equals(switch (stage) {
+                        case SHOW_HELP -> "?";
+                        case NEXT_HELP -> ">";
+                        default -> "<";
+                    })).findFirst().orElseThrow();
+            if (stage == Stage.NEXT_HELP) {
+                require(sockets.size() == 10, "Five components and five augment examples");
+            } else if (stage == Stage.CLOSE_HELP) {
+                require(sockets.size() > 5 && sockets.size() < 10, "Additional compatible examples on the same page");
+            }
+            click(screen, help.getRelativeX() + 6, help.getRelativeY() + 6,
+                    stage == Stage.SHOW_HELP ? Stage.NEXT_HELP : stage == Stage.NEXT_HELP ? Stage.CLOSE_HELP : Stage.PICK_PART);
+            return;
+        }
         if (sockets.size() != parts.slots()) {
             return; // The page redraw follows the menu sync.
         }
@@ -186,6 +244,11 @@ public final class MekComponentClientCheck {
         var carried = menu.getCarried();
         switch (stage) {
             case PICK_PART -> {
+                if (sample.lateTier()) {
+                    var energy = (mekanism.common.capabilities.energy.MachineEnergyContainer<?>) menu.getTileEntity().getEnergyContainers(null).get(0);
+                    nativeCapacity = energy.getMaxEnergy().copy();
+                    nativeCost = energy.getEnergyPerTick().copy();
+                }
                 if (main.getItem().is(sample.integral().stack().getItem())) {
                     click(screen, main.x + 8, main.y + 8, Stage.INSERT);
                 }
@@ -208,6 +271,11 @@ public final class MekComponentClientCheck {
             }
             case REMOVE_COIL -> {
                 if (carried.isEmpty() && parts.storageMultiplier() == capacity * 6) {
+                    if (sample.lateTier()) {
+                        var energy = (mekanism.common.capabilities.energy.MachineEnergyContainer<?>) menu.getTileEntity().getEnergyContainers(null).get(0);
+                        require(energy.getMaxEnergy().equals(nativeCapacity.multiply(51)) && energy.getEnergyPerTick().equals(nativeCost.multiply(6)),
+                                "Client must display the server capacity and power once. Actual " + energy.getMaxEnergy() + " / " + energy.getEnergyPerTick());
+                    }
                     socket(screen, sockets.get(coilIndex), Stage.RETURN_COIL);
                 }
             }

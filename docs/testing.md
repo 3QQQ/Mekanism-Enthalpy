@@ -8,7 +8,7 @@
 .\gradlew.bat build releaseFiles
 ```
 
-从 `build/release/1.1.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
+从 `build/release/1.2.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
 
 要检查源码可重建性，将 ZIP 解压到新目录，再从解压目录执行同一命令并比较两个游戏用 JAR 的 SHA-256。保持 JDK、Gradle Wrapper 和依赖版本一致。
 
@@ -69,3 +69,9 @@
 在完整热力测试环境下，`MekTieredPartsGameTest` 逐档检查组件、线圈互斥与能量立方内部吞吐，并把四个能效增幅和线圈写入区块后读回。混装原版能量、速度升级后，最后一刻差 0.0001 J 必须暂停，补足后只完成一次。额外检查反物质整体组件下的五格增幅随 MEK 安装器连升四档，终极熔炼工厂的九条生产线只扣剩余费用。
 
 组件页客户端检查在电力熔炼炉和终极熔炼工厂上实际点选第五格与第三格。再验证原有设备的硬化组件、稳态通量线圈与 48 件储存物品提示。加载新版本前请同步更新客户端和服务端。
+
+## 高速、过滤和发电
+
+- `MekHighSpeedGameTest` 对照单机和九线的真实产出、能源差值、余料和堵塞，并检查换组件后重读区块。核对 `MKE_MEASURED_SPEED`、`MKE_MEASURED_FACTORY`、`MKE_THERMAL_SUBTICK`。短熔炉配方只在测试夹具中加载。
+- `MekAutomationGameTest` 和 `FactoryStockPanelsGameTest` 检查原生过滤菜单、模拟与实际输入、设备升档、拆卸、箱柜和自动弹出。组件客户端检查还需看到 `MKE_NATIVE_FILTER_MENUS_OK`。
+- `MekGenerationGameTest` 对照氢气和乙烯的能量与燃料消耗，检查生物发电机满载停扣、接收端输出、热量上限，以及相同位置的风光发电能力。测试服短暂设置昼夜并在同一回调内恢复。

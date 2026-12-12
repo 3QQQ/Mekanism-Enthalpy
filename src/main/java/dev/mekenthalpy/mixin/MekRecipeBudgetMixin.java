@@ -22,13 +22,25 @@ abstract class MekRecipeBudgetMixin {
         mekenthalpy$owner = energy instanceof MekEnergyBudget.Owner host ? host : null;
     }
 
+    @Redirect(method = "process", at = @At(value = "INVOKE", target = "Ljava/util/function/IntSupplier;getAsInt()I", ordinal = 0))
+    private int mekenthalpy$operations(java.util.function.IntSupplier baseline) {
+        int nativeOperations = baseline.getAsInt();
+        if (mekenthalpy$owner != null) {
+            var parts = mekenthalpy$owner.mekenthalpy$machineParts();
+            if (parts != null && parts.processing() != null) {
+                return parts.processing().operations(nativeOperations);
+            }
+        }
+        return nativeOperations;
+    }
+
     // In 10.4.16 the native division can reject exactly one fractional payment (e.g. 43.7454 / 43.7454).
     @Redirect(method = "calculateOperationsThisTick", at = @At(value = "INVOKE",
             target = "Lmekanism/api/math/FloatingLong;divideToInt(Lmekanism/api/math/FloatingLong;)I"))
     private int mekenthalpy$affordable(FloatingLong stored, FloatingLong cost) {
         if (mekenthalpy$owner != null && cost.getDecimal() != 0) {
             var parts = mekenthalpy$owner.mekenthalpy$machineParts();
-            if (parts != null && parts.energyUsage() < 1) {
+            if (parts != null && (parts.energyUsage() < 1 || parts.energyPerTickMultiplier() != 1)) {
                 return MekEnergyBudget.available(stored, cost);
             }
         }

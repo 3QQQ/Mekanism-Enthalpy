@@ -1,0 +1,10 @@
+{
+  "type": "thermal:furnace",
+  "ingredient": {
+    "item": "minecraft:cracked_polished_blackstone_bricks"
+  },
+  "result": {
+    "item": "minecraft:nether_brick"
+  },
+  "energy": 20
+}

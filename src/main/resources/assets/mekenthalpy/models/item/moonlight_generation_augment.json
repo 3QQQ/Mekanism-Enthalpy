@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekenthalpy:item/moonlight_generation_augment"
+  }
+}

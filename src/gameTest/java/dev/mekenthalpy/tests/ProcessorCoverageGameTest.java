@@ -67,7 +67,7 @@ public final class ProcessorCoverageGameTest {
         test.assertTrue(parts != null && parts.install(0, CrossSmelterGameTest.part(ThermalEndpoints.HARDENED_COMPONENT))
                         && parts.install(1, CrossSmelterGameTest.part(ThermalEndpoints.STORAGE_COIL))
                         && energy.getMaxEnergy().equals(nativeCapacity.multiply(12))
-                        && energy.getEnergyPerTick().equals(nativeDebit),
-                "Both official parts must affect the standard buffer without changing the native process debit on " + id);
+                        && energy.getEnergyPerTick().equals(nativeDebit.multiply(2)),
+                "The hardened component doubles power and the storage coil expands only the buffer on " + id);
     }
 }

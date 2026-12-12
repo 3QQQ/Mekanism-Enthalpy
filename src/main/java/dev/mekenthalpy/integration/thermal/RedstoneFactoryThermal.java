@@ -287,6 +287,23 @@ public final class RedstoneFactoryThermal {
                     && FactoryThermalAugments.accepts(starter, augment, stockAugments);
             stockAugments.add(augment);
         }
+        if (saved.contains("Filter")) {
+            // CoFH stores its active filter on the machine. A factory keeps it with the removable augment.
+            var filter = saved.getCompound("Filter");
+            boolean carried = false;
+            for (var augment : stockAugments) {
+                var type = MekThermalPart.forStack(augment);
+                if (type == MekThermalPart.ITEM_FILTER && filter.contains("ItemInv", Tag.TAG_LIST)
+                        || type == MekThermalPart.FLUID_FILTER && filter.contains("TankInv", Tag.TAG_LIST)) {
+                    augment.getOrCreateTag().put("Filter", filter.copy());
+                    carried = true;
+                    break;
+                }
+            }
+            if (!carried) {
+                return blocked(player);
+            }
+        }
         var catalyst = starter.hasCatalyst() ? source.getSlot(starter.feedRows()).getItemStack().copy() : ItemStack.EMPTY;
         var recipeCatalyst = ThermalEndpoints.recipeInput(catalyst);
         if (!supportedAugments || hasUnsupportedSetup(source, saved, firstOutput, supportedSlots, firstAugment, charger)
@@ -430,7 +447,7 @@ public final class RedstoneFactoryThermal {
             }
         }
         return source.getMode().ordinal() > ControlMode.HIGH.ordinal()
-                || !saved.getList("Enchantments", Tag.TAG_COMPOUND).isEmpty() || saved.contains("Filter");
+                || !saved.getList("Enchantments", Tag.TAG_COMPOUND).isEmpty();
     }
 
     private static InteractionResult blocked(Player player) {

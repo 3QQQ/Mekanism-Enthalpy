@@ -34,20 +34,25 @@ public final class MachineAugmentWindow extends GuiWindow {
     private final MekanismButton help;
     private final List<GuiSlot> components = new ArrayList<>();
     private final List<GuiSlot> augments = new ArrayList<>();
+    private final List<ItemStack> examples = new ArrayList<>();
+    private int page;
     private boolean showingCompatibility;
 
     private MachineAugmentWindow(GuiMekanism<?> gui, MekanismTileContainer<?> menu, MachineParts parts) {
-        super(gui, windowLeft(gui, menu), 0, WIDTH, parts.slots() > 1 ? HEIGHT : COMPONENT_ONLY_HEIGHT, SelectedWindowData.UNSPECIFIED);
+        super(gui, windowLeft(gui, menu), 0, WIDTH, parts.trackedSockets() > 1 ? HEIGHT : COMPONENT_ONLY_HEIGHT, SelectedWindowData.UNSPECIFIED);
         this.parts = parts;
         interactionStrategy = InteractionStrategy.ALL;
         for (var part : MekThermalPart.values()) {
             if (!parts.supports(part) || part.stack().isEmpty()) {
                 continue;
             }
-            var row = part.isComponent() ? components : augments;
-            row.add(addChild(socket(menu, row.size(), part)));
+            if (part.isComponent()) {
+                components.add(addChild(socket(menu, components.size(), part)));
+            } else {
+                examples.add(part.stack());
+            }
         }
-        while (augments.size() < parts.trackedSockets() - 1) {
+        while (augments.size() < Math.max(parts.trackedSockets() - 1, Math.min(5, examples.size()))) {
             augments.add(addChild(socket(menu, augments.size(), null)));
         }
         updateSlots();
@@ -59,9 +64,10 @@ public final class MachineAugmentWindow extends GuiWindow {
 
     private void toggleCompatibility() {
         ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
-        showingCompatibility = !showingCompatibility;
+        page = (page + 1) % (1 + Math.max(1, (examples.size() + 4) / 5));
+        showingCompatibility = page > 0;
         updateSlots();
-        help.setMessage(Component.literal(showingCompatibility ? "<" : "?"));
+        help.setMessage(Component.literal(page == 0 ? "?" : page * 5 < examples.size() ? ">" : "<"));
     }
 
     private static int windowLeft(GuiMekanism<?> gui, MekanismTileContainer<?> menu) {
@@ -121,13 +127,15 @@ public final class MachineAugmentWindow extends GuiWindow {
     }
 
     private int supportedAugments() {
-        int count = 0;
-        for (var part : MekThermalPart.values()) {
-            if (!part.isComponent() && parts.supports(part) && !part.stack().isEmpty()) {
-                count++;
-            }
+        return Math.min(5, examples.size() - 5 * (page - 1));
+    }
+
+    private ItemStack exampleAt(int index, ItemStack component) {
+        if (index == 0) {
+            return component;
         }
-        return count;
+        int example = (page - 1) * 5 + index - 1;
+        return example < 0 || example >= examples.size() ? ItemStack.EMPTY : examples.get(example);
     }
 
     private static void setVisible(List<GuiSlot> row, int count) {
@@ -151,7 +159,7 @@ public final class MachineAugmentWindow extends GuiWindow {
                     graphics.fill(relativeX + 1, relativeY + 1, relativeX + 17, relativeY + 17, 0x65000000);
                 }
             }
-        }.stored(() -> showingCompatibility ? candidate : parts.copyAt(index))
+        }.stored(() -> showingCompatibility ? exampleAt(index, candidate) : parts.copyAt(index))
                 .hover((element, graphics, mouseX, mouseY) -> gui().displayTooltips(graphics, mouseX, mouseY, tooltip(index, candidate)))
                 .click((element, mouseX, mouseY) -> {
                     ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
@@ -163,7 +171,7 @@ public final class MachineAugmentWindow extends GuiWindow {
     }
 
     private List<Component> tooltip(int index, ItemStack candidate) {
-        var stack = showingCompatibility ? candidate : parts.copyAt(index);
+        var stack = showingCompatibility ? exampleAt(index, candidate) : parts.copyAt(index);
         var part = MekThermalPart.forStack(stack);
         if (part != null) {
             return showingCompatibility ? List.of(stack.getHoverName(), parts.describe(part))
@@ -183,7 +191,7 @@ public final class MachineAugmentWindow extends GuiWindow {
         super.renderForeground(graphics, mouseX, mouseY);
         drawTitleText(graphics, showingCompatibility ? COMPATIBILITY : TITLE, 5);
         label(graphics, "integral_component", COMPONENT_Y, showingCompatibility ? components.size() : 1);
-        if (!augments.isEmpty()) {
+        if (!augments.isEmpty() && (showingCompatibility || parts.slots() > 1)) {
             label(graphics, "augment_socket", COIL_Y, showingCompatibility ? supportedAugments() : parts.slots() - 1);
         }
     }

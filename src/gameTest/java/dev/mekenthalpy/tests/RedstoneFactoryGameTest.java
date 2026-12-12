@@ -52,6 +52,33 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 public final class RedstoneFactoryGameTest {
     private static final BlockPos FACTORY = new BlockPos(0, 1, 0);
 
+    @GameTest(template = "empty")
+    public static void thermalLaneReusesWorkBudgetButRechecksOutputAndEnergy(GameTestHelper test) {
+        test.setBlock(FACTORY, Variant.BASIC.block());
+        var tile = (RedstoneFactoryTile) test.getBlockEntity(FACTORY);
+        var parts = MachineParts.get(tile);
+        test.assertTrue(parts.install(0, new ItemStack(MekanismItems.SPEED_UPGRADE.get(), Upgrade.SPEED.getMax())), "Install stock speed upgrades");
+        var in = new ItemStack(Items.CRACKED_POLISHED_BLACKSTONE_BRICKS, 12);
+        int cost = RedstoneFactoryThermal.find(in).energy();
+        var slots = inventory(tile);
+        var power = tile.getCapability(ForgeCapabilities.ENERGY).orElseThrow(AssertionError::new);
+        int result = Variant.BASIC.outputStart(0);
+        int groups = Math.min(5, RedstoneFactoryThermal.basePower(Variant.BASIC) * 10 / cost);
+        test.assertTrue(groups > 1 && power.receiveEnergy(cost * groups, false) == cost * groups, "Supply an exact multi-batch budget. Cost " + cost);
+        slots.setStackInSlot(0, in);
+        RedstoneFactoryTile.tick(test.getLevel(), tile.getBlockPos(), tile.getBlockState(), tile);
+        test.assertTrue(tile.energy() == 0 && tile.currentUse() == groups * cost && slots.getStackInSlot(0).getCount() == 12 - groups
+                        && slots.getStackInSlot(result).getCount() == groups && slots.getStackInSlot(result).is(Items.NETHER_BRICK),
+                "One Thermal lane completes every fully funded micro recipe in one tick");
+        slots.setStackInSlot(result, new ItemStack(Items.NETHER_BRICK, 63));
+        power.receiveEnergy(cost * 2, false);
+        RedstoneFactoryTile.tick(test.getLevel(), tile.getBlockPos(), tile.getBlockState(), tile);
+        test.assertTrue(tile.energy() == cost && slots.getStackInSlot(result).getCount() == 64 && tile.currentUse() == cost,
+                "Stop without charging for a blocked output");
+        System.out.println("MKE_THERMAL_SUBTICK batches=" + groups + " cost=" + cost);
+        test.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void unclaimedThermalOwnershipFollowsOnlySuccessfulInstallers(GameTestHelper test) {
         var level = test.getLevel();

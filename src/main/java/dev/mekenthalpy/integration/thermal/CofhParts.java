@@ -48,6 +48,26 @@ public final class CofhParts {
         return augment != null && augment.isCoil() ? base * multiplier(coil, NBTTags.TAG_AUGMENT_RF_STORAGE) : base;
     }
 
+    public static boolean openFilter(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        return stack.getItem() instanceof cofh.core.util.filter.IFilterableItem filterable && filterable.openFilterGui(player, stack);
+    }
+
+    static java.util.function.Predicate<ItemStack> itemRules(ItemStack stack) {
+        var filter = new cofh.core.util.filter.BaseItemFilter(15);
+        if (stack.hasTag()) {
+            filter.read(stack.getTag());
+        }
+        return filter.getItemRules();
+    }
+
+    static java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidRules(ItemStack stack) {
+        var filter = new cofh.core.util.filter.BaseFluidFilter(15);
+        if (stack.hasTag()) {
+            filter.read(stack.getTag());
+        }
+        return filter.getFluidRules();
+    }
+
     public static double transferMultiplier(ItemStack coil) {
         return multiplier(coil, NBTTags.TAG_AUGMENT_RF_XFER);
     }

@@ -21,6 +21,11 @@ abstract class MekEnergyMixin implements PartsUpgradeSnapshot, MekEnergyBudget.O
     @Inject(method = "getMaxEnergy", at = @At("RETURN"), cancellable = true)
     private void mekenthalpy$applyThermalStorage(CallbackInfoReturnable<FloatingLong> callback) {
         if (tile != null && tile.getLevel() != null) {
+            // MEK tracks the effective maximum for adjustable machines. Applying that value twice inflates the GUI.
+            if (tile.getLevel().isClientSide && (tile.supportsUpgrades()
+                    || ((MachineEnergyContainer<?>) (Object) this).adjustableRates())) {
+                return;
+            }
             var parts = MachineParts.get(tile);
             if (parts != null && parts.storageMultiplier() > 1) {
                 callback.setReturnValue(callback.getReturnValue().multiply(parts.storageMultiplier()));
@@ -30,12 +35,14 @@ abstract class MekEnergyMixin implements PartsUpgradeSnapshot, MekEnergyBudget.O
 
     @Inject(method = "getEnergyPerTick", at = @At("RETURN"), cancellable = true)
     private void mekenthalpy$efficiency(CallbackInfoReturnable<FloatingLong> callback) {
-        if (tile != null && tile.getLevel() != null) {
+        // The native menu sends the adjusted value and writes it straight into the client container.
+        if (tile != null && tile.getLevel() != null && !tile.getLevel().isClientSide && !tile.isRemoved()) {
             var parts = MachineParts.get(tile);
             var cost = callback.getReturnValue();
-            if (parts != null && parts.energyUsage() < 1 && !cost.isZero()) {
-                var discounted = cost.multiply(parts.energyUsage());
-                callback.setReturnValue(discounted.isZero() ? cost : discounted);
+            double multiplier = parts == null ? 1 : parts.energyPerTickMultiplier();
+            if (multiplier != 1 && !cost.isZero()) {
+                var adjusted = cost.multiply(multiplier);
+                callback.setReturnValue(adjusted.isZero() ? cost : adjusted);
             }
         }
     }
@@ -48,6 +55,6 @@ abstract class MekEnergyMixin implements PartsUpgradeSnapshot, MekEnergyBudget.O
     @Override
     public CompoundTag mekenthalpy$partsSnapshot() {
         var parts = MachineParts.get(tile);
-        return parts == null || !parts.hasParts() ? null : parts.serializeNBT();
+        return parts == null || !parts.hasUpgradeData() ? null : parts.serializeNBT();
     }
 }

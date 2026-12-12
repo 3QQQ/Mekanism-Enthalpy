@@ -37,12 +37,17 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
     private final Kind kind;
     private final MekComponentHost mekHost;
     private final MekStructureParts structure;
+    private final MekProcessing processing;
     private ThermalUpgradeHost upgrades;
     // Preserve both 1.0.x fields. The Thermal upgrade inventory has its own "muffling" key.
     public static final List<String> SOCKET_KEYS = List.of("first", "second", "augment_2", "augment_3", "augment_4", "augment_5");
     private final ItemStack[] additional = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
     private double transferMultiplier = 1;
     private double energyUsage = 1;
+    private boolean bulkEjection;
+    private MekGeneration generation = MekGeneration.NONE;
+    private java.util.function.Predicate<ItemStack> itemRules;
+    private java.util.function.Predicate<net.minecraftforge.fluids.FluidStack> fluidRules;
     private ItemStack first = ItemStack.EMPTY;
     private ItemStack second = ItemStack.EMPTY;
     private ItemStack muffling = ItemStack.EMPTY;
@@ -54,6 +59,8 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         this.kind = kind;
         this.mekHost = mekHost;
         this.structure = structure;
+        processing = mekHost == MekComponentHost.PROCESSOR && MekProcessing.supports(tile)
+                ? new MekProcessing((TileEntityMekanism) tile) : null;
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
@@ -258,6 +265,14 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         return transferMultiplier;
     }
 
+    public MekProcessing processing() {
+        return processing;
+    }
+
+    public double energyPerTickMultiplier() {
+        return processing == null ? energyUsage : energyUsage * processing.power();
+    }
+
     public double energyUsage() {
         return energyUsage;
     }
@@ -288,7 +303,12 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (kind == Kind.THERMAL) {
             return tile instanceof RedstoneFactoryTile ? FACTORY_UPGRADES : kind.slots();
         }
-        return !mekHost.supportsCoil() ? 1 : mekHost == MekComponentHost.PROCESSOR ? SOCKET_KEYS.size() : 2;
+        return switch (mekHost) {
+            case PROCESSOR, GENERATOR -> SOCKET_KEYS.size();
+            case BIN -> tile instanceof mekanism.common.tile.TileEntityBin ? 3 : 2;
+            case FLUID_TANK -> 2;
+            default -> mekHost.supportsCoil() ? 2 : 1;
+        };
     }
 
     public int slots() {
@@ -296,7 +316,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             return trackedSockets();
         }
         // Keep the first locked augment position visible as a hint when no component is installed.
-        return Math.min(trackedSockets(), 1 + Math.max(1, componentTier()));
+        return Math.min(trackedSockets(), 1 + Math.max(mekHost.supportsCoil() ? 1 : 0, componentTier()));
     }
 
     public int componentTier() {
@@ -312,13 +332,26 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (kind != Kind.MEKANISM || part == null) {
             return false;
         }
-        if (part.isComponent()) {
+        if (part.isComponent() || mekHost == MekComponentHost.GENERATOR && MekGeneration.supports(tile, part)) {
             return true;
+        }
+        if (part == MekThermalPart.BULK) {
+            return mekHost == MekComponentHost.BIN && tile instanceof mekanism.common.tile.TileEntityBin
+                    || mekHost == MekComponentHost.PROCESSOR && tile instanceof mekanism.common.tile.prefab.TileEntityConfigurableMachine;
+        }
+        if (part == MekThermalPart.ITEM_FILTER) {
+            return mekHost == MekComponentHost.BIN || mekHost == MekComponentHost.PROCESSOR
+                    || mekHost == MekComponentHost.GENERATOR && !((TileEntityMekanism) tile).getInventorySlots(null).isEmpty();
+        }
+        if (part == MekThermalPart.FLUID_FILTER) {
+            return mekHost == MekComponentHost.FLUID_TANK || (mekHost == MekComponentHost.PROCESSOR || mekHost == MekComponentHost.GENERATOR)
+                    && !((TileEntityMekanism) tile).getFluidTanks(null).isEmpty();
         }
         if (part.isCoil()) {
             return mekHost.supportsCoil();
         }
-        return part == MekThermalPart.EFFICIENCY && mekHost == MekComponentHost.PROCESSOR
+        return (part == MekThermalPart.EFFICIENCY && mekHost == MekComponentHost.PROCESSOR
+                || part == MekThermalPart.SPEED && processing != null)
                 && ((TileEntityMekanism) tile).getEnergyContainers(null).stream()
                 .anyMatch(c -> c instanceof mekanism.common.capabilities.energy.MachineEnergyContainer<?>);
     }
@@ -328,13 +361,29 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (part.isComponent()) {
             double multiplier = CofhParts.storageMultiplier(item, ItemStack.EMPTY);
             String key = !mekHost.supportsCoil() ? "content" : mekHost.expandsWorkingTanks(tile) ? "buffer" : "energy";
-            return Component.translatable("menu.mekenthalpy.component_" + key, multiplier, Math.min(part.tier(), trackedSockets() - 1));
+            var description = Component.translatable("menu.mekenthalpy.component_" + key, multiplier, Math.min(part.tier(), trackedSockets() - 1));
+            if (processing != null) {
+                description.append(Component.translatable("menu.mekenthalpy.component_rate", part.tier() + 1));
+            }
+            return description;
         }
         if (part.isCoil()) {
             double storage = CofhParts.storageMultiplier(MekThermalPart.HARDENED.stack(), item)
                     / CofhParts.storageMultiplier(MekThermalPart.HARDENED.stack(), ItemStack.EMPTY);
             return Component.translatable(mekHost == MekComponentHost.ENERGY_CUBE
                     ? "menu.mekenthalpy.cube_coil" : "menu.mekenthalpy.machine_coil", storage, CofhParts.transferMultiplier(item));
+        }
+        if (MekGeneration.supports(tile, part)) {
+            return Component.translatable("menu.mekenthalpy.generation." + part.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        if (part == MekThermalPart.BULK) {
+            return Component.translatable("menu.mekenthalpy.bulk_ejection");
+        }
+        if (part == MekThermalPart.ITEM_FILTER || part == MekThermalPart.FLUID_FILTER) {
+            return Component.translatable("menu.mekenthalpy.filter_setup");
+        }
+        if (part == MekThermalPart.SPEED) {
+            return Component.translatable("menu.mekenthalpy.processing_speed");
         }
         return Component.translatable("menu.mekenthalpy.efficiency", Math.round(100 * CofhParts.energyUsage(item)));
     }
@@ -358,6 +407,22 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    public boolean acceptsItem(ItemStack stack) {
+        return itemRules == null || itemRules.test(stack);
+    }
+
+    public boolean acceptsFluid(net.minecraftforge.fluids.FluidStack stack) {
+        return fluidRules == null || fluidRules.test(stack);
+    }
+
+    public MekGeneration generation() {
+        return generation;
+    }
+
+    public boolean bulkEjection() {
+        return bulkEjection;
     }
 
     public boolean hasAugments() {
@@ -395,6 +460,10 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             return Component.translatable("message.mekenthalpy.content_remove_blocked");
         }
         return Component.translatable("message.mekenthalpy.cross_remove_blocked");
+    }
+
+    public boolean hasUpgradeData() {
+        return hasParts() || processing != null && processing.hasPendingWork();
     }
 
     public boolean hasParts() {
@@ -511,6 +580,26 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             storageMultiplier = CofhParts.storageMultiplier(first, coil);
             contentCapacityMultiplier = CofhParts.storageMultiplier(first, ItemStack.EMPTY);
             transferMultiplier = CofhParts.transferMultiplier(coil);
+            if (processing != null) {
+                processing.configure(componentTier(), count(MekThermalPart.SPEED));
+            }
+            if (mekHost == MekComponentHost.GENERATOR) {
+                generation = new MekGeneration(count(MekThermalPart.EXPORT) > 0, count(MekThermalPart.FUEL_RECOVERY),
+                        count(MekThermalPart.GENERATION_EFFICIENCY) > 0, count(MekThermalPart.GAS_BURN) > 0,
+                        count(MekThermalPart.RENEWABLE) > 0, count(MekThermalPart.THROTTLE) > 0, count(MekThermalPart.MOONLIGHT) > 0);
+            }
+            bulkEjection = count(MekThermalPart.BULK) != 0;
+            itemRules = null;
+            fluidRules = null;
+            for (int s = 1; s < trackedSockets(); s++) {
+                var stack = stackAt(s);
+                var augment = MekThermalPart.forStack(stack);
+                if (augment == MekThermalPart.ITEM_FILTER) {
+                    itemRules = CofhParts.itemRules(stack);
+                } else if (augment == MekThermalPart.FLUID_FILTER) {
+                    fluidRules = CofhParts.fluidRules(stack);
+                }
+            }
             int efficiency = count(MekThermalPart.EFFICIENCY);
             energyUsage = efficiency == 0 ? 1 : Math.pow(CofhParts.energyUsage(MekThermalPart.EFFICIENCY.stack()), efficiency);
         }
@@ -530,7 +619,7 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
         if (slot == 0) {
             return true;
         }
-        return slot <= componentTier() && (part.isCoil() ? coil().isEmpty() : count(part) < 4);
+        return slot <= componentTier() && (part.isCoil() ? coil().isEmpty() : count(part) < part.limit());
     }
 
     private int limit(int slot) {
@@ -566,6 +655,9 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
                 tag.putInt("upgrade_progress", upgrades.progress());
             }
         }
+        if (processing != null) {
+            processing.write(tag);
+        }
         return tag;
     }
 
@@ -590,6 +682,9 @@ public final class MachineParts implements ICapabilitySerializable<CompoundTag> 
             upgrades.syncProgress(component.getUpgradeSlot().isEmpty() ? 0 : Math.max(0, Math.min(1_000, tag.getInt("upgrade_progress"))));
         }
         refresh();
+        if (processing != null) {
+            processing.read(tag);
+        }
     }
 
     @Override

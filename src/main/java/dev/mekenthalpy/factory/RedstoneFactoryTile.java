@@ -220,6 +220,20 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
     }
 
     private boolean process(int lane, int rate, double efficiency) {
+        boolean active = false;
+        for (int operation = 0; operation < dev.mekenthalpy.integration.thermal.MekProcessing.MAX_OPERATIONS && rate > 0; operation++) {
+            int remaining = processBatch(lane, rate, efficiency);
+            if (remaining < 0) {
+                break;
+            }
+            active = true;
+            rate = remaining;
+        }
+        return active;
+    }
+
+    // Work budget is in undiscounted Thermal recipe units. Recheck outputs, fluid and catalyst for every batch.
+    private int processBatch(int lane, int rate, double efficiency) {
         var feed = laneInputs(lane);
         var current = work[lane];
         boolean legacy = current != null && !current.sharedCatalyst();
@@ -232,7 +246,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 catalyst = current.catalyst();
             } else {
                 if (catalysts.size() > 0 && catalysts.available() == 0) {
-                    return false;
+                    return -1;
                 }
                 catalyst = catalysts.recipeStack();
             }
@@ -244,23 +258,23 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 || legacy && !ItemStack.isSameItemSameTags(current.catalyst(), catalyst) || !current.identity().matches(identity))) {
             work[lane] = null;
             factoryInputsChanged();
-            return false;
+            return -1;
         }
         if (identity == null || !identity.hasInputs(feed) || energy() == 0 && (current == null || current.paid() < current.cost())) {
-            return false;
+            return -1;
         }
         if (current == null) {
             var plan = thermalAugments == null ? identity
                     : RedstoneFactoryThermal.find(variant, feed, catalyst, fluid, thermalAugments.recipe());
             if (plan == null || !plan.hasInputFluid(fluid)
                     || plan.sharedIngredientCount() > 0 && catalysts.available() < plan.sharedIngredientCount()) {
-                return false;
+                return -1;
             }
             int cost = Math.max(1, (int) Math.ceil(plan.energy() / efficiency));
             if (variant.process() == RedstoneFactoryBlock.Process.MELTING) {
                 long floor = RedstoneFactoryThermal.minimumMeltingCost(feed.get(0), plan);
                 if (floor > Integer.MAX_VALUE) {
-                    return false;
+                    return -1;
                 }
                 cost = Math.max(cost, (int) floor);
                 if (cost > plan.energy()) {
@@ -275,22 +289,22 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
         }
         var recipe = current.plan();
         if (fluidStorage != null && !recipe.hasInputFluid(fluidStorage.suppliedInput())) {
-            return false;
+            return -1;
         }
         int sharedNeeded = Math.max(current.sharedItemUse(), recipe.sharedIngredientCount());
         if (current.sharedCatalyst() && sharedNeeded > 0
                 && (!catalysts.matches(current.catalyst()) || catalysts.size() < sharedNeeded)) {
             // Replenishing the stock or returning the mold resumes the paid batch.
-            return false;
+            return -1;
         }
         var result = prepareOutput(lane, current.outputs());
         if (result == null) {
-            return false;
+            return -1;
         }
 
         var fluidOutputs = recipe.fluid() == null ? List.<FluidStack>of() : fluidStorage.prepareOutputs(recipe.fluid().outputs());
         if (fluidOutputs == null) {
-            return false;
+            return -1;
         }
         int paid = current.paid();
         int discountedRate = Math.max(1, (int) ((rate * (long) current.cost() + recipe.energy() - 1) / recipe.energy()));
@@ -334,7 +348,11 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
             sortingNeeded = true;
         }
         setChanged();
-        return true;
+        if (work[lane] != null || rate < recipe.energy()) {
+            return 0;
+        }
+        long workSpent = (debit * (long) recipe.energy() + current.cost() - 1) / current.cost();
+        return (int) Math.max(0, rate - workSpent);
     }
 
     long reservedFluidInput() {
@@ -833,20 +851,46 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 : LazyOptional.of(() -> new RangedWrapper(items, variant.inputSlots(), variant.inventorySize()));
     }
 
+    boolean admitsFluid(FluidStack stack) {
+        return thermalAugments == null || thermalAugments.fluidFilter().test(stack);
+    }
+
+    // Only wrap capability traffic. Cursor clicks, existing work, internal sorting and withdrawal stay independent.
+    private IItemHandlerModifiable inbound(IItemHandlerModifiable delegate) {
+        return new IItemHandlerModifiable() {
+            private boolean allowed(ItemStack stack) {
+                return thermalAugments == null || thermalAugments.itemFilter().test(stack);
+            }
+            @Override public int getSlots() { return delegate.getSlots(); }
+            @Override public int getSlotLimit(int slot) { return delegate.getSlotLimit(slot); }
+            @Override public ItemStack getStackInSlot(int slot) { return delegate.getStackInSlot(slot); }
+            @Override public void setStackInSlot(int slot, ItemStack stack) { delegate.setStackInSlot(slot, stack); }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return delegate.extractItem(slot, amount, simulate);
+            }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return allowed(stack) ? delegate.insertItem(slot, stack, simulate) : stack;
+            }
+            @Override public boolean isItemValid(int slot, ItemStack stack) {
+                return allowed(stack) && delegate.isItemValid(slot, stack);
+            }
+        };
+    }
+
     private IItemHandler inputInventory() {
         if (variant.feedSlots() == 0) {
-            return catalysts;
+            return inbound(catalysts);
         }
         var feed = new RangedWrapper(items, 0, variant.feedSlots());
-        return catalysts == null ? feed : new CombinedInvWrapper(feed, catalysts);
+        return inbound(catalysts == null ? feed : new CombinedInvWrapper(feed, catalysts));
     }
 
     private IItemHandler combinedInventory() {
         if (catalysts == null) {
-            return items;
+            return inbound(items);
         }
         // Preserve unsided output indices for clients and pipes built against older factories.
-        return new IItemHandlerModifiable() {
+        return inbound(new IItemHandlerModifiable() {
             private boolean shared(int slot) { return slot == variant.feedSlots(); }
             private boolean old(int slot) { return slot > variant.feedSlots() && slot < variant.inputSlots(); }
 
@@ -879,7 +923,7 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                     items.setStackInSlot(slot, stack);
                 }
             }
-        };
+        });
     }
 
     @Override
