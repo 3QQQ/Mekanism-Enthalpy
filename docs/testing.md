@@ -8,7 +8,7 @@
 .\gradlew.bat build releaseFiles
 ```
 
-从 `build/release/1.0.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
+从 `build/release/1.0.1/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
 
 要检查源码可重建性，将 ZIP 解压到新目录，再从解压目录执行同一命令并比较两个游戏用 JAR 的 SHA-256。保持 JDK、Gradle Wrapper 和依赖版本一致。
 

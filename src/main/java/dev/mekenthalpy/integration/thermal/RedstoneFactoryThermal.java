@@ -79,6 +79,10 @@ public final class RedstoneFactoryThermal {
     private RedstoneFactoryThermal() {
     }
 
+    public static long minimumMeltingCost(ItemStack input, ThermalFactoryPlan plan) {
+        return RenewableLavaCost.minimum(input, plan);
+    }
+
     public static ThermalFactoryPlan find(ItemStack input) {
         return find(Variant.BASIC, input, ItemStack.EMPTY);
     }

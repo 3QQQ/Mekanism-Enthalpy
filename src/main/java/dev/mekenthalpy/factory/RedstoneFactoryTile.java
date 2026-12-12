@@ -257,6 +257,19 @@ public final class RedstoneFactoryTile extends BlockEntity implements MenuProvid
                 return false;
             }
             int cost = Math.max(1, (int) Math.ceil(plan.energy() / efficiency));
+            if (variant.process() == RedstoneFactoryBlock.Process.MELTING) {
+                long floor = RedstoneFactoryThermal.minimumMeltingCost(feed.get(0), plan);
+                if (floor > Integer.MAX_VALUE) {
+                    return false;
+                }
+                cost = Math.max(cost, (int) floor);
+                if (cost > plan.energy()) {
+                    // Keep the original identity for matching. A discounted Thermal recipe may itself
+                    // cost less than its fuel output, so persist the safe budget and retain the FE/t cap.
+                    plan = new ThermalFactoryPlan(plan.inputCounts(), plan.products(), cost, plan.xp(),
+                            plan.fluid(), plan.sharedIngredientCount());
+                }
+            }
             work[lane] = current = sample(feed, catalyst, plan, identity, cost, 0, true);
             setChanged();
         }

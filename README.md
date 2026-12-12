@@ -1,12 +1,12 @@
 # Mekanism: Enthalpy · Forge 1.20.1
 
-**1.0.0** 将 Mekanism 的并行加工和升级带到热力系列，同时让 MEK 设备使用热力组件扩容。原有机器仍使用各自的配方、界面和能量系统。
+**1.0.1** 将 Mekanism 的并行加工和升级带到热力系列，同时让 MEK 设备使用热力组件扩容。原有机器仍使用各自的配方、界面和能量系统。
 
 **For Minecraft 1.20.1 on Forge.** Upgrade 14 Thermal machine families into parallel factories, install Mekanism upgrades on Thermal machines and use Thermal components on supported Mekanism equipment. Install the same JAR on the client and server. Thermal Expansion and its dependencies enable the integration. JEI is optional.
 
 ## 安装
 
-把 `mekenthalpy-forge-1.20.1-1.0.0.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
+把 `mekenthalpy-forge-1.20.1-1.0.1.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
 
 | 组件 | 用途 | 本版测试版本 |
 | --- | --- | --- |
@@ -34,6 +34,8 @@
 
 ## 存档与附属兼容
 
+熔岩工厂用石头、圆石制取熔岩时会在能效折扣后计算最低费用。已经开工的批次保留原费用。可通过物品标签 `mekenthalpy:renewable_lava_inputs` 调整受保护的原料。
+
 保留 56 个工厂注册 ID。旧版工厂若原本没有实际所有者，可由玩家在成功升档或拆下重放时取得所有权。已有真实所有者的公开机器由其他玩家升级后仍归原主。
 
 Evolved Mekanism 和 Mekanism Extras 同装时，MEK 的终极能量立方、流体储罐、化学品储罐和箱柜可选择超频或绝对分支。MEK 风力发电机进入 Evolved 分支的第一步使用工作台。Evolved 的分级太阳能发电机可通过工作台或最大化工厂安装器升档，普通安装器沿用附属原有限制。
@@ -42,7 +44,7 @@ Evolved Mekanism 和 Mekanism Extras 同装时，MEK 的终极能量立方、流
 
 ## 构建与反馈
 
-使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.0.0` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
+使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.0.1` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
 
 提交问题时请附上 Forge、MEK、热力与本模组版本，列出相关附属、机器档位和复现步骤。日志请去掉个人信息。
 
