@@ -67,7 +67,7 @@ final class RailInventory {
         }
 
         void loadCargo(int stored) {
-            energy = Mth.clamp(stored, 0, RailTransport.MAX_ENERGY_CARGO);
+            energy = Math.max(0, stored);
         }
 
         private void refund(int amount) {
@@ -93,7 +93,7 @@ final class RailInventory {
         }
 
         void loadCargo(FluidStack cargo) {
-            setFluid(cargo.copyWithAmount(Math.min(cargo.getAmount(), RailTransport.MAX_FLUID_CARGO)));
+            setFluid(cargo.copy());
         }
     }
 }

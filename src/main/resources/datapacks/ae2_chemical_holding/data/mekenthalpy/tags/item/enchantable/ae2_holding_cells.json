@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "megacells:chemical_storage_cell_1m", "required": false},
+    {"id": "megacells:chemical_storage_cell_4m", "required": false},
+    {"id": "megacells:chemical_storage_cell_16m", "required": false},
+    {"id": "megacells:chemical_storage_cell_64m", "required": false},
+    {"id": "megacells:chemical_storage_cell_256m", "required": false},
+    {"id": "ae2additions:chemical_storage_cell_1024", "required": false},
+    {"id": "ae2additions:chemical_storage_cell_4096", "required": false},
+    {"id": "ae2additions:chemical_storage_cell_16384", "required": false},
+    {"id": "neoecoae:eco_chemical_storage_cell_16m", "required": false},
+    {"id": "neoecoae:eco_chemical_storage_cell_64m", "required": false},
+    {"id": "neoecoae:eco_chemical_storage_cell_256m", "required": false},
+    {"id": "bigger_ae2:quantum_chemical_storage_cell", "required": false},
+    {"id": "neoecoae:eco_quantum_chemical_storage_cell", "required": false}
+  ]
+}

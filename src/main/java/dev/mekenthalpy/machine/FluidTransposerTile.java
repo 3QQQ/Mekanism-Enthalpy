@@ -82,9 +82,7 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         fluid.setDataType(DataType.INPUT, RelativeSide.BACK);
         fluid.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
 
-        ConfigInfo power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.FLUID);
     }
@@ -114,15 +112,16 @@ public final class FluidTransposerTile extends ExperienceProducerTile
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         var holder = InventorySlotHelper.forSideWithConfig(this);
         boolean factory = lineCount() > 1;
+        var layout = FactoryGridLayout.FLUID_TRANSPOSING;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.POWER_SLOT_X : 108, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 56);
+                factory ? FactoryGridLayout.FLUID_POWER_X : 108, factory ? FactoryGridLayout.FLUID_POWER_Y : 56);
         for (int i = 0; i < lineCount(); i++) {
             Line line = lines.get(i);
-            int x = FactoryGridLayout.processX(i, lineCount());
+            int x = layout.laneX(i, lineCount());
             line.inputItem = new SealableInputSlot(this::acceptsItem, listener, factory ? x : 48,
-                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 34);
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 34);
             line.outputItem = OutputInventorySlot.at(listener, factory ? x : 104,
-                    factory ? FactoryGridLayout.SINGLE_INPUT.outputY() : 34);
+                    factory ? layout.outputY() : 34);
             holder.addSlot(line.inputItem);
             holder.addSlot(line.outputItem);
             if (i == 0) {

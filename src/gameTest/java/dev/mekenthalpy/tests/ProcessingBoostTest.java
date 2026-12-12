@@ -101,7 +101,7 @@ public final class ProcessingBoostTest {
                 "The integral rate and efficiency parts must work with native speed and energy upgrades");
         int originalDuration = Math.ceilDiv(nativeTicks, 3);
         long originalFee = scaled(nativeFee, "2.4");
-        for (int line = 0; line < 3; line++) machine.tank(line,0).setStack(MekanismFluids.BRINE.asStack(1000));
+        machine.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(3_000));
         machine.energy().setEnergy(originalDuration * originalFee * 3L);
         test.runAfterDelay(5, () -> {
             test.assertTrue(machine.progress(0) > 0 && machine.progress(0) < originalDuration, "Begin three paid jobs at the integral-only rate");
@@ -113,7 +113,7 @@ public final class ProcessingBoostTest {
                 assertProducts(test, machine, 750, 250);
                 int duration = accelerated(nativeTicks);
                 long fee = scaled(nativeFee, "4.8");
-                for (int line = 0; line < 3; line++) machine.tank(line,0).setStack(MekanismFluids.BRINE.asStack(1000));
+                machine.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(3_000));
                 machine.energy().setEnergy(duration * fee * 3L);
                 test.runAfterDelay(duration + 4, () -> {
                     assertProducts(test, machine, 1500, 500);
@@ -125,11 +125,11 @@ public final class ProcessingBoostTest {
     }
 
     private static void assertProducts(GameTestHelper test, FractionatorTile machine, int water, int brine) {
-        test.assertTrue(machine.energy().getEnergy() == 0, "Every line must settle only the expected budget");
+        test.assertTrue(machine.energy().getEnergy() == 0 && machine.fluidPort(0).isEmpty()
+                        && machine.fluidPort(1).getFluidAmount() == water * 3 && machine.fluidPort(2).getFluidAmount() == brine * 3,
+                "The shared fluid ports and energy balance must reflect every completed batch");
         for (int line = 0; line < 3; line++) {
-            test.assertTrue(machine.progress(line) == 0 && machine.tank(line,0).isEmpty()
-                            && machine.tank(line,1).getFluidAmount() == water && machine.tank(line,2).getFluidAmount() == brine,
-                    "Each line must settle one batch without losing volume or replaying the paid sample");
+            test.assertTrue(machine.progress(line) == 0, "Each line must clear its completed job");
         }
     }
 

@@ -15,6 +15,7 @@ import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
@@ -42,6 +43,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -54,6 +56,7 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
     private IExtendedFluidTank liquid;
     private SealableInputSlot mold;
     private EnergyInventorySlot charger;
+    private FactoryFluidContainerSlot inletContainer;
     private List<Line> lines;
     private ResourceLocation activeRecipe;
     private String signature = "";
@@ -76,9 +79,7 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
         fluids.setDataType(DataType.INPUT, RelativeSide.BACK);
         fluids.setCanEject(false);
 
-        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
@@ -104,15 +105,16 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
         int count = variantLines();
         boolean factory = count > 1;
         var layout = FactoryGridLayout.COLD_FORMING;
-        mold = new SealableInputSlot(this::acceptsMold, listener, factory ? FactoryGridLayout.POWER_SLOT_X : 56,
-                factory ? FactoryGridLayout.SECONDARY_INPUT_Y : 17);
+        mold = new SealableInputSlot(this::acceptsMold, listener, factory ? layout.laneX(count / 2, count) : 56,
+                factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
         mold.setSlotType(ContainerSlotType.EXTRA);
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.POWER_SLOT_X : 56, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : 56, factory ? FactoryGridLayout.FLUID_POWER_Y : 53);
         holder.addSlot(mold);
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
-            var output = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.processX(i, count) : 116, factory ? layout.outputY() : 35);
+            var output = OutputInventorySlot.at(listener, factory ? layout.laneX(i, count) : 116,
+                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : 35);
             allocated.add(new Line(output));
             holder.addSlot(output);
             if (i == 0) {
@@ -120,6 +122,10 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
             }
         }
         lines = List.copyOf(allocated);
+        if (factory) {
+            inletContainer = new FactoryFluidContainerSlot(liquid, true, listener, layout.tankX(0, count) + 1, FactoryGridLayout.FLUID_BUCKET_Y);
+            holder.addSlot(inletContainer);
+        }
         return holder.build();
     }
 
@@ -131,6 +137,9 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
         charger.fillContainerOrConvert();
+        if (inletContainer != null) {
+            inletContainer.transferContainer();
+        }
         var level = (ServerLevel) getLevel();
         var match = selectRecipe(level);
         energyUsed = 0;
@@ -277,6 +286,15 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
         return lines.size();
     }
 
+    public static int inletContainerIndex(int lines) {
+        return lines > 1 ? lines + 2 : -1;
+    }
+
+    @Override
+    public int upgradeTailStart() {
+        return inletContainerIndex(lineCount());
+    }
+
     public int progressTicks(int line) {
         return lines.get(line).progress;
     }
@@ -328,19 +346,25 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
 
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
-        return new UpgradeData(saveWithoutMetadata(registries));
+        return new UpgradeData(saveWithoutMetadata(registries), upgradeTailStart());
     }
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
         if (data instanceof UpgradeData snapshot) {
-            loadWithComponents(snapshot.state(), registries);
+            loadWithComponents(FactoryFluidContainerSlot.moveSavedSlot(snapshot.state(), snapshot.inletIndex(), upgradeTailStart()),
+                    registries);
         } else {
             super.parseUpgradeData(registries, data);
         }
     }
 
-    private record UpgradeData(CompoundTag state) implements IUpgradeData {
+    @Override
+    public void applyInventorySlots(BlockEntity.DataComponentInput input, List<IInventorySlot> slots, AttachedItems attached) {
+        super.applyInventorySlots(input, inletContainer == null ? slots : FactoryFluidContainerSlot.slotsForAttachment(slots, attached, 1), attached);
+    }
+
+    private record UpgradeData(CompoundTag state, int inletIndex) implements IUpgradeData {
     }
 
     private static final class Line {

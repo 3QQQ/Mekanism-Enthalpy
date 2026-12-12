@@ -1,6 +1,6 @@
 # 1.21.1 充能工作台与改装工作台
 
-以 Thermal Foundation `11.0.6.70` 内嵌 Thermal Core `11.0.6.24` 的双工作台为对照。设备的供电、侧面配置、红石和访问权限使用 Mekanism 接口。 [热力基础发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+以 Thermal Foundation `11.0.6.70` 内嵌 Thermal Core `11.0.6.24` 的双工作台为对照。设备的供电、侧面配置、红石和访问权限使用 Mekanism 接口。默认六面接收能源。 [热力基础发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 ## 充能工作台
 

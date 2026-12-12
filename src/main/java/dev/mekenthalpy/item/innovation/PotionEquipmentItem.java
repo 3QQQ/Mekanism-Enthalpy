@@ -34,7 +34,6 @@ public abstract class PotionEquipmentItem extends FieldEquipmentItem {
     static final int PER_MB = 2;
     private static final int LEGACY_DOSE_VOLUME = PotionFluid.BOTTLE * PER_MB / 4;
     private static final int BASE_DOSE_CAPACITY = 64;
-    static final int MAX_VOLUME = BASE_DOSE_CAPACITY * 16 * LEGACY_DOSE_VOLUME;
 
     PotionEquipmentItem(String... modes) {
         super(50_000, 0, modes);
@@ -43,7 +42,11 @@ public abstract class PotionEquipmentItem extends FieldEquipmentItem {
     static int potionCapacity(ItemStack stack) {
         int upgraded = EquipmentAugment.capacity(BASE_DOSE_CAPACITY, integralProfile(stack).capacityMultiplier(),
                 activePart(stack, EquipmentAugment::fluidStorage));
-        return Holding.capacity(stack, BASE_DOSE_CAPACITY, upgraded) * LEGACY_DOSE_VOLUME;
+        return volumeCapacity(stack, upgraded);
+    }
+
+    private static int volumeCapacity(ItemStack stack, int doses) {
+        return Math.min(Integer.MAX_VALUE / LEGACY_DOSE_VOLUME, Holding.capacity(stack, doses)) * LEGACY_DOSE_VOLUME;
     }
 
     static int volume(ItemStack stack) {
@@ -81,7 +84,7 @@ public abstract class PotionEquipmentItem extends FieldEquipmentItem {
     }
 
     private static boolean fitsCapacity(ItemStack stack, int multiplier) {
-        return volume(stack) <= Holding.capacity(stack, BASE_DOSE_CAPACITY, BASE_DOSE_CAPACITY * multiplier) * LEGACY_DOSE_VOLUME;
+        return volume(stack) <= volumeCapacity(stack, BASE_DOSE_CAPACITY * multiplier);
     }
 
     static PotionContents appliedContents(ItemStack stack, boolean arrow) {
@@ -106,7 +109,8 @@ public abstract class PotionEquipmentItem extends FieldEquipmentItem {
         int amplifier = Math.max(effect.getAmplifier(), Math.min(3, effect.getAmplifier() + bonus));
         int duration = effect.getDuration();
         if (!effect.isInfiniteDuration() && !effect.getEffect().value().isInstantenous()) {
-            duration = Math.max(duration, (int) Math.min(72_000, Math.round(duration * durationMultiplier)));
+            int adjusted = (int) Math.min(72_000, Math.round(duration * durationMultiplier));
+            duration = durationMultiplier < 1 ? Math.max(1, adjusted) : Math.max(duration, adjusted);
         }
         if (shortenAsArrow) {
             duration = Math.max(1, duration / 8);

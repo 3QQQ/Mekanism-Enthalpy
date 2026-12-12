@@ -1,11 +1,13 @@
 {
   "values": [
     "#mekenthalpy:mekanism_renewable_generators",
+    "#mekenthalpy:multiblock_generators",
     {"id": "mekanismgenerators:bio_generator", "required": false},
     {"id": "mekanismgenerators:gas_burning_generator", "required": false},
     {"id": "mekanismgenerators:heat_generator", "required": false},
     {"id": "mekmm:large_heat_generator", "required": false},
     {"id": "mekmm:large_gas_burning_generator", "required": false},
-    {"id": "mekmm:solar_heat_generator", "required": false}
+    {"id": "mekmm:solar_heat_generator", "required": false},
+    "#mekenthalpy:addon_generators_with_fluid_tanks"
   ]
 }

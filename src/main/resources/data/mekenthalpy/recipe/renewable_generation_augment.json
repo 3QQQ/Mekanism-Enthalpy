@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mekanismgenerators" }
+  ],
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "EDE",
+    " E "
+  ],
+  "key": {
+    "G": { "item": "minecraft:glass" },
+    "C": { "item": "mekanism:advanced_control_circuit" },
+    "E": { "tag": "c:ingots/electrum" },
+    "D": { "item": "minecraft:daylight_detector" }
+  },
+  "result": { "id": "mekenthalpy:renewable_generation_augment" }
+}

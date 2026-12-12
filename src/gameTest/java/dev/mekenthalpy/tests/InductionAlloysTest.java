@@ -1,5 +1,6 @@
 package dev.mekenthalpy.tests;
 
+import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks.Variant;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
@@ -8,7 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.RelativeSide;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.lib.transmitter.ConnectionType;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismItems;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.transmitter.TileEntityLogisticalTransporter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,11 +25,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -36,6 +46,97 @@ public final class InductionAlloysTest {
     private static final int SIGNALUM_COST = 30_000;
     private static final int LUMIUM_COST = 30_000;
     private static final int ALLOY_TICK_COST = 250;
+
+    @GameTest(template = "phase2", templateNamespace = "mekenthalpycoverageqa", batch = "inductionGroupedPorts", timeoutTicks = 360)
+    public static void oneInputAndOneOutputFaceSupplyAllInductionSlots(GameTestHelper test) {
+        var machines = new ArrayList<GroupedPorts>();
+        var variants = List.of(Variant.MACHINE, Variant.BASIC, Variant.ADVANCED, Variant.ELITE, Variant.ULTIMATE);
+        var origin = origin(test, 270);
+        for (int i = 0; i < variants.size(); i++) {
+            var tile = place(test, origin.above(3 * i), variants.get(i));
+            var items = tile.getConfig().getConfig(TransmissionType.ITEM);
+            int lines = tile.lineCount();
+            var input = (InventorySlotInfo) items.getSlotInfo(DataType.INPUT);
+            var output = (InventorySlotInfo) items.getSlotInfo(DataType.OUTPUT);
+            var both = (InventorySlotInfo) items.getSlotInfo(DataType.INPUT_OUTPUT);
+            test.assertTrue(input != null && output != null && both != null && input.getSlots().size() == 3 * lines
+                            && output.getSlots().size() == 2 * lines + 1 && both.getSlots().size() == 5 * lines + 1,
+                    "Every tier must expose nonduplicated input slots, line results and shared tailings");
+            test.assertTrue(items.getDataType(RelativeSide.LEFT) == DataType.INPUT_1
+                            && items.getDataType(RelativeSide.BACK) == DataType.INPUT_2
+                            && items.getDataType(RelativeSide.TOP) == DataType.EXTRA
+                            && items.getDataType(RelativeSide.FRONT) == DataType.OUTPUT_1
+                            && items.getDataType(RelativeSide.RIGHT) == DataType.OUTPUT_2
+                            && items.getDataType(RelativeSide.BOTTOM) == DataType.ENERGY,
+                    "Adding groups must preserve the existing separate roles and default faces");
+            if (i == 0 || i == variants.size() - 1) {
+                for (RelativeSide side : RelativeSide.values()) {
+                    items.setDataType(switch (side) {
+                        case BACK -> DataType.INPUT;
+                        case FRONT -> DataType.OUTPUT;
+                        default -> DataType.NONE;
+                    }, side);
+                    tile.getConfig().sideChanged(TransmissionType.ITEM, side);
+                }
+                items.setEjecting(true);
+                var supply = attachPipe(test, tile, RelativeSide.BACK, true);
+                var receiver = attachPipe(test, tile, RelativeSide.FRONT, false);
+                supply.setItem(0, new ItemStack(Items.COPPER_INGOT, 3));
+                supply.setItem(1, stack("mekenthalpy:silver_ingot", 1));
+                supply.setItem(2, new ItemStack(Items.REDSTONE, 4));
+                tile.energy().setEnergy(SIGNALUM_COST);
+                machines.add(new GroupedPorts(tile, supply, receiver));
+            }
+        }
+
+        var signalum = stack("mekenthalpy:signalum_ingot", 1).getItem();
+        var nickel = stack("mekenthalpy:nickel_nugget", 1).getItem();
+        test.startSequence().thenWaitUntil(() -> {
+            for (var machine : machines) {
+                test.assertTrue(machine.supply().isEmpty() && count(machine.receiver(), signalum) == 4
+                                && machine.tile().energy().getEnergy() == 0,
+                        "Three real ingredients must arrive on one transporter and craft exactly one signalum batch on "
+                                + machine.tile().lineCount() + " lines: " + machine.tile().getInventorySlots(null).stream()
+                                .map(IInventorySlot::getStack).filter(stack -> !stack.isEmpty()).toList());
+            }
+        }).thenExecute(() -> machines.forEach(machine -> {
+            machine.supply().setItem(0, new ItemStack(Items.RAW_IRON));
+            machine.tile().energy().setEnergy(6_400);
+        })).thenWaitUntil(() -> {
+            for (var machine : machines) {
+                int iron = count(machine.receiver(), Items.IRON_INGOT);
+                test.assertTrue(machine.supply().isEmpty() && count(machine.receiver(), nickel) == 1 && iron >= 1 && iron <= 2
+                                && count(machine.receiver(), signalum) == 4 && machine.tile().energy().getEnergy() == 0,
+                        "Both the primary iron and guaranteed nickel byproduct must leave through the same output face");
+            }
+            LogUtils.getLogger().info("MKE_INDUCTION_GROUPED_PORTS_OK all five tiers configured; single and ultimate transferred all three inputs and both products through native pipes");
+        }).thenSucceed();
+    }
+
+    private static ChestBlockEntity attachPipe(GameTestHelper test, InductionReclaimerTile tile, RelativeSide side, boolean pull) {
+        var level = test.getLevel();
+        var direction = side.getDirection(tile.getDirection());
+        var pipe = tile.getBlockPos().relative(direction);
+        var chest = pipe.relative(direction);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(pipe, MekanismBlocks.ADVANCED_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
+        if (pull) {
+            var transporter = (TileEntityLogisticalTransporter) level.getBlockEntity(pipe);
+            transporter.getTransmitter().setConnectionTypeRaw(direction, ConnectionType.PULL);
+        }
+        return (ChestBlockEntity) level.getBlockEntity(chest);
+    }
+
+    private static int count(ChestBlockEntity chest, Item item) {
+        int count = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            var stack = chest.getItem(i);
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
 
     @GameTest(template = "phase2", batch = "inductionAlloys", timeoutTicks = 200)
     public static void smeltsEightAlloysThroughNativeItemPorts(GameTestHelper test) {
@@ -285,5 +386,8 @@ public final class InductionAlloysTest {
     }
 
     private record Tier(Variant variant, ItemStack installer) {
+    }
+
+    private record GroupedPorts(InductionReclaimerTile tile, ChestBlockEntity supply, ChestBlockEntity receiver) {
     }
 }

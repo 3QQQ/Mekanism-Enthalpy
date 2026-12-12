@@ -69,9 +69,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
 
     WorkbenchTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
-        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.BACK);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         if (tinker()) {
             var input = configComponent.setupInputConfig(TransmissionType.FLUID, fluid);

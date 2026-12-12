@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "ae2_mega_things:chemical_disk_drive_1k", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_4k", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_16k", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_64k", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_256k", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_1m", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_4m", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_16m", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_64m", "required": false},
+    {"id": "ae2_mega_things:chemical_disk_drive_256m", "required": false},
+    {"id": "ae2additions:disk_chemical_1k", "required": false},
+    {"id": "ae2additions:disk_chemical_4k", "required": false},
+    {"id": "ae2additions:disk_chemical_16k", "required": false},
+    {"id": "ae2additions:disk_chemical_64k", "required": false},
+    {"id": "ae2additions:disk_chemical_256k", "required": false},
+    {"id": "ae2additions:disk_chemical_1024k", "required": false},
+    {"id": "ae2additions:disk_chemical_4096k", "required": false},
+    {"id": "ae2additions:disk_chemical_16384k", "required": false},
+    {"id": "ae2additions:disk_chemical_65536k", "required": false}
+  ]
+}

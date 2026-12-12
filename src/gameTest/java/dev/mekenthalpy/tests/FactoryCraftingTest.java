@@ -3,26 +3,43 @@ package dev.mekenthalpy.tests;
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.fluid.EnthalpyFluids;
+import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.machine.ColdFormerBlocks;
+import dev.mekenthalpy.machine.ColdFormerTile;
+import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.FractionatorBlocks;
 import dev.mekenthalpy.machine.FractionatorTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
+import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
+import dev.mekenthalpy.machine.RockMelterBlocks;
+import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.SolidProcessorTile;
+import dev.mekenthalpy.machine.WetSieveBlocks;
+import dev.mekenthalpy.machine.WetSieveTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.security.SecurityMode;
+import mekanism.common.attachments.containers.fluid.AttachedFluids;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.upgrade.MekanismShapedRecipe;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.registries.MekanismFluids;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.util.WorldUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,14 +56,18 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -118,6 +139,12 @@ public final class FactoryCraftingTest {
             TIERS.forEach(tier -> {
                 var source = (FractionatorTile) level.getBlockEntity(pos);
                 source.getInventorySlots(null).get(1).setStack(new ItemStack(Items.IRON_NUGGET, 9));
+                int priorLanes = source.lineCount();
+                if (priorLanes > 1) {
+                    source.getInventorySlots(null).get(2).setStack(new ItemStack(Items.BUCKET));
+                    source.getInventorySlots(RelativeSide.FRONT.getDirection(source.getDirection())).getLast()
+                            .setStack(new ItemStack(Items.GOLD_NUGGET, priorLanes));
+                }
                 var output = craftCarried(test, player, table, source, tier);
                 test.assertTrue(output.getCount() == 1, "A filled machine must produce exactly one factory");
                 place(test, player, pos, output);
@@ -130,11 +157,17 @@ public final class FactoryCraftingTest {
                         "Crafting must inherit native and custom machine components at every tier");
                 test.assertTrue(placed.tank(0, 0).getFluidAmount() == 25_000 && placed.tank(0, 1).isEmpty()
                                 && placed.tank(0, 2).getFluidAmount() == 213 && placed.tank(1, 0).isEmpty()
-                                && placed.getInventorySlots(null).get(1).getCount() == 9,
+                                && placed.getInventorySlots(null).get(1).getCount() == 9
+                                && (tier == FactoryTier.BASIC || placed.getInventorySlots(null).get(2).getStack().is(Items.BUCKET)),
                         "Carried chambers must return to their original roles and lines");
+                var outputs = placed.getInventorySlots(RelativeSide.FRONT.getDirection(placed.getDirection()));
+                test.assertTrue(outputs.size() == tier.processes && outputs.getLast().isEmpty()
+                                && (priorLanes == 1 || ItemStack.matches(outputs.get(priorLanes - 1).getStack(),
+                                        new ItemStack(Items.GOLD_NUGGET, priorLanes))),
+                        "Old residue must remain on its line and newly added outputs must be empty");
             });
             for (var sourceBlock : List.<Block>of(OrganicInfuserBlocks.Variant.MACHINE.block(),
-                    InductionReclaimerBlocks.Variant.MACHINE.block(), InductionReclaimerBlocks.Variant.PULVERIZER.block(),
+                    InductionReclaimerBlocks.Variant.PULVERIZER.block(),
                     SolidProcessorBlocks.Variant.CENTRIFUGE.block())) {
                 test.setBlock(relative, sourceBlock);
                 TileEntityMekanism source = test.getBlockEntity(relative);
@@ -148,11 +181,283 @@ public final class FactoryCraftingTest {
                                 && slots.stream().filter(slot -> !slot.isEmpty()).count() == 1,
                         "A shared output must move past newly added line slots exactly once: " + sourceBlock);
             }
-            LogUtils.getLogger().info("MKE_FACTORY_CRAFT_CARRY_OK 4 successive workbench upgrades, 4 shared-tail layouts");
+            test.setBlock(relative, Blocks.AIR);
+            var originalMelter = new ItemStack(RockMelterBlocks.Variant.BASIC.block());
+            originalMelter.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(List.of(
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(Items.NETHERRACK, 14))));
+            place(test, player, pos, originalMelter);
+            var melter = (RockMelterTile) level.getBlockEntity(pos);
+            var basicSlots = melter.getInventorySlots(null);
+            test.assertTrue(basicSlots.get(3).getCount() == 14 && basicSlots.getLast().isEmpty(),
+                    "A factory item from before the fluid ports must retain its last input");
+            basicSlots.getLast().setStack(new ItemStack(Items.LAVA_BUCKET));
+            var advancedMelter = craftCarried(test, player, table, melter, FactoryTier.ADVANCED);
+            place(test, player, pos, advancedMelter);
+            var upgradedSlots = ((RockMelterTile) level.getBlockEntity(pos)).getInventorySlots(null);
+            test.assertTrue(upgradedSlots.get(3).getCount() == 14 && upgradedSlots.get(4).isEmpty() && upgradedSlots.get(5).isEmpty()
+                            && upgradedSlots.getLast().getStack().is(Items.LAVA_BUCKET),
+                    "Workbench upgrades must move only the outlet bucket past the new inputs");
+            test.setBlock(relative, Blocks.AIR);
+            var originalRefinery = new ItemStack(FractionatorBlocks.Variant.BASIC.block());
+            originalRefinery.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(List.of(
+                    ItemStack.EMPTY, new ItemStack(Items.IRON_NUGGET, 11), new ItemStack(Items.BUCKET), ItemStack.EMPTY, ItemStack.EMPTY)));
+            place(test, player, pos, originalRefinery);
+            var refinery = (FractionatorTile) level.getBlockEntity(pos);
+            var residue = refinery.getInventorySlots(RelativeSide.FRONT.getDirection(refinery.getDirection()));
+            test.assertTrue(ItemStack.matches(residue.getFirst().getStack(), new ItemStack(Items.IRON_NUGGET, 11))
+                            && residue.get(1).isEmpty() && residue.get(2).isEmpty()
+                            && refinery.getInventorySlots(null).get(2).getStack().is(Items.BUCKET),
+                    "Old shared residue and bucket inventory must each restore to their original index");
+            test.setBlock(relative, Blocks.AIR);
+            var originalFormer = new ItemStack(ColdFormerBlocks.Variant.BASIC.block());
+            originalFormer.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(List.of(
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(Items.BASALT, 11))));
+            place(test, player, pos, originalFormer);
+            var former = (ColdFormerTile) level.getBlockEntity(pos);
+            var existing = former.getInventorySlots(null);
+            test.assertTrue(ItemStack.matches(existing.get(4).getStack(), new ItemStack(Items.BASALT, 11)) && existing.getLast().isEmpty(),
+                    "A cold-forming factory made before the inlet slot must retain its last output");
+            existing.getLast().setStack(new ItemStack(Items.WATER_BUCKET));
+            place(test, player, pos, craftCarried(test, player, table, former, FactoryTier.ADVANCED));
+            var upgradedFormer = ((ColdFormerTile) level.getBlockEntity(pos)).getInventorySlots(null);
+            test.assertTrue(upgradedFormer.get(4).getCount() == 11 && upgradedFormer.get(5).isEmpty() && upgradedFormer.get(6).isEmpty()
+                            && upgradedFormer.getLast().getStack().is(Items.WATER_BUCKET),
+                    "A crafted upgrade must keep the existing output and move the inlet container beyond the new outputs");
+            LogUtils.getLogger().info("MKE_FACTORY_CRAFT_CARRY_OK fractionator, melter and cold former buckets survived workbench upgrades");
             test.succeed();
         } finally {
             level.getServer().getPlayerList().remove(player);
         }
+    }
+
+    @GameTest(template = "phase2", batch = "factoryCraftingCarry")
+    public static void workbenchKeepsThirdInputsAndResidueOnEveryTier(GameTestHelper test) {
+        var level = test.getLevel();
+        var local = new BlockPos(1, 1, 1);
+        var pos = test.absolutePos(local);
+        var player = InnovationEquipmentTest.player(test);
+        try {
+            var table = pos.east(2);
+            test.setBlock(local.below(), Blocks.STONE);
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            test.setBlock(local, InductionReclaimerBlocks.Variant.MACHINE.block());
+            InductionReclaimerTile source = test.getBlockEntity(local);
+            var residue = new ItemStack(Items.GOLD_NUGGET, 17);
+            source.getInventorySlots(null).stream().filter(source::isSharedTailingsSlot).findFirst().orElseThrow().setStack(residue.copy());
+            for (var tier : TIERS) {
+                int previousLines = source.lineCount();
+                var inputs = ((InventorySlotInfo) source.getConfig().getConfig(TransmissionType.ITEM).getSlotInfo(DataType.EXTRA)).getSlots();
+                for (int line = 0; line < previousLines; line++) {
+                    inputs.get(line).setStack(new ItemStack(Items.REDSTONE, line + 1));
+                }
+                place(test, player, pos, craftCarried(test, player, table, source, tier));
+                InductionReclaimerTile upgraded = test.getBlockEntity(local);
+                var slots = upgraded.getInventorySlots(null);
+                var additives = ((InventorySlotInfo) upgraded.getConfig().getConfig(TransmissionType.ITEM).getSlotInfo(DataType.EXTRA)).getSlots();
+                for (int line = 0; line < tier.processes; line++) {
+                    var expected = line < previousLines ? new ItemStack(Items.REDSTONE, line + 1) : ItemStack.EMPTY;
+                    test.assertTrue(ItemStack.matches(additives.get(line).getStack(), expected),
+                            "Third ingredient moved to another lane during workbench upgrade to " + tier + ", lane " + line);
+                }
+                test.assertTrue(slots.stream().filter(upgraded::isSharedTailingsSlot).anyMatch(slot -> ItemStack.matches(slot.getStack(), residue))
+                                && slots.stream().filter(slot -> !slot.isEmpty()).count() == previousLines + 1,
+                        "Residue must stay in the common output exactly once after " + tier);
+                source = upgraded;
+            }
+            test.succeed();
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    @GameTest(template = "phase2", batch = "factoryCraftingCarry")
+    public static void workbenchKeepsAllFourBrewerContainerSlotsOutOfNewLanes(GameTestHelper test) {
+        var level = test.getLevel();
+        var local = new BlockPos(1, 1, 1);
+        var pos = test.absolutePos(local);
+        var player = InnovationEquipmentTest.player(test);
+        try {
+            var table = pos.east(2);
+            test.setBlock(local.below(), Blocks.STONE);
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            test.setBlock(local, SolidProcessorBlocks.Variant.BREWER.block());
+            SolidProcessorTile source = test.getBlockEntity(local);
+            var inputFluid = new FluidStack(Fluids.WATER, 3_500);
+            var outputFluid = PotionFluid.dose(new PotionContents(Potions.AWKWARD), 1_750);
+            source.liquid().setStack(inputFluid.copy());
+            source.brewedLiquid().setStack(outputFluid.copy());
+            var containers = List.of(new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.BUCKET),
+                    new ItemStack(Items.GLASS_BOTTLE, 3), PotionContents.createItemStack(Items.POTION, Potions.HEALING));
+            var original = source.getInventorySlots(null);
+            for (int i = 0; i < containers.size(); i++) {
+                original.get(original.size() - containers.size() + i).setStack(containers.get(i).copy());
+            }
+            for (var tier : TIERS) {
+                place(test, player, pos, craftCarried(test, player, table, source, tier));
+                source = test.getBlockEntity(local);
+                test.assertTrue(FluidStack.matches(source.liquid().getFluid(), inputFluid)
+                                && FluidStack.matches(source.brewedLiquid().getFluid(), outputFluid),
+                        "Brewing must keep the exact water and potion contents across dismantling and crafting " + tier);
+                var slots = source.getInventorySlots(null);
+                for (int i = 0; i < containers.size(); i++) {
+                    test.assertTrue(ItemStack.matches(slots.get(slots.size() - containers.size() + i).getStack(), containers.get(i)),
+                            "Brewer container " + i + " moved into a new processing lane after " + tier);
+                }
+                test.assertTrue(slots.stream().filter(slot -> !slot.isEmpty()).count() == containers.size(),
+                        "No container may be duplicated during crafting");
+            }
+            test.succeed();
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    @GameTest(template = "phase2", batch = "factorySettingsCarry")
+    public static void oldCarriedBrewersAndInductionFactoriesRestoreTheOriginalSlots(GameTestHelper test) {
+        var pos = new BlockPos(1, 1, 1);
+        var induction = InductionReclaimerBlocks.Variant.BASIC.block();
+        test.setBlock(pos, induction);
+        InductionReclaimerTile furnace = test.getBlockEntity(pos);
+        var oldSlots = new ArrayList<>(Collections.nCopies(15, ItemStack.EMPTY));
+        oldSlots.set(0, new ItemStack(Items.COPPER_INGOT, 3));
+        oldSlots.set(13, new ItemStack(Items.REDSTONE, 4));
+        oldSlots.set(14, new ItemStack(Items.GOLD_NUGGET, 5));
+        var carried = new ItemStack(induction);
+        carried.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(oldSlots));
+        furnace.applyComponentsFromItemStack(InnovationEquipmentTest.reload(test, carried));
+        var inputs = furnace.getInventorySlots(null);
+        test.assertTrue(inputs.size() == 17 && ItemStack.matches(inputs.getFirst().getStack(), oldSlots.getFirst())
+                        && ItemStack.matches(inputs.get(13).getStack(), oldSlots.get(13))
+                        && ItemStack.matches(inputs.get(14).getStack(), oldSlots.get(14))
+                        && inputs.get(15).isEmpty() && inputs.get(16).isEmpty(),
+                "A pre-three-row factory must retain its original material, shared additive and residue");
+
+        var brewer = SolidProcessorBlocks.Variant.BASIC_BREWING.block();
+        test.setBlock(pos, brewer);
+        SolidProcessorTile factory = test.getBlockEntity(pos);
+        var oldBrewer = new ItemStack(brewer);
+        var reagent = new ItemStack(Items.NETHER_WART, 3);
+        var potion = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
+        oldBrewer.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(List.of(
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, reagent, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, potion)));
+        factory.applyComponentsFromItemStack(InnovationEquipmentTest.reload(test, oldBrewer));
+        var slots = factory.getInventorySlots(null);
+        test.assertTrue(ItemStack.matches(slots.get(3).getStack(), reagent) && ItemStack.matches(slots.get(7).getStack(), potion)
+                        && slots.subList(8, 12).stream().allMatch(slot -> slot.isEmpty()),
+                "The original reagent and last output must survive the addition of four empty bottle slots");
+        test.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "factorySettingsCarry")
+    public static void directUpgradesOfLegacyFactoriesRetainQueuedLiquidAndSharedAdditive(GameTestHelper test) {
+        var furnacePos = new BlockPos(1, 1, 1);
+        var sievePos = furnacePos.east();
+        var furnace = new ItemStack(InductionReclaimerBlocks.Variant.BASIC.block());
+        var items = new ArrayList<>(Collections.nCopies(15, ItemStack.EMPTY));
+        // Only the second lane has the materials for signalum. The old additive belongs there.
+        items.set(5, new ItemStack(Items.COPPER_INGOT, 3));
+        items.set(6, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:silver_ingot"))));
+        items.set(13, new ItemStack(Items.REDSTONE, 4));
+        items.set(14, new ItemStack(Items.GOLD_NUGGET, 5));
+        furnace.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(items));
+        InductionReclaimerTile placed = upgradeLegacyFactory(test, furnacePos, furnace);
+
+        var sieve = new ItemStack(WetSieveBlocks.Variant.BASIC.block());
+        sieve.set(MekanismDataComponents.ATTACHED_FLUIDS, new AttachedFluids(List.of(
+                new FluidStack(Fluids.WATER, 600), new FluidStack(Fluids.LAVA, 325), new FluidStack(Fluids.WATER, 400))));
+        WetSieveTile upgraded = upgradeLegacyFactory(test, sievePos, sieve);
+        var water = upgraded.liquid().extract(1_000, Action.EXECUTE, AutomationType.MANUAL);
+        test.assertTrue(water.getFluid() == Fluids.WATER && water.getAmount() == 1_000 && upgraded.liquid().isEmpty(),
+                "Upgrade must merge both water stacks and keep the other liquid queued");
+        test.runAfterDelay(4, () -> {
+            var additives = ((InventorySlotInfo) placed.getConfig().getConfig(TransmissionType.ITEM).getSlotInfo(DataType.EXTRA)).getSlots();
+            test.assertTrue(additives.size() == 5 && additives.getFirst().isEmpty()
+                            && ItemStack.matches(additives.get(1).getStack(), items.get(13))
+                            && placed.getInventorySlots(null).stream().filter(placed::isSharedTailingsSlot)
+                            .anyMatch(slot -> ItemStack.matches(slot.getStack(), items.get(14))),
+                    "A direct tier upgrade must keep the shared additive available to the correct lane");
+            test.assertTrue(FluidStack.matches(upgraded.liquid().getFluid(), new FluidStack(Fluids.LAVA, 325)),
+                    "The original 325 mB must be available after draining the water");
+            test.succeed();
+        });
+    }
+
+    private static <T extends EnthalpyConfigurableTile> T upgradeLegacyFactory(GameTestHelper test, BlockPos pos, ItemStack previous) {
+        var level = test.getLevel();
+        var grid = CraftingInput.of(3, 3, ingredients(FactoryTier.ADVANCED, previous));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        var output = recipe.value().assemble(grid, level.registryAccess());
+        test.assertTrue(!output.isEmpty(), "Old carried factory must upgrade directly at the workbench: " + previous);
+        test.setBlock(pos, ((BlockItem) output.getItem()).getBlock());
+        T placed = test.getBlockEntity(pos);
+        placed.applyComponentsFromItemStack(InnovationEquipmentTest.reload(test, output));
+        return placed;
+    }
+
+    @GameTest(template = "phase2", batch = "factorySettingsCarry")
+    public static void actualLootRetainsSortingMeltingSourceAndFractionalExperience(GameTestHelper test) {
+        var level = test.getLevel();
+        var registries = level.registryAccess();
+        var pos = new BlockPos(1, 1, 1);
+        var machines = new ArrayList<Block>();
+        for (var recipe : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            var id = recipe.id();
+            if (!id.getNamespace().equals(Enthalpy.MOD_ID) || !id.getPath().startsWith("factory/")) {
+                continue;
+            }
+            machines.add(((BlockItem) recipe.value().getResultItem(registries).getItem()).getBlock());
+            if (id.getPath().startsWith("factory/basic/")) {
+                var previous = recipe.value().getIngredients().get(4).getItems()[0];
+                machines.add(((BlockItem) previous.getItem()).getBlock());
+            }
+        }
+        int sortable = 0;
+        for (var block : machines) {
+            test.setBlock(pos, block);
+            EnthalpyConfigurableTile tile = test.getBlockEntity(pos);
+            var state = tile.saveWithoutMetadata(registries);
+            if (tile instanceof RockMelterTile) {
+                state.putBoolean("mekenthalpy_metalworks_first", true);
+            }
+            boolean storesExperience = block instanceof OrganicInfuserBlocks.InfuserBlock || tile instanceof SolidProcessorTile;
+            if (storesExperience) {
+                state.putInt("mekenthalpy_device_experience", 7);
+                state.putInt("mekenthalpy_device_experience_hundredths", 20);
+            }
+            tile.loadWithComponents(state, registries);
+            var tanks = tile.getFluidTanks(null);
+            for (int tank = 0; tank < tanks.size(); tank++) {
+                // Distinct amounts make a dropped or transposed tank observable, including factory lanes.
+                tanks.get(tank).setStackUnchecked(new FluidStack(Fluids.WATER, 100 + tank));
+            }
+            if (tile.supportsAutoSorting()) {
+                tile.setSorting(true);
+                sortable++;
+            }
+            var drop = Block.getDrops(tile.getBlockState(), level, tile.getBlockPos(), tile, null, new ItemStack(Items.DIAMOND_PICKAXE))
+                    .stream().filter(stack -> stack.is(block.asItem())).findFirst().orElseThrow();
+            test.setBlock(pos, Blocks.AIR);
+            test.setBlock(pos, block);
+            EnthalpyConfigurableTile placed = test.getBlockEntity(pos);
+            placed.applyComponentsFromItemStack(InnovationEquipmentTest.reload(test, drop));
+            var restored = placed.getFluidTanks(null);
+            for (int tank = 0; tank < tanks.size(); tank++) {
+                test.assertTrue(FluidStack.matches(restored.get(tank).getFluid(), new FluidStack(Fluids.WATER, 100 + tank)),
+                        "Lost or moved fluid in tank " + tank + " of " + block);
+            }
+            test.assertTrue(placed.isSorting() == placed.supportsAutoSorting(), "Sorting changed on dismantle: " + block);
+            if (placed instanceof RockMelterTile melter) {
+                test.assertTrue(melter.prefersMetalworks(), "Lost the selected melting source: " + block);
+            }
+            if (storesExperience) {
+                var readback = placed.saveWithoutMetadata(registries);
+                test.assertTrue(readback.getInt("mekenthalpy_device_experience") == 7 && readback.getInt("mekenthalpy_device_experience_hundredths") == 20,
+                        "Missing whole or fractional experience: " + block);
+            }
+        }
+        test.assertTrue(machines.size() == 65 && sortable == 44, "Expected all processors and eleven sortable families at four tiers");
+        LogUtils.getLogger().info("MKE_FACTORY_LOOT_OK {} machine layouts, {} sortable factories", machines.size(), sortable);
+        test.succeed();
     }
 
     private static ItemStack craftCarried(GameTestHelper test, ServerPlayer player, BlockPos table,

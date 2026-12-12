@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "ae2_mega_things:item_disk_drive_1m", "required": false},
+    {"id": "ae2_mega_things:item_disk_drive_4m", "required": false},
+    {"id": "ae2_mega_things:item_disk_drive_16m", "required": false},
+    {"id": "ae2_mega_things:item_disk_drive_64m", "required": false},
+    {"id": "ae2_mega_things:item_disk_drive_256m", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_1k", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_4k", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_16k", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_64k", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_256k", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_1m", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_4m", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_16m", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_64m", "required": false},
+    {"id": "ae2_mega_things:fluid_disk_drive_256m", "required": false}
+  ]
+}

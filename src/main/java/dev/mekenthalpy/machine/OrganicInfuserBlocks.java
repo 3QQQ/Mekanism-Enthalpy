@@ -33,7 +33,7 @@ public final class OrganicInfuserBlocks {
             MENUS.register("organic_infuser", OrganicInfuserTile.class);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<OrganicInfuserTile>> FACTORY_MENU =
             MENUS.register("organic_infusing_factory", OrganicInfuserTile.class,
-                    (id, inventory, tile) -> FactoryGridLayout.DUAL_INPUT.createMenu(OrganicInfuserBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));
+                    (id, inventory, tile) -> FactoryGridLayout.ORGANIC_INFUSING.createMenu(OrganicInfuserBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));
     public static final BlockRegistryObject<InfuserBlock, BlockItem> BLOCK = Variant.MACHINE.block;
 
     private OrganicInfuserBlocks() {

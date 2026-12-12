@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "#mekenthalpy:enchantable/native_holding_equipment",
+    "#mekenthalpy:enchantable/ae2_holding_cells",
+    "#mekenthalpy:enchantable/sophisticated_holding_storage",
+    "#mekenthalpy:enchantable/sophisticated_holding_tanks",
+    "#mekenthalpy:enchantable/sophisticated_holding_backpacks",
+    "mekenthalpy:satchel",
     "mekenthalpy:capacitato",
     "mekenthalpy:experience_crystal",
     "mekenthalpy:flux_capacitor",

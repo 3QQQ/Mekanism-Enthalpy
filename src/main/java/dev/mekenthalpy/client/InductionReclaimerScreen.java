@@ -4,14 +4,13 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import java.math.BigDecimal;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
-import mekanism.common.inventory.container.slot.InventoryContainerSlot;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -60,22 +59,11 @@ public final class InductionReclaimerScreen
     }
 
     @Override
-    protected boolean showLaneNumbers() {
-        return false;
-    }
-
-    @Override
-    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderTooltip(graphics, mouseX, mouseY);
-        if (menu.getCarried().isEmpty() && getWindows().isEmpty()
-                && hoveredSlot instanceof InventoryContainerSlot slot && !slot.hasItem()) {
-            var inventorySlot = slot.getInventorySlot();
-            if (tile.isAdditiveSlot(inventorySlot)) {
-                graphics.renderTooltip(font, Component.translatable("menu.mekenthalpy.additive_input"), mouseX, mouseY);
-            } else if (tile.isSharedTailingsSlot(inventorySlot)) {
-                graphics.renderTooltip(font, Component.translatable("menu.mekenthalpy.shared_tailings"), mouseX, mouseY);
-            }
+    protected Component emptySlotTooltip(IInventorySlot slot) {
+        if (tile.isAdditiveSlot(slot)) {
+            return Component.translatable("menu.mekenthalpy.additive_input");
         }
+        return tile.isSharedTailingsSlot(slot) ? Component.translatable("menu.mekenthalpy.shared_tailings") : null;
     }
 
     @Override

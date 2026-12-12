@@ -38,8 +38,6 @@ public final class RailTransport {
     public static final int ENERGY_RATE = 4_000;
     public static final int FLUID_RATE = 1_000;
     public static final int AIR_CAPACITY = 4_800;
-    static final int MAX_ENERGY_CARGO = ENERGY_CAPACITY * 16;
-    static final int MAX_FLUID_CARGO = FLUID_CAPACITY * 16;
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Enthalpy.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Enthalpy.MOD_ID);
@@ -53,7 +51,7 @@ public final class RailTransport {
     public static final ContainerTypeRegistryObject<RailCargoMenu> CARGO_MENU = MENUS.register("rail_cargo", RailCargoMenu::fromNetwork);
 
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ENERGY =
-            COMPONENTS.registerComponentType("rail_energy", type -> type.persistent(Codec.intRange(0, MAX_ENERGY_CARGO))
+            COMPONENTS.registerComponentType("rail_energy", type -> type.persistent(Codec.intRange(0, Integer.MAX_VALUE))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> AIR =
             COMPONENTS.registerComponentType("rail_air_supply", type -> type.persistent(Codec.intRange(0, AIR_CAPACITY))

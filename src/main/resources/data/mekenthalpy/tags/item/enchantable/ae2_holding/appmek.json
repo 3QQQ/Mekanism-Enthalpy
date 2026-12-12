@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "appmek:chemical_storage_cell_1k", "required": false},
+    {"id": "appmek:chemical_storage_cell_4k", "required": false},
+    {"id": "appmek:chemical_storage_cell_16k", "required": false},
+    {"id": "appmek:chemical_storage_cell_64k", "required": false},
+    {"id": "appmek:chemical_storage_cell_256k", "required": false}
+  ]
+}

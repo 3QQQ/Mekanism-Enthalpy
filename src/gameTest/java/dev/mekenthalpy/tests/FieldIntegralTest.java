@@ -132,8 +132,11 @@ public final class FieldIntegralTest {
                     "The high flux coil stacks with the new integral's energy capacity and transfer speed");
             var enchanted = upgraded.copy();
             enchanted.enchant(HoldingTest.enchantment(test), 4);
-            test.assertTrue(enchanted.getCapability(Capabilities.EnergyStorage.ITEM).getMaxEnergyStored() == 8_000_000,
-                    "Holding still respects the original combined server capacity limit");
+            test.assertTrue(enchanted.getCapability(Capabilities.EnergyStorage.ITEM).getMaxEnergyStored() == 18_000_000,
+                    "Holding must triple the energy capacity already supplied by the integral and coil");
+            InnovationEquipmentTest.fill(enchanted, 9_000_000);
+            test.assertTrue(InnovationEquipmentTest.energy(InnovationEquipmentTest.reload(test, enchanted)) == 9_900_000,
+                    "Energy above the former eight-million storage limit must survive item serialization");
             InnovationEquipmentTest.fill(upgraded, 2_300_000);
             working.setStack(InnovationEquipmentTest.reload(test, upgraded));
             upgraded = working.getStack();

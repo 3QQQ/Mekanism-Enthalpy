@@ -130,7 +130,7 @@ public final class ImmersiveFluidIntegrationTest {
     }
 
     @GameTest(template = "phase2", batch = "immersiveFluidIntegration", timeoutTicks = 103)
-    public static void hempUsesOriginalSeedAndKeepsThePaidCatalystSample(GameTestHelper test) {
+    public static void hempGrowsWithoutFertilizerAndKeepsThePaidSample(GameTestHelper test) {
         var level = test.getLevel();
         var enabled = ModList.get().isLoaded("immersiveengineering");
         var recipe = id("cultivation/hemp");
@@ -145,34 +145,33 @@ public final class ImmersiveFluidIntegrationTest {
         var fluidSide = RelativeSide.BACK.getDirection(tile.getDirection());
         var water = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, fluidSide);
         test.assertTrue(water != null && water.fill(new FluidStack(Fluids.WATER, 250), FluidAction.EXECUTE) == 250
-                        && port(test, tile, RelativeSide.LEFT).insertItem(0, stack("immersiveengineering:seed", 1), false).isEmpty()
-                        && port(test, tile, RelativeSide.RIGHT).insertItem(0, new ItemStack(Items.BONE_MEAL), false).isEmpty(),
-                "Existing sided automation must accept the actual hemp, water and nutrient");
-        tile.energy().setEnergy(240);
+                        && port(test, tile, RelativeSide.LEFT).insertItem(0, stack("immersiveengineering:seed", 1), false).isEmpty(),
+                "Existing sided automation must accept the actual hemp and water");
+        tile.energy().setEnergy(300);
         test.runAfterDelay(14, () -> {
             var saved = tile.saveWithFullMetadata(level.registryAccess());
             String workKey = "mekenthalpy_organic_infusing_work";
             var work = saved.getCompound(workKey);
             var sample = work.getCompound("sample");
             test.assertTrue(work.getInt("ticks") == 10 && work.getString("recipe").equals(recipe.toString())
-                            && sample.getInt("harvest") >= 2 && sample.getInt("harvest") <= 3
+                            && work.getString("catalyst").isEmpty()
+                            && sample.getInt("harvest") >= 1 && sample.getInt("harvest") <= 2
                             && sample.getInt("seed_return") >= 1 && sample.getInt("seed_return") <= 2
                             && tile.energy().getEnergy() == 0,
-                    "Hemp must save its exact first paid sample and the expected catalyst bounds");
+                    "Hemp must save its first paid sample and the expected unfertilized yields");
             var restored = (OrganicInfuserTile) BlockEntity.loadStatic(pos, tile.getBlockState(), saved, level.registryAccess());
             level.setBlockEntity(restored);
             test.assertTrue(restored.saveWithoutMetadata(level.registryAccess()).getCompound(workKey).equals(work),
                     "The trace must preserve the real optional hemp recipe and all its decisions");
-            restored.energy().setEnergy(1_680);
+            restored.energy().setEnergy(2_100);
             test.runAfterDelay(76, () -> {
                 var output = port(test, restored, RelativeSide.FRONT);
                 test.assertTrue(ItemStack.matches(output.getStackInSlot(0), stack("immersiveengineering:hemp_fiber", sample.getInt("harvest")))
                                 && ItemStack.matches(output.getStackInSlot(1), stack("immersiveengineering:seed", sample.getInt("seed_return")))
                                 && port(test, restored, RelativeSide.LEFT).getStackInSlot(0).isEmpty() && restored.liquid().isEmpty()
-                                && port(test, restored, RelativeSide.RIGHT).getStackInSlot(0).getCount()
-                                    == (sample.getBoolean("consume_nutrient") ? 0 : 1)
+                                && port(test, restored, RelativeSide.RIGHT).getStackInSlot(0).isEmpty()
                                 && restored.energy().getEnergy() == 0,
-                        "The original hemp and seed IDs must settle exactly with the stored co-product and nutrient sample");
+                        "The original hemp and seed IDs must settle exactly with the stored sample and no fertilizer");
                 test.succeed();
             });
         });

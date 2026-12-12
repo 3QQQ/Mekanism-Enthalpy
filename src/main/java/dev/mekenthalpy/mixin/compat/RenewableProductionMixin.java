@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = {"mekanism.generators.common.tile.TileEntitySolarGenerator", "mekanism.generators.common.tile.TileEntityWindGenerator",
-        "fr.iglee42.emgenerators.tile.TileEntityLunarGenerator", "com.jerry.meklg.common.tile.generator.TileEntityLargeWindGenerator"}, remap = false)
+        "fr.iglee42.emgenerators.tile.TileEntityLunarGenerator", "com.jerry.meklg.common.tile.generator.TileEntityLargeWindGenerator",
+        "com.CompactMekanismMachines.common.tile.TileEntityCompressedWindGenerator", "jp.example.mekanismgizmo.block.WindFusionBlockEntity",
+        "com.pockyl.mekanismadvancedgenerators.blockentity.SolarGeneratorBlockEntity"}, remap = false)
 abstract class RenewableProductionMixin {
     @WrapOperation(method = "onUpdateServer", at = @At(value = "INVOKE",
             target = "Lmekanism/common/capabilities/energy/BasicEnergyContainer;insert(JLmekanism/api/Action;Lmekanism/api/AutomationType;)J"))

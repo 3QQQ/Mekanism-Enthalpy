@@ -19,6 +19,7 @@ import mekanism.api.RelativeSide;
 import mekanism.api.SerializationConstants;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
@@ -90,19 +91,21 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         var items = configComponent.getConfig(TransmissionType.ITEM);
         var inputSlots = new ArrayList<IInventorySlot>(lineCount() + 1);
         lines.forEach(line -> inputSlots.add(line.input));
-        if (kind.hasReagent()) {
+        if (kind.hasSharedItem()) {
             inputSlots.add(sharedItem);
         }
-        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, List.copyOf(inputSlots)));
-        DataType primary = kind.hasSecondary() ? DataType.OUTPUT_1 : DataType.OUTPUT;
-        items.addSlotInfo(primary, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.primary).toList()));
+        var mainOutputs = lines.stream().<IInventorySlot>map(line -> line.primary).toList();
+        var outputSlots = new ArrayList<>(mainOutputs);
+        DataType primary = kind.hasExtraOutput() ? DataType.OUTPUT_1 : DataType.OUTPUT;
         if (kind.hasExtraOutput()) {
+            items.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, mainOutputs));
             var secondarySlots = new ArrayList<IInventorySlot>(lineCount() + 1);
             if (kind.hasSecondary()) {
                 lines.forEach(line -> secondarySlots.add(line.secondary));
             }
             secondarySlots.add(sharedOutput);
             items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, secondarySlots));
+            outputSlots.addAll(secondarySlots);
             items.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
         }
         if (kind.hasSharedItem()) {
@@ -110,13 +113,17 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             items.setDataType(DataType.EXTRA, RelativeSide.RIGHT);
         }
         if (bulkRecipes != null) {
+            inputSlots.add(inletContainer);
+            inputSlots.add(outletContainer);
+            outputSlots.add(emptiedContainer);
+            outputSlots.add(filledContainer);
             items.addSlotInfo(DataType.INPUT_1, new InventorySlotInfo(true, false, inletContainer));
             items.addSlotInfo(DataType.INPUT_2, new InventorySlotInfo(true, false, outletContainer));
             items.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, emptiedContainer));
             items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, filledContainer));
         }
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, charger));
-        MachinePortRoles.items(items);
+        MachinePortRoles.groupedItems(items, inputSlots, outputSlots);
         items.setDataType(DataType.INPUT, RelativeSide.LEFT);
         items.setDataType(primary, RelativeSide.FRONT);
         items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
@@ -134,10 +141,9 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             DataType port = input ? DataType.INPUT : DataType.OUTPUT;
             fluids.addSlotInfo(port, new FluidSlotInfo(input, !input, liquid));
             fluids.setDataType(port, RelativeSide.BACK);
+            fluids.setCanEject(!input);
         }
-        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -180,13 +186,13 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         var layout = variant.layout();
         int inputX = hasSharedItem ? 64 : 56;
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.POWER_SLOT_X : hasSharedItem ? 39 : 56,
-                factory ? FactoryGridLayout.PRIMARY_INPUT_Y : hasSharedItem ? 35 : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : hasSharedItem ? 39 : 56,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : hasSharedItem ? 35 : 53);
         var allocated = new ArrayList<Line>(variant.lines());
         for (int i = 0; i < variant.lines(); i++) {
-            int x = FactoryGridLayout.processX(i, variant.lines());
+            int x = layout.laneX(i, variant.lines());
             var input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : inputX,
-                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 17);
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
             var primary = OutputInventorySlot.at(listener, factory ? x : 116, factory ? layout.outputY() : 35);
             holder.addSlot(input);
             holder.addSlot(primary);
@@ -199,7 +205,8 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             if (i == 0) {
                 holder.addSlot(charger);
                 if (hasSharedItem) {
-                    sharedItem = new SealableInputSlot(this::acceptsSharedItem, listener, factory ? 7 : 64, factory ? layout.outputY() : 53);
+                    sharedItem = new SealableInputSlot(this::acceptsSharedItem, listener,
+                            factory ? FactoryGridLayout.FLUID_POWER_X : 64, factory ? layout.outputY() : 53);
                     sharedItem.setSlotType(ContainerSlotType.EXTRA);
                     holder.addSlot(sharedItem);
                 }
@@ -208,18 +215,18 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         lines = List.copyOf(allocated);
         if (variant.kind().hasExtraOutput()) {
             int y = factory ? (variant.kind().hasSecondary() ? layout.secondaryOutputY() : layout.outputY()) : 57;
-            sharedOutput = OutputInventorySlot.at(listener, factory ? 7 : 116, y);
+            sharedOutput = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.FLUID_POWER_X : 116, y);
             holder.addSlot(sharedOutput);
         }
         if (variant.kind() == Kind.BREWING) {
-            int offset = FactoryGridLayout.inventoryXOffset(variant.lines());
-            int y = factory ? layout.fluidY + 21 : 71;
-            int inletX = factory ? 37 + offset : 11;
-            int outletX = factory ? 115 + offset : 133;
+            int y = factory ? FactoryGridLayout.FLUID_BUCKET_Y : 71;
+            int returnY = factory ? FactoryGridLayout.FLUID_CONTAINER_RETURN_Y : y;
+            int inletX = factory ? layout.tankX(0, variant.lines()) + 1 : 11;
+            int outletX = factory ? layout.tankX(1, variant.lines()) + 1 : 133;
             inletContainer = new BrewingContainerSlot(liquid, true, listener, inletX, y);
-            emptiedContainer = OutputInventorySlot.at(listener, inletX + 18, y);
+            emptiedContainer = OutputInventorySlot.at(listener, factory ? inletX : inletX + 18, returnY);
             outletContainer = new BrewingContainerSlot(brewOutput, false, listener, outletX, y);
-            filledContainer = OutputInventorySlot.at(listener, outletX + 18, y);
+            filledContainer = OutputInventorySlot.at(listener, factory ? outletX : outletX + 18, returnY);
             emptiedContainer.setSlotOverlay(SlotOverlay.OUTPUT);
             filledContainer.setSlotOverlay(SlotOverlay.OUTPUT);
             holder.addSlot(inletContainer);
@@ -232,6 +239,10 @@ public final class SolidProcessorTile extends ExperienceProducerTile
 
     public SolidProcessorBlocks.Variant variant() {
         return ((SolidProcessorBlocks.ProcessorBlock) getBlockHolder().value()).variant();
+    }
+
+    public boolean isExtraOutputSlot(IInventorySlot slot) {
+        return sharedOutput == slot;
     }
 
     @Override
@@ -495,7 +506,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
                 energyUsed += cost;
                 if (!paid && recipe.itemYields().isPresent()) {
-                    line.sample = recipe.sampleOutput(getLevel().getRandom(), stats.enrichmentChanceBonus());
+                    line.sample = recipe.sampleOutput(getLevel().getRandom(), stats.enrichmentChance());
                     outputs = line.sample;
                 }
                 if (++line.progress >= line.duration) {
@@ -665,15 +676,24 @@ public final class SolidProcessorTile extends ExperienceProducerTile
     }
 
     @Override
+    public void applyInventorySlots(DataComponentInput input, List<IInventorySlot> slots, AttachedItems attached) {
+        // Carried brewers predating the two pairs of bottle slots end at the last processing lane.
+        if (inletContainer != null && attached.size() == upgradeTailStart()) {
+            slots = slots.subList(0, attached.size());
+        }
+        super.applyInventorySlots(input, slots, attached);
+    }
+
+    @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
-        return new UpgradeData(saveWithoutMetadata(registries), sharedTailStart());
+        return new UpgradeData(saveWithoutMetadata(registries), upgradeTailStart());
     }
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
         if (data instanceof UpgradeData snapshot) {
             var state = snapshot.state().copy();
-            int target = sharedTailStart();
+            int target = upgradeTailStart();
             int source = snapshot.sharedTailStart();
             if (target >= 0 && source >= 0 && target != source) {
                 for (Tag entry : state.getList(SerializationConstants.ITEMS, Tag.TAG_COMPOUND)) {
@@ -690,7 +710,8 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
     }
 
-    private int sharedTailStart() {
+    @Override
+    public int upgradeTailStart() {
         // The original lane indices stay fixed. Tier upgrades move only the slots after the last lane.
         var firstSharedSlot = sharedOutput == null ? inletContainer : sharedOutput;
         return firstSharedSlot == null ? -1 : getInventorySlots(null).indexOf(firstSharedSlot);

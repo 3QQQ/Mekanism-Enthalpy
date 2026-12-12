@@ -24,8 +24,9 @@ sourceSets {
     gameTest
 }
 
+def holdingChecks = providers.gradleProperty('holdingChecks').orNull
 def processingBoostChecks = providers.gradleProperty('processingBoostChecks').map { it.toBoolean() }.orElse(false).get()
-if (!processingBoostChecks) {
+if (!processingBoostChecks && holdingChecks == null) {
     tasks.named('processGameTestResources', ProcessResources) {
         // Historical cost and progress fixtures use the pre-amplifier and pre-alignment balance.
         from('src/gameTest/fixtures/legacy_integrals')
@@ -70,6 +71,18 @@ repositories {
             includeModule('com.almostreliable.mods', 'almostunified-neoforge')
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeModule('maven.modrinth', 'sophisticated-storage')
+            includeModule('maven.modrinth', 'sophisticated-core')
+        }
+    }
 }
 
 dependencies {
@@ -78,6 +91,9 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_api_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
     compileOnly("com.almostreliable.mods:almostunified-neoforge:${almost_unified_version}:api") { transitive = false }
+    // Sophisticated Storage 1.21.1-1.6.24.2256 and Sophisticated Core 1.21.1-1.5.44.2506.
+    compileOnly('maven.modrinth:sophisticated-storage:Nvhhh8x5') { transitive = false }
+    compileOnly('maven.modrinth:sophisticated-core:rgBL8ySN') { transitive = false }
     gameTestImplementation sourceSets.main.output
 }
 
@@ -119,6 +135,10 @@ neoForge {
                     : 'mekenthalpytest,mekenthalpycreateqa,mekenthalpyforgeboundqa'
         }
     }
+}
+
+if (holdingChecks != null) {
+    apply from: 'gradle/holding-checks.gradle'
 }
 
 tasks.withType(JavaCompile).configureEach {

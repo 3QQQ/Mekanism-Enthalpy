@@ -3,9 +3,9 @@ package dev.mekenthalpy.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
-import dev.mekenthalpy.machine.OrganicInfuserTile;
-import dev.mekenthalpy.machine.SolidProcessorTile;
+import dev.mekenthalpy.machine.WetSieveTile;
 import java.util.ArrayList;
 import java.util.Collections;
 import mekanism.common.attachments.containers.fluid.AttachedFluids;
@@ -16,7 +16,6 @@ import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.recipe.upgrade.MekanismShapedRecipe;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tier.FactoryTier;
-import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -27,7 +26,6 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.block.EntityBlock;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(value = MekanismShapedRecipe.class, remap = false)
 abstract class FactoryCraftingMixin {
@@ -65,25 +63,36 @@ abstract class FactoryCraftingMixin {
             return output;
         }
         // Mekanism only applies attachments whose sizes match the placed block's layout.
-        if (!(destinationBlock.newBlockEntity(BlockPos.ZERO, destination) instanceof TileEntityMekanism layout)) {
+        if (!(destinationBlock.newBlockEntity(BlockPos.ZERO, destination) instanceof EnthalpyConfigurableTile layout)) {
             return ItemStack.EMPTY;
         }
         if (items != null) {
-            int size = layout.getInventorySlots(null).size();
-            int shared = mekenthalpy$trailingSlots(layout);
-            var existing = items.containers();
-            if (existing.size() < shared || existing.size() > size) {
+            if (!(previous.getBlock() instanceof EntityBlock sourceBlock)
+                    || !(sourceBlock.newBlockEntity(BlockPos.ZERO, base) instanceof EnthalpyConfigurableTile previousLayout)) {
                 return ItemStack.EMPTY;
             }
-            int shiftAt = existing.size() - shared;
+            int size = layout.getInventorySlots(null).size();
+            var existing = items.containers();
+            // Match the installer: the shared slots start after the old lanes, even when more
+            // third-input slots are appended after the residue slot on the new tier.
+            int firstMoved = previousLayout.upgradeTailStart();
+            int offset = firstMoved < 0 ? 0 : layout.upgradeTailStart() - firstMoved;
+            if (existing.size() > previousLayout.getInventorySlots(null).size() || offset < 0 || existing.size() + offset > size) {
+                return ItemStack.EMPTY;
+            }
+            // Preserve the old layout marker until the first server tick can distribute the shared additive.
+            if (previousLayout instanceof InductionReclaimerTile furnace && furnace.hasLegacySharedAdditive(items)) {
+                size = existing.size() + offset;
+            }
             var contents = new ArrayList<>(Collections.nCopies(size, ItemStack.EMPTY));
             for (int slot = 0; slot < existing.size(); slot++) {
-                int target = slot < shiftAt ? slot : size - shared + slot - shiftAt;
+                int target = slot < firstMoved ? slot : slot + offset;
                 contents.set(target, existing.get(slot).copy());
             }
             output.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(contents));
         }
-        if (fluids != null) {
+        // A sieve carries queued legacy liquids after its single active tank. Placement restores the full list.
+        if (fluids != null && !(layout instanceof WetSieveTile)) {
             int size = layout.getFluidTanks(null).size();
             if (fluids.size() > size) {
                 return ItemStack.EMPTY;
@@ -95,13 +104,5 @@ abstract class FactoryCraftingMixin {
             output.set(MekanismDataComponents.ATTACHED_FLUIDS, new AttachedFluids(contents));
         }
         return output;
-    }
-
-    @Unique
-    private static int mekenthalpy$trailingSlots(TileEntityMekanism layout) {
-        if (layout instanceof InductionReclaimerTile || layout instanceof OrganicInfuserTile) {
-            return 2;
-        }
-        return layout instanceof SolidProcessorTile tile && tile.variant().kind().hasExtraOutput() ? 1 : 0;
     }
 }

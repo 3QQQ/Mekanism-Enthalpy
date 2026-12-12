@@ -12,6 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 final class SatchelScreen extends AbstractContainerScreen<SatchelMenu> {
     private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
     private final Button[] controls = new Button[4];
+    private Button previous;
+    private Button next;
 
     SatchelScreen(SatchelMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -23,6 +25,11 @@ final class SatchelScreen extends AbstractContainerScreen<SatchelMenu> {
     protected void init() {
         super.init();
         if (!menu.filtering()) {
+            if (menu.pages() > 1) {
+                previous = addPageButton("<", "previous_page", 118, SatchelMenu.PREVIOUS_PAGE);
+                next = addPageButton(">", "next_page", 157, SatchelMenu.NEXT_PAGE);
+                updatePages();
+            }
             return;
         }
         for (int i = 0; i < controls.length; i++) {
@@ -38,11 +45,24 @@ final class SatchelScreen extends AbstractContainerScreen<SatchelMenu> {
         updateControls();
     }
 
+    private Button addPageButton(String text, String hint, int x, int action) {
+        var button = Button.builder(Component.literal(text), clicked -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action))
+                .bounds(leftPos + x, topPos + 2, 13, 13).tooltip(Tooltip.create(label(hint))).build();
+        return addRenderableWidget(button);
+    }
+
     @Override
     protected void containerTick() {
         if (menu.filtering()) {
             updateControls();
+        } else if (menu.pages() > 1) {
+            updatePages();
         }
+    }
+
+    private void updatePages() {
+        previous.active = menu.page() > 0;
+        next.active = menu.page() + 1 < menu.pages();
     }
 
     private void updateControls() {
@@ -69,6 +89,25 @@ final class SatchelScreen extends AbstractContainerScreen<SatchelMenu> {
         graphics.blit(TEXTURE, leftPos, topPos + top, 0, 126, imageWidth, 96);
         if (menu.filtering()) {
             graphics.fill(leftPos + 7, topPos + 17, leftPos + 169, topPos + 35, 0xFFC6C6C6);
+        } else {
+            for (int slot = menu.visibleSlots(); slot < 9 * menu.rows(); slot++) {
+                int x = leftPos + 7 + 18 * (slot % 9);
+                int y = topPos + 17 + 18 * (slot / 9);
+                graphics.fill(x, y, x + 18, y + 18, 0xFFC6C6C6);
+            }
         }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (menu.pages() <= 1) {
+            super.renderLabels(graphics, mouseX, mouseY);
+            return;
+        }
+        int color = 0x404040;
+        graphics.drawString(font, font.plainSubstrByWidth(title.getString(), 106), titleLabelX, titleLabelY, color, false);
+        String page = (menu.page() + 1) + "/" + menu.pages();
+        graphics.drawString(font, page, 144 - font.width(page) / 2, titleLabelY, color, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, color, false);
     }
 }

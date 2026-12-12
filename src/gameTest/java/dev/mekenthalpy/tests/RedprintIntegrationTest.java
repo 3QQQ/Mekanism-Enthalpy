@@ -5,6 +5,8 @@ import dev.mekenthalpy.machine.BufferBlocks;
 import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks.Variant;
 import dev.mekenthalpy.machine.FluidTransposerTile;
+import dev.mekenthalpy.machine.InductionReclaimerBlocks;
+import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import java.util.function.Consumer;
 import mekanism.api.RelativeSide;
@@ -47,10 +49,26 @@ public final class RedprintIntegrationTest {
     private static final BlockPos TARGET = new BlockPos(2, 1, 1);
 
     @GameTest(template = "phase2", batch = "nativeConfigCard")
+    public static void inductionAndPulverizingSettingsOnlyTransferWithinTheSameFamily(GameTestHelper test) {
+        var furnace = InductionReclaimerBlocks.Variant.BASIC.block();
+        var mill = InductionReclaimerBlocks.Variant.ADVANCED_PULVERIZING.block();
+        test.setBlock(SOURCE, furnace);
+        test.setBlock(TARGET, mill);
+        InductionReclaimerTile source = test.getBlockEntity(SOURCE);
+        InductionReclaimerTile target = test.getBlockEntity(TARGET);
+        test.assertTrue(source.isConfigurationDataCompatible(InductionReclaimerBlocks.Variant.ULTIMATE.block())
+                        && target.isConfigurationDataCompatible(InductionReclaimerBlocks.Variant.PULVERIZER.block())
+                        && !source.isConfigurationDataCompatible(mill) && !target.isConfigurationDataCompatible(furnace),
+                "Different machine families must not share the third input or sorting configuration");
+        test.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "nativeConfigCard")
     public static void nativeMekCardCopiesOrientationRelativeSettingsAcrossMkeFactoryTiers(GameTestHelper test) {
         var level = test.getLevel();
         var source = transposer(test, SOURCE, Variant.MACHINE, Direction.NORTH);
         var target = transposer(test, TARGET, Variant.ADVANCED, Direction.EAST);
+        target.setSorting(true);
         configure(source);
         source.inputTank().setStack(new FluidStack(Fluids.WATER, 1_000));
         source.energy().setEnergy(3_100);
@@ -68,11 +86,11 @@ public final class RedprintIntegrationTest {
             player.setShiftKeyDown(false);
             test.assertTrue(click(player, target.getBlockPos(), Direction.UP).consumesAction() && configured(target),
                     "The native card must paste redstone, sided ports and ejection into a different tier");
-            test.assertTrue(target.getDirection() == Direction.EAST && target.energy().getEnergy() == 1_700
+            test.assertTrue(target.isSorting() && target.getDirection() == Direction.EAST && target.energy().getEnergy() == 1_700
                             && target.inputTank(4).getFluidAmount() == 250 && target.inputTank(0).isEmpty()
                             && target.getInventorySlots(null).get(0).getStack().getCount() == 2
                             && source.inputTank().getFluidAmount() == 1_000 && source.energy().getEnergy() == 3_100,
-                    "The facing, items, energy and separate fluid tanks must stay at their original machines");
+                    "A single-machine card must preserve factory sorting, facing, items, energy and separate fluid tanks");
             test.succeed();
         } finally {
             remove(player);
@@ -82,7 +100,8 @@ public final class RedprintIntegrationTest {
     @GameTest(template = "phase2", batch = "redprintPlace", timeoutTicks = 120)
     public static void aSavedRedprintAppliesOnOrdinaryOffhandPlacementAndKeepsItsData(GameTestHelper test) {
         var level = test.getLevel();
-        var source = transposer(test, SOURCE, Variant.MACHINE, Direction.NORTH);
+        var source = transposer(test, SOURCE, Variant.ADVANCED, Direction.NORTH);
+        source.setSorting(true);
         configure(source);
         var pos = test.absolutePos(TARGET);
         level.removeBlock(pos, false);
@@ -101,8 +120,8 @@ public final class RedprintIntegrationTest {
             test.runAfterDelay(12, () -> {
                 try {
                     var placed = (FluidTransposerTile) level.getBlockEntity(pos);
-                    test.assertTrue(configured(placed) && placed.inputTank().isEmpty() && placed.energy().getEnergy() == 0,
-                            "The newly placed factory must receive only the recorded settings");
+                    test.assertTrue(configured(placed) && placed.isSorting() && placed.inputTank().isEmpty() && placed.energy().getEnergy() == 0,
+                            "A redprint from another factory tier must carry sorting and the other settings without the inventory");
                     test.assertTrue(saved.getCount() == 1 && snapshot.equals(saved.get(MekanismDataComponents.CONFIGURATION_DATA))
                                     && player.getUUID().equals(placed.getOwnerUUID()),
                             "Automatic placement must leave the reusable card stored and the machine owned by its placer");

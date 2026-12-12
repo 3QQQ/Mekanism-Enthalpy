@@ -176,8 +176,8 @@ public final class AddonTankTest {
         var longStorage = new ItemStack(MekanismBlocks.BASIC_CHEMICAL_TANK.get());
         longStorage.enchant(HoldingTest.enchantment(test), 4);
         long large = 9_007_199_254_740_993L;
-        test.assertTrue(Holding.capacity(longStorage, large, large) == large * 3
-                        && Holding.capacity(longStorage, Long.MAX_VALUE / 2 + 1, Long.MAX_VALUE / 2 + 1) == Long.MAX_VALUE,
+        test.assertTrue(Holding.capacity(longStorage, large) == large * 3
+                        && Holding.capacity(longStorage, Long.MAX_VALUE / 2 + 1) == Long.MAX_VALUE,
                 "Large chemical capacities must use the exact long amount and saturate at Long.MAX_VALUE");
         test.succeed();
     }

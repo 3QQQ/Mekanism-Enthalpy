@@ -16,6 +16,6 @@ abstract class NativeEnergyCubeItemMixin implements NativeStorageHolding.CubeIte
             @At(value = "INVOKE", target = "Lmekanism/common/tier/EnergyCubeTier;getMaxEnergy()J"),
             @At(value = "INVOKE", target = "Lcom/jerry/mekextras/common/tier/ECTier;getMaxEnergy()J")})
     private long mekenthalpy$showHoldingCapacity(long capacity, ItemStack stack) {
-        return NativeStorageHolding.supports(stack.getItem()) ? Holding.capacity(stack, capacity, capacity) : capacity;
+        return NativeStorageHolding.supports(stack.getItem()) ? Holding.capacity(stack, capacity) : capacity;
     }
 }

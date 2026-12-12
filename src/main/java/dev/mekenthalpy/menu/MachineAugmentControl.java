@@ -2,13 +2,19 @@ package dev.mekenthalpy.menu;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.ExperienceSource;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import dev.mekenthalpy.upgrade.MachineUpgrades.CompatibleAugment;
+import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 import dev.mekenthalpy.upgrade.UpgradeTooltips;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import java.util.Arrays;
+import java.util.List;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.Mekanism;
 import mekanism.common.inventory.container.SelectedWindowData;
@@ -16,6 +22,7 @@ import mekanism.common.inventory.container.sync.SyncableByteArray;
 import mekanism.common.inventory.container.sync.SyncableItemStack;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -58,6 +65,15 @@ public final class MachineAugmentControl {
                     if (context.player() instanceof ServerPlayer player) {
                         claimExperience(player, packet.menuId());
                     }
+                })
+                .playToServer(CompatibilityPage.TYPE, CompatibilityPage.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        var menu = usableMenu(player, packet.menuId());
+                        if (menu != null && ((MenuView) menu).mekenthalpy$parts() instanceof View view) {
+                            view.trackCompatibility = packet.open();
+                            menu.broadcastChanges();
+                        }
+                    }
                 });
     }
 
@@ -97,7 +113,7 @@ public final class MachineAugmentControl {
     @Nullable
     private static MekanismTileContainer<?> usableMenu(ServerPlayer player, int menuId) {
         return player.containerMenu instanceof MekanismTileContainer<?> menu && menu.containerId == menuId
-                && canUse(player, menu.getTileEntity()) ? menu : null;
+                && canUse(player, menu) ? menu : null;
     }
 
     @Nullable
@@ -105,12 +121,21 @@ public final class MachineAugmentControl {
         return machine instanceof ExperienceSource source ? source : NativeProcessingExperience.find(machine);
     }
 
-    static boolean canUse(Player player, TileEntityMekanism machine) {
+    private static boolean canUse(Player player, MekanismTileContainer<?> menu) {
+        var machine = menu.getTileEntity();
         var level = machine.getLevel();
         var pos = machine.getBlockPos();
-        return level != null && !player.isSpectator() && !machine.isRemoved() && player.level() == level
-                && player.canInteractWithBlock(pos, 0) && level.hasChunkAt(pos) && level.getBlockEntity(pos) == machine
-                && IBlockSecurityUtils.INSTANCE.canAccess(player, level, pos, machine);
+        if (level == null || player.isSpectator() || machine.isRemoved() || player.level() != level
+                || !level.hasChunkAt(pos) || level.getBlockEntity(pos) != machine
+                || MultiblockGeneratorSupport.isPart(machine) && !MultiblockGeneratorSupport.ready(machine)
+                || !IBlockSecurityUtils.INSTANCE.canAccess(player, level, pos, machine)) return false;
+        var view = ((MenuView) menu).mekenthalpy$parts();
+        if (view == null || view.accessPort == null) return player.canInteractWithBlock(pos, 0);
+        var portPos = view.accessPort;
+        if (!player.canInteractWithBlock(portPos, 0) || !level.hasChunkAt(portPos)) return false;
+        var port = level.getBlockEntity(portPos);
+        return MultiblockGeneratorSupport.connectsToController(port, machine)
+                && IBlockSecurityUtils.INSTANCE.canAccess(player, level, portPos, port);
     }
 
     static boolean canEquip(TileEntityMekanism machine) {
@@ -120,7 +145,12 @@ public final class MachineAugmentControl {
     private static void changePart(AbstractContainerMenu menu, TileEntityMekanism machine, int slot, ServerPlayer player) {
         var carried = menu.getCarried();
         if (carried.isEmpty()) {
-            menu.setCarried(slot == 0 ? MachineUpgrades.removeComponent(machine) : MachineUpgrades.removeAugment(machine, slot - 1));
+            var removed = slot == 0 ? MachineUpgrades.removeComponent(machine) : MachineUpgrades.removeAugment(machine, slot - 1);
+            if (removed.isEmpty() && MultiblockGeneratorSupport.isPart(machine)
+                    && !(slot == 0 ? MachineUpgrades.component(machine) : MachineUpgrades.augment(machine, slot - 1)).isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.mekenthalpy.multiblock_drain_before_removal"), true);
+            }
+            menu.setCarried(removed);
         } else if (canEquip(machine)) {
             var result = MachineUpgrades.installMachinePart(machine, carried, slot - 1);
             if (result == MachineUpgrades.InstallResult.INSTALLED) {
@@ -154,7 +184,7 @@ public final class MachineAugmentControl {
         // The server sends the exact remainder through normal menu synchronization.
         if (!(player instanceof ServerPlayer serverPlayer)) return UpgradeTooltips.isClientMachinePart(source);
         if (!MachineUpgrades.isMachinePart(serverPlayer.serverLevel(), source)) return false;
-        if (serverPlayer.containerMenu != menu || !canUse(player, tile)) return true;
+        if (serverPlayer.containerMenu != menu || !canUse(player, menu)) return true;
         var remainder = source.copy();
         var result = MachineUpgrades.installMachinePart(tile, remainder, -1);
         if (result == MachineUpgrades.InstallResult.INSTALLED) {
@@ -173,12 +203,31 @@ public final class MachineAugmentControl {
     }
 
     public static final class View {
+        private static final byte[] NOT_TRACKING = new byte[0];
+        private static final StreamCodec<ByteBuf, InstallResult> AVAILABILITY_CODEC =
+                ByteBufCodecs.VAR_INT.map(index -> InstallResult.values()[index], InstallResult::ordinal);
+        private static final StreamCodec<ByteBuf, List<CompatibleAugment>> COMPATIBILITY_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, CompatibleAugment::item,
+                ResourceLocation.STREAM_CODEC, CompatibleAugment::requiredComponent,
+                ByteBufCodecs.VAR_INT, CompatibleAugment::installed,
+                ByteBufCodecs.VAR_INT, CompatibleAugment::limit,
+                AVAILABILITY_CODEC, CompatibleAugment::availability,
+                CompatibleAugment::new
+        ).apply(ByteBufCodecs.list());
+
         private final ItemStack[] parts = new ItemStack[PARTS];
         private MachineAugmentPreview preview = MachineAugmentPreview.EMPTY;
+        private boolean trackCompatibility;
+        @Nullable private BlockPos accessPort;
+        private final MachineUpgrades.AugmentCatalogue catalogue;
+        @Nullable private List<CompatibleAugment> lastSent;
+        private byte[] encodedCompatibility = NOT_TRACKING;
+        @Nullable private List<CompatibleAugment> compatibleAugments;
 
         public View(MekanismTileContainer<?> menu) {
             Arrays.fill(parts, ItemStack.EMPTY);
             var machine = menu.getTileEntity();
+            catalogue = new MachineUpgrades.AugmentCatalogue(machine);
             for (int slot = 0; slot < parts.length; slot++) {
                 int index = slot;
                 menu.track(SyncableItemStack.create(
@@ -187,10 +236,16 @@ public final class MachineAugmentControl {
             }
             menu.track(SyncableByteArray.create(() -> MachineAugmentPreview.capture(machine).pack(),
                     data -> preview = MachineAugmentPreview.unpack(data)));
+            menu.track(SyncableByteArray.create(() -> trackCompatibility && !machine.isRemoved() ? packCompatibility() : NOT_TRACKING,
+                    data -> compatibleAugments = unpackCompatibility(data)));
         }
 
         public ItemStack part(int slot) {
             return parts[slot];
+        }
+
+        public void openedFromPort(BlockPos position) {
+            accessPort = position.immutable();
         }
 
         public boolean showTab() {
@@ -207,6 +262,58 @@ public final class MachineAugmentControl {
 
         public MachineAugmentPreview preview() {
             return preview;
+        }
+
+        @Nullable
+        public List<CompatibleAugment> compatibleAugments() {
+            return compatibleAugments;
+        }
+
+        public void clearCompatibility() {
+            compatibleAugments = null;
+        }
+
+        private byte[] packCompatibility() {
+            var entries = catalogue.entries();
+            if (entries != lastSent) {
+                var buffer = Unpooled.buffer();
+                try {
+                    COMPATIBILITY_CODEC.encode(buffer, entries);
+                    encodedCompatibility = ByteBufUtil.getBytes(buffer);
+                    lastSent = entries;
+                } finally {
+                    buffer.release();
+                }
+            }
+            return encodedCompatibility;
+        }
+
+        @Nullable
+        private static List<CompatibleAugment> unpackCompatibility(byte[] data) {
+            if (data.length == 0) {
+                return null;
+            }
+            var buffer = Unpooled.wrappedBuffer(data);
+            try {
+                return List.copyOf(COMPATIBILITY_CODEC.decode(buffer));
+            } finally {
+                buffer.release();
+            }
+        }
+    }
+
+    public record CompatibilityPage(int menuId, boolean open) implements CustomPacketPayload {
+        public static final Type<CompatibilityPage> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_augment_compatibility"));
+        private static final StreamCodec<ByteBuf, CompatibilityPage> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, CompatibilityPage::menuId,
+                ByteBufCodecs.BOOL, CompatibilityPage::open,
+                CompatibilityPage::new
+        );
+
+        @Override
+        public Type<CompatibilityPage> type() {
+            return TYPE;
         }
     }
 

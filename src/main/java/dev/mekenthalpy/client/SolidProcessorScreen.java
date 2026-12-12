@@ -4,7 +4,7 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
-import java.util.List;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
@@ -23,9 +23,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class SolidProcessorScreen extends FactoryProcessingScreen<SolidProcessorTile> {
     public SolidProcessorScreen(MekanismTileContainer<SolidProcessorTile> menu, Inventory inventory, Component title) {
         super(menu, inventory, title, menu.getTileEntity().lineCount(), menu.getTileEntity().variant().layout());
-        if (factory && tile.variant().kind() != Kind.BREWING) {
-            inventoryLabelY = tile.variant().kind().hasSecondary() ? 95 : 75;
-        } else if (!factory && tile.variant().kind() == Kind.BREWING) {
+        if (!factory && tile.variant().kind() == Kind.BREWING) {
             imageHeight += SolidProcessorBlocks.BREWER_INVENTORY_OFFSET;
             inventoryLabelY += SolidProcessorBlocks.BREWER_INVENTORY_OFFSET;
         }
@@ -45,10 +43,11 @@ public final class SolidProcessorScreen extends FactoryProcessingScreen<SolidPro
         if (factory) {
             addFactoryPower(tile.energy());
             if (kind == Kind.BREWING) {
-                addFluidPort(Component.translatable("menu.mekenthalpy.fluid_in"), 2, List.of(tile.liquid()));
-                addFluidPort(Component.translatable("menu.mekenthalpy.fluid_out"), 2, List.of(tile.brewedLiquid()));
+                addFactoryFluidTank(0, tile.liquid(), Component.translatable("menu.mekenthalpy.fluid_in"));
+                addFactoryFluidTank(1, tile.brewedLiquid(), Component.translatable("menu.mekenthalpy.fluid_out"));
             } else if (kind.hasTank()) {
-                addSharedFluidPort(tile.liquid());
+                addFactoryFluidTank(0, tile.liquid(), Component.translatable(kind.hasFluidInput()
+                        ? "menu.mekenthalpy.fluid_in" : "menu.mekenthalpy.fluid_out"));
             }
         } else {
             addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
@@ -65,12 +64,12 @@ public final class SolidProcessorScreen extends FactoryProcessingScreen<SolidPro
     }
 
     @Override
-    protected boolean showLaneNumbers() {
-        return false;
+    protected double laneProgress(int line) {
+        return tile.scaledProgress(line);
     }
 
     @Override
-    protected double laneProgress(int line) {
-        return tile.scaledProgress(line);
+    protected Component emptySlotTooltip(IInventorySlot slot) {
+        return tile.isExtraOutputSlot(slot) ? Component.translatable("menu.mekenthalpy.byproduct_output") : null;
     }
 }

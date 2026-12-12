@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.item.AugmentableEquipment;
 import dev.mekenthalpy.item.EquipmentAugment;
+import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
@@ -34,10 +35,13 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 public final class SatchelItem extends Item implements AugmentableEquipment {
     static final int BASE_SLOTS = 9;
     static final int HARDENED_SLOTS = 18;
+    private static final int MAX_SLOTS = 256; // ItemContainerContents slot limit.
     static final int AUTO = 1;
     static final int ALLOW = 2;
     static final int EXACT = 4;
@@ -88,11 +92,13 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
         if (player instanceof ServerPlayer serverPlayer) {
             int inventorySlot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
             int capacity = size(bag);
+            int storedSlots = Math.max(capacity, storedSlots(bag));
             Component title = filtering ? Component.translatable("menu.mekenthalpy.satchel.filter") : bag.getHoverName();
             serverPlayer.openMenu(new SimpleMenuProvider(
-                    (id, inventory, owner) -> new SatchelMenu(id, inventory, inventorySlot, capacity, filtering), title), data -> {
+                    (id, inventory, owner) -> new SatchelMenu(id, inventory, inventorySlot, capacity, storedSlots, filtering), title), data -> {
                         data.writeVarInt(inventorySlot);
                         data.writeVarInt(capacity);
+                        data.writeVarInt(storedSlots);
                         data.writeBoolean(filtering);
                     });
         }
@@ -100,11 +106,29 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
     }
 
     public static int size(ItemStack bag) {
+        return Math.min(MAX_SLOTS, Holding.capacity(bag, integralSlots(bag)));
+    }
+
+    private static int integralSlots(ItemStack bag) {
         var integral = bag.get(PortableEquipment.SATCHEL_INTEGRAL);
         if (integral != null) {
             return integral.rows() * BASE_SLOTS;
         }
         return bag.getOrDefault(PortableEquipment.SATCHEL_HARDENED, false) ? HARDENED_SLOTS : BASE_SLOTS;
+    }
+
+    private static int storedSlots(ItemStack bag) {
+        return bag.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).getSlots();
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return stack.is(Holding.CONTAINERS) || super.isEnchantable(stack);
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 10;
     }
 
     @Override
@@ -119,7 +143,7 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
         if (rows == 0) {
             return InstallResult.WRONG_MACHINE;
         }
-        if (rows * BASE_SLOTS <= size(bag)) {
+        if (rows * BASE_SLOTS <= integralSlots(bag)) {
             return InstallResult.OCCUPIED_SLOT;
         }
         bag.set(PortableEquipment.SATCHEL_INTEGRAL, new Integral(source.copyWithCount(1), rows));
@@ -129,7 +153,7 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
 
     @Override
     public boolean isHardened(ItemStack stack) {
-        return size(stack) > BASE_SLOTS;
+        return integralSlots(stack) > BASE_SLOTS;
     }
 
     @Override
@@ -146,8 +170,7 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
 
     @Override
     public boolean canRemoveHardening(ItemStack stack) {
-        var contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        return installedAugment(stack) == null && contents.stream().skip(BASE_SLOTS).noneMatch(item -> !item.isEmpty());
+        return installedAugment(stack) == null && storedSlots(stack) <= Holding.capacity(stack, BASE_SLOTS);
     }
 
     @Override
@@ -244,14 +267,25 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
             return;
         }
         var open = player.containerMenu instanceof SatchelMenu menu ? menu.openStorage(bag) : null;
-        var storage = open == null ? inventory(bag, size(bag), false) : open;
-        var remainder = storage.addItem(stack);
+        int capacity = size(bag);
+        var storage = open == null ? inventory(bag, Math.max(capacity, storedSlots(bag)), false) : open;
+        ItemStack remainder;
+        if (storage.getContainerSize() == capacity) {
+            remainder = storage.addItem(stack);
+        } else {
+            remainder = ItemHandlerHelper.insertItemStacked(new InvWrapper(storage) {
+                @Override
+                public int getSlots() {
+                    return capacity;
+                }
+            }, stack, false);
+        }
         // ItemEntity.playerTouch holds this exact reference for its native pickup pass.
         stack.setCount(remainder.getCount());
     }
 
     private static boolean matchesFilter(ItemStack bag, ItemStack stack) {
-        var augment = EquipmentAugment.filter(size(bag) > BASE_SLOTS, bag.get(PortableEquipment.SATCHEL_AUGMENT), IngressFilter.Kind.ITEM);
+        var augment = EquipmentAugment.filter(integralSlots(bag) > BASE_SLOTS, bag.get(PortableEquipment.SATCHEL_AUGMENT), IngressFilter.Kind.ITEM);
         if (augment != null) {
             return augment.admits(stack);
         }

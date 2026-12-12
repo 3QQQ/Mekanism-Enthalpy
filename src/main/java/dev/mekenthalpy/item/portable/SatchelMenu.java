@@ -16,38 +16,51 @@ public final class SatchelMenu extends AbstractContainerMenu {
     public static final int TOGGLE_ALLOW = 1;
     public static final int TOGGLE_EXACT = 2;
     public static final int REMOVE_INTEGRAL = 3;
+    public static final int PREVIOUS_PAGE = 4;
+    public static final int NEXT_PAGE = 5;
+    private static final int PAGE_SLOTS = 54;
 
     private final Inventory inventory;
     private final int sourceIndex;
     private final ItemStack bag;
     private final boolean filtering;
     private final SimpleContainer storage;
+    private final int capacity;
     private final int slotCount;
     private final DataSlot settings = DataSlot.standalone();
+    private final DataSlot page = DataSlot.standalone();
 
     static SatchelMenu fromNetwork(int id, Inventory playerItems, RegistryFriendlyByteBuf data) {
-        return new SatchelMenu(id, playerItems, data.readVarInt(), data.readVarInt(), data.readBoolean());
+        return new SatchelMenu(id, playerItems, data.readVarInt(), data.readVarInt(), data.readVarInt(), data.readBoolean());
     }
 
-    SatchelMenu(int id, Inventory inventory, int sourceIndex, int capacity, boolean filtering) {
+    SatchelMenu(int id, Inventory inventory, int sourceIndex, int capacity, int storedSlots, boolean filtering) {
         super(PortableEquipment.SATCHEL_MENU.get(), id);
         this.inventory = inventory;
         this.sourceIndex = sourceIndex;
         this.bag = inventory.getItem(sourceIndex);
         this.filtering = filtering;
-        this.slotCount = filtering ? SatchelItem.BASE_SLOTS : capacity;
+        this.capacity = capacity;
+        this.slotCount = filtering ? SatchelItem.BASE_SLOTS : storedSlots;
         this.storage = inventory.player.level().isClientSide() ? new SimpleContainer(slotCount)
                 : SatchelItem.inventory(bag, slotCount, filtering);
         for (int i = 0; i < slotCount; i++) {
-            addSlot(new Slot(storage, i, 8 + 18 * (i % 9), (filtering ? 36 : 18) + 18 * (i / 9)) {
+            int slot = i;
+            int localIndex = i % PAGE_SLOTS;
+            addSlot(new Slot(storage, slot, 8 + 18 * (localIndex % 9), (filtering ? 36 : 18) + 18 * (localIndex / 9)) {
+                @Override
+                public boolean isActive() {
+                    return slot / PAGE_SLOTS == page();
+                }
+
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !filtering && SatchelItem.accepts(stack);
+                    return !filtering && isActive() && slot < capacity && SatchelItem.accepts(stack);
                 }
 
                 @Override
                 public boolean mayPickup(Player player) {
-                    return !filtering;
+                    return !filtering && isActive();
                 }
             });
         }
@@ -70,11 +83,24 @@ public final class SatchelMenu extends AbstractContainerMenu {
             });
         }
         addDataSlot(settings);
+        addDataSlot(page);
         updateSettings();
     }
 
     public int rows() {
-        return filtering ? 2 : slotCount / 9;
+        return filtering ? 2 : Math.ceilDiv(Math.min(slotCount, PAGE_SLOTS), 9);
+    }
+
+    public int page() {
+        return page.get();
+    }
+
+    public int pages() {
+        return Math.ceilDiv(slotCount, PAGE_SLOTS);
+    }
+
+    public int visibleSlots() {
+        return Math.min(PAGE_SLOTS, slotCount - page() * PAGE_SLOTS);
     }
 
     public boolean filtering() {
@@ -87,7 +113,7 @@ public final class SatchelMenu extends AbstractContainerMenu {
 
     private void updateSettings() {
         if (!inventory.player.level().isClientSide()) {
-            settings.set(SatchelItem.mode(bag) | (SatchelItem.size(bag) > SatchelItem.BASE_SLOTS ? SatchelItem.HARDENED : 0));
+            settings.set(SatchelItem.mode(bag) | (PortableEquipment.SATCHEL.get().isHardened(bag) ? SatchelItem.HARDENED : 0));
         }
     }
 
@@ -99,7 +125,7 @@ public final class SatchelMenu extends AbstractContainerMenu {
     public boolean stillValid(Player player) {
         return player == inventory.player && !player.isSpectator() && (player.level().isClientSide()
                 || (inventory.getItem(sourceIndex) == bag && bag.is(PortableEquipment.SATCHEL.get())
-                    && (filtering || slotCount == SatchelItem.size(bag))
+                    && (filtering || capacity == SatchelItem.size(bag))
                     && IItemSecurityUtils.INSTANCE.canAccess(player, bag)));
     }
 
@@ -111,7 +137,8 @@ public final class SatchelMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int index, int button, ClickType type, Player player) {
-        if (!stillValid(player) || (type == ClickType.SWAP && button == sourceIndex)) {
+        if (!stillValid(player) || (type == ClickType.SWAP && button == sourceIndex)
+                || index >= 0 && index < slotCount && !getSlot(index).isActive()) {
             return;
         }
         if (filtering && index >= 0 && index < slotCount) {
@@ -129,7 +156,21 @@ public final class SatchelMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int action) {
-        if (!filtering || !stillValid(player) || action < TOGGLE_AUTO || action > REMOVE_INTEGRAL) {
+        if (!stillValid(player)) {
+            return false;
+        }
+        if (!filtering) {
+            int target = action == PREVIOUS_PAGE ? page() - 1 : action == NEXT_PAGE ? page() + 1 : -1;
+            if (target < 0 || target >= pages()) {
+                return false;
+            }
+            if (!player.level().isClientSide()) {
+                resetQuickCraft();
+                page.set(target);
+            }
+            return true;
+        }
+        if (action < TOGGLE_AUTO || action > REMOVE_INTEGRAL) {
             return false;
         }
         if (player.level().isClientSide()) {
@@ -161,8 +202,9 @@ public final class SatchelMenu extends AbstractContainerMenu {
         }
         var stack = slot.getItem();
         var original = stack.copy();
+        int start = page() * PAGE_SLOTS;
         boolean moved = index < slotCount ? moveItemStackTo(stack, slotCount, slots.size(), true)
-                : SatchelItem.accepts(stack) && moveItemStackTo(stack, 0, slotCount, false);
+                : SatchelItem.accepts(stack) && moveItemStackTo(stack, start, Math.min(start + visibleSlots(), capacity), false);
         if (!moved) {
             return ItemStack.EMPTY;
         }

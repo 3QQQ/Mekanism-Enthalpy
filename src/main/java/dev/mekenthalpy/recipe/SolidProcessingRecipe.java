@@ -66,6 +66,11 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
                 fluidInput, reagent, ticks, energyPerTick, experienceHundredths, itemYields, value);
     }
 
+    SolidProcessingRecipe withInput(SizedIngredient value) {
+        return new SolidProcessingRecipe(kind, value, primary, secondary, liquid, mold, fluidInput, reagent, ticks,
+                energyPerTick, experienceHundredths, itemYields, resumeOnly);
+    }
+
     private static MapCodec<SolidProcessingRecipe> createCodec(Kind kind) {
         return RecordCodecBuilder.<SolidProcessingRecipe>mapCodec(builder -> builder.group(
                 SizedIngredient.FLAT_CODEC.fieldOf("input").forGetter(SolidProcessingRecipe::input),
@@ -189,14 +194,14 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
     }
 
     public OutputCounts sampleOutput(RandomSource random) {
-        return sampleOutput(random, 0);
+        return sampleOutput(random, ByproductChance.NONE);
     }
 
-    public OutputCounts sampleOutput(RandomSource random, int bonus) {
+    public OutputCounts sampleOutput(RandomSource random, ByproductChance chance) {
         var amounts = itemYields.orElse(YieldRules.FIXED);
         return new OutputCounts(sample(primary, amounts.primary(), random),
-                sample(secondary.orElse(ItemStack.EMPTY), ByproductChance.addBonus(amounts.secondary(), bonus), random),
-                sample(sharedProduct(), ByproductChance.addBonus(amounts.shared().map(YieldProduct::weight).orElse(CERTAIN), bonus), random));
+                sample(secondary.orElse(ItemStack.EMPTY), chance.apply(amounts.secondary()), random),
+                sample(sharedProduct(), chance.apply(amounts.shared().map(YieldProduct::weight).orElse(CERTAIN)), random));
     }
 
     private static int maximum(ItemStack stack, int weight) {

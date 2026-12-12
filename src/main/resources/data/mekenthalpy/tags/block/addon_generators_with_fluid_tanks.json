@@ -1,0 +1,9 @@
+{
+  "values": [
+    {"id": "mekanismgizmo:heat_fusion", "required": false},
+    {"id": "compactmekanismmachines:compact_industrial_turbine", "required": false},
+    {"id": "compactmekanismmachines:compact_fission_reactor", "required": false},
+    {"id": "compactmekanismmachinesplus:compact_fusion_reactor", "required": false},
+    {"id": "compactfusionhepheastusedition:compact_naquadah_reactor", "required": false}
+  ]
+}

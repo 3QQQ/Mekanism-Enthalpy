@@ -4,10 +4,14 @@
     "item": "biomesoplenty:wilted_lily",
     "count": 1
   },
-  "nutrient": {
-    "item": "minecraft:bone_meal",
-    "count": 1
-  },
+  "mekenthalpy:previous_material_fields": [
+    {
+      "nutrient": {
+        "item": "minecraft:bone_meal",
+        "count": 1
+      }
+    }
+  ],
   "liquid": {
     "tag": "minecraft:water",
     "amount": 250

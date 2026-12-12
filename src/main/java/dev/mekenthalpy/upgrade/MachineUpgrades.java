@@ -6,6 +6,8 @@ import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
 import dev.mekenthalpy.integration.mekanism.AddonAdvancedFactory;
 import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.MultiblockCapacities;
+import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.item.AugmentableEquipment;
@@ -16,6 +18,7 @@ import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.machine.WorkArea;
+import dev.mekenthalpy.recipe.ByproductChance;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -23,6 +26,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,6 +34,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
+import mekanism.api.math.MathUtils;
+import mekanism.common.lib.multiblock.IMultiblock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
@@ -43,6 +49,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.base.TileEntityMekanism;
@@ -66,6 +73,7 @@ public final class MachineUpgrades {
     public static final int EJECTION_SOCKET = SOCKET_COUNT;
     public static final int AUGMENT_SLOT_COUNT = SOCKET_COUNT + 1;
     public static final int MAX_CHANCE = 10_000;
+    public static final int MAX_ENRICHMENT_ENERGY_MULTIPLIER = MAX_CHANCE << SOCKET_COUNT;
     static final int MAX_REACTION_POWER = 4;
     public static final int MAX_GENERATION_MULTIPLIER = 1 + SOCKET_COUNT * (MAX_REACTION_POWER - 1);
     public static final int MAX_FUEL_DURATION_MULTIPLIER = 26;
@@ -89,8 +97,9 @@ public final class MachineUpgrades {
     private static Stats baseStats(ProcessingBoost boost) {
         return new Stats(0, 0, BigDecimal.ONE, BigDecimal.ONE,
             false, BigDecimal.ONE, 0, BigDecimal.ONE, false, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, 0, false,
-            0, BigDecimal.ONE, false, false, 0, BigDecimal.ONE, BigDecimal.ONE, Optional.empty(), BigDecimal.ONE, MAX_CHANCE, MAX_CHANCE,
-            BigDecimal.ONE, BigDecimal.ONE, boost);
+            0, BigDecimal.ONE, false, false, ByproductChance.NONE, MAX_CHANCE, BigDecimal.ONE, BigDecimal.ONE,
+            Optional.empty(), BigDecimal.ONE, MAX_CHANCE, MAX_CHANCE,
+            BigDecimal.ONE, BigDecimal.ONE, boost, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE);
     }
 
     private MachineUpgrades() {
@@ -129,6 +138,9 @@ public final class MachineUpgrades {
         if (!UpgradeServerConfig.limits().allowsMachine(machine)) {
             return InstallResult.DISABLED_BY_SERVER;
         }
+        if (MultiblockGeneratorSupport.isPart(host) && !MultiblockGeneratorSupport.ready(host)) {
+            return InstallResult.WRONG_MACHINE;
+        }
         UpgradeRules.Component component = source.isEmpty() ? null : rules.components().get(itemId(source));
         if (component == null) {
             return InstallResult.UNKNOWN_ITEM;
@@ -158,14 +170,22 @@ public final class MachineUpgrades {
         if (!augment) return InstallResult.UNKNOWN_ITEM;
         if (preferredAugment >= 0) return installAugment(host, preferredAugment, stack);
         if (isBulkEjectionAugment(stack)) return installAugment(host, EJECTION_SOCKET, stack);
-        var installed = state(host);
+        int slot = firstEmptyAugmentSocket(state(host));
+        if (slot < 0) return InstallResult.NO_FREE_SOCKET;
+        return whenTryingAnEmptySocket(installAugment(host, slot, stack));
+    }
+
+    private static int firstEmptyAugmentSocket(InstalledUpgrades installed) {
         for (int slot = 0; slot < SOCKET_COUNT; slot++) {
             if (installed.augmentAt(slot).isEmpty()) {
-                var result = installAugment(host, slot, stack);
-                return result == InstallResult.INVALID_SLOT ? InstallResult.NO_FREE_SOCKET : result;
+                return slot;
             }
         }
-        return InstallResult.NO_FREE_SOCKET;
+        return -1;
+    }
+
+    private static InstallResult whenTryingAnEmptySocket(InstallResult result) {
+        return result == InstallResult.INVALID_SLOT ? InstallResult.NO_FREE_SOCKET : result;
     }
 
     /** Consumes one item from the supplied stack after a successful installation. */
@@ -242,6 +262,65 @@ public final class MachineUpgrades {
 
     private static boolean socketUnlocked(int slot, int slots) {
         return slot >= 0 && (slot == EJECTION_SOCKET ? slots > 0 : slot < slots);
+    }
+
+    public record CompatibleAugment(ResourceLocation item, ResourceLocation requiredComponent, int installed,
+                                    int limit, InstallResult availability) {
+    }
+
+    /** A menu can keep this snapshot while its compatibility page is open. */
+    public static final class AugmentCatalogue {
+        private final BlockEntity host;
+        private UpgradeRules lastRules;
+        private InstalledUpgrades lastInstalled;
+        private UpgradeServerConfig.Limits lastLimits;
+        private BlockState lastBlockState;
+        private List<CompatibleAugment> entries = List.of();
+
+        public AugmentCatalogue(BlockEntity host) {
+            this.host = host;
+        }
+
+        public List<CompatibleAugment> entries() {
+            var rules = rules(host);
+            var installed = state(host);
+            var limits = UpgradeServerConfig.limits();
+            var blockState = host.getBlockState();
+            if (rules != lastRules || installed != lastInstalled || limits != lastLimits || blockState != lastBlockState) {
+                entries = compatibleAugments(host, rules, installed);
+                lastRules = rules;
+                lastInstalled = installed;
+                lastLimits = limits;
+                lastBlockState = blockState;
+            }
+            return entries;
+        }
+    }
+
+    private static List<CompatibleAugment> compatibleAugments(BlockEntity host, UpgradeRules rules, InstalledUpgrades installed) {
+        var machine = machineId(host);
+        int firstEmpty = firstEmptyAugmentSocket(installed);
+        var entries = new ArrayList<CompatibleAugment>();
+        rules.augments().forEach((id, augment) -> {
+            var item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            if (item == null || !supportsAugment(host, machine, augment)) {
+                return;
+            }
+            var stack = item.getDefaultInstance();
+            if (stack.isEmpty()) {
+                return;
+            }
+            boolean ejection = isBulkEjectionAugment(stack);
+            int slot = ejection ? EJECTION_SOCKET : firstEmpty;
+            var result = slot < 0 ? InstallResult.NO_FREE_SOCKET : verifyAugment(host, rules, machine, installed, slot, stack);
+            if (!ejection) {
+                result = whenTryingAnEmptySocket(result);
+            }
+            int copies = (int) installed.augments().stream().filter(socket -> itemId(socket.stack()).equals(id)).count();
+            entries.add(new CompatibleAugment(id, augment.requiredComponent(), copies, augment.maxPerMachine(), result));
+        });
+        entries.sort(Comparator.comparing(CompatibleAugment::item));
+        return List.copyOf(entries);
     }
 
     public static boolean ejectionSocketUsable(BlockEntity host) {
@@ -406,25 +485,29 @@ public final class MachineUpgrades {
 
     /** The caller takes ownership of the returned item. Installed augments stay in their sockets. */
     public static ItemStack removeComponent(BlockEntity host) {
-        requireServer(host);
+        var level = requireServer(host);
         InstalledUpgrades installed = state(host);
         if (installed.component().isEmpty()) {
             return ItemStack.EMPTY;
         }
-        write(host, new InstalledUpgrades(Optional.empty(), installed.augments()));
+        var next = new InstalledUpgrades(Optional.empty(), installed.augments());
+        if (!multiblockFits(level, host, installed, next)) return ItemStack.EMPTY;
+        write(host, next);
         return installed.component().orElseThrow().copy();
     }
 
     /** Also removes a deactivated augment whose socket is outside the currently available slot count. */
     public static ItemStack removeAugment(BlockEntity host, int slot) {
-        requireServer(host);
+        var level = requireServer(host);
         InstalledUpgrades installed = state(host);
         ItemStack stack = installed.augmentAt(slot);
         if (stack.isEmpty()) {
             return ItemStack.EMPTY;
         }
         var augments = installed.augments().stream().filter(socket -> socket.index() != slot).toList();
-        write(host, new InstalledUpgrades(installed.component(), augments));
+        var next = new InstalledUpgrades(installed.component(), augments);
+        if (!multiblockFits(level, host, installed, next)) return ItemStack.EMPTY;
+        write(host, next);
         return stack.copy();
     }
 
@@ -456,6 +539,10 @@ public final class MachineUpgrades {
         BigDecimal export = BigDecimal.ONE;
         BigDecimal generation = BigDecimal.ONE;
         BigDecimal fuelEnergy = BigDecimal.ONE;
+        BigDecimal gasBurnRate = BigDecimal.ONE;
+        BigDecimal renewableGeneration = BigDecimal.ONE;
+        BigDecimal moonlightGeneration = BigDecimal.ZERO;
+        BigDecimal generatorEfficiency = BigDecimal.ONE;
         BigDecimal energyTransfer = BigDecimal.ONE;
         Optional<Double> throttleMinimumRate = Optional.empty();
         boolean seedRecovery = false;
@@ -467,7 +554,9 @@ public final class MachineUpgrades {
         BigDecimal potionDurationMultiplier = BigDecimal.ONE;
         boolean cyclicalProcessing = false;
         boolean byproductOverflow = false;
-        int enrichmentChanceBonus = 0;
+        int enrichmentFlatBonus = 0;
+        int enrichmentRelativeBonus = 0;
+        BigDecimal enrichmentEnergy = BigDecimal.ONE;
         BigDecimal catalystUse = BigDecimal.ONE;
         BigDecimal catalystEnergy = BigDecimal.ONE;
         BigDecimal fluidCapacity = BigDecimal.ONE;
@@ -506,6 +595,11 @@ public final class MachineUpgrades {
                 generation = generation.add(reaction.powerMultiplier()).subtract(BigDecimal.ONE);
                 fuelEnergy = fuelEnergy.multiply(reaction.fuelEnergyMultiplier());
             }
+            var nativeGeneration = augment.installRules().nativeGeneration();
+            gasBurnRate = gasBurnRate.max(nativeGeneration.gasBurnRateMultiplier().orElse(BigDecimal.ONE));
+            renewableGeneration = renewableGeneration.max(nativeGeneration.renewableGenerationMultiplier().orElse(BigDecimal.ONE));
+            moonlightGeneration = moonlightGeneration.max(nativeGeneration.moonlightGenerationMultiplier().orElse(BigDecimal.ZERO));
+            generatorEfficiency = generatorEfficiency.max(nativeGeneration.generatorEfficiencyMultiplier().orElse(BigDecimal.ONE));
             fluidCapacity = fluidCapacity.max(augment.fluidCapacityMultiplier().orElse(BigDecimal.ONE));
             chemicalCapacity = chemicalCapacity.max(augment.chemicalCapacityMultiplier().orElse(BigDecimal.ONE));
             var reclamation = augment.installRules().catalystReclamation();
@@ -515,7 +609,14 @@ public final class MachineUpgrades {
             }
             UpgradeRules.Specialization specialization = augment.specialization().orElse(null);
             if (specialization == UpgradeRules.Specialization.BYPRODUCT_ENRICHMENT) {
-                enrichmentChanceBonus = Math.min(MAX_CHANCE, enrichmentChanceBonus + augment.byproductChanceBonus().orElseThrow());
+                var enrichment = augment.installRules().byproductEnrichment();
+                if (enrichment.isPresent()) {
+                    var effect = enrichment.orElseThrow();
+                    enrichmentRelativeBonus += effect.chanceMultiplier().subtract(BigDecimal.ONE).movePointRight(4).intValue();
+                    enrichmentEnergy = enrichmentEnergy.multiply(effect.energyMultiplier());
+                } else {
+                    enrichmentFlatBonus = Math.min(MAX_CHANCE, enrichmentFlatBonus + augment.byproductChanceBonus().orElseThrow());
+                }
             } else {
                 byproductChanceBonus = Math.max(byproductChanceBonus, augment.byproductChanceBonus().orElse(0));
             }
@@ -538,12 +639,15 @@ public final class MachineUpgrades {
                 usage.max(limits.minEnergyUsageMultiplier()), seedRecovery, liquidUsage, byproductChanceBonus, warmEnergy,
                 sawdustRecovery, fuelDuration, export, component.deviceRateMultiplier(),
                 component.deviceTankMultiplier().min(limits.maxCapacityMultiplier()), areaRadiusBonus, knowledgeStorage,
-                potionAmplifierBonus, potionDurationMultiplier, cyclicalProcessing, byproductOverflow, enrichmentChanceBonus,
+                potionAmplifierBonus, potionDurationMultiplier, cyclicalProcessing, byproductOverflow,
+                new ByproductChance(enrichmentFlatBonus, enrichmentRelativeBonus),
+                enrichmentEnergy.movePointRight(4).setScale(0, RoundingMode.UP).intValueExact(),
                 fluidBase.multiply(fluidCapacity).min(limits.maxCapacityMultiplier()),
                 chemicalBase.multiply(chemicalCapacity).min(limits.maxCapacityMultiplier()), throttleMinimumRate, energyTransfer,
                 catalystUse.movePointRight(4).intValue(),
                 catalystEnergy.min(BigDecimal.valueOf(4)).movePointRight(4).setScale(0, RoundingMode.UP).intValueExact(),
-                generation, fuelEnergy, processingProfile(host, processingBoost));
+                generation, fuelEnergy, processingProfile(host, processingBoost), gasBurnRate, renewableGeneration, moonlightGeneration,
+                generatorEfficiency);
     }
 
     private static Stats inactiveStats(BlockEntity host) {
@@ -693,7 +797,8 @@ public final class MachineUpgrades {
     public static boolean canInstall(BlockEntity host) {
         var level = requireServer(host);
         var machine = machineId(host);
-        return UpgradeServerConfig.limits().allowsMachine(machine) && UpgradeRules.current(level).components().values().stream()
+        return (!MultiblockGeneratorSupport.isPart(host) || MultiblockGeneratorSupport.ready(host))
+                && UpgradeServerConfig.limits().allowsMachine(machine) && UpgradeRules.current(level).components().values().stream()
                 .anyMatch(component -> targetsComponent(host, machine, component));
     }
 
@@ -737,12 +842,14 @@ public final class MachineUpgrades {
     }
 
     private static boolean supportsAugment(BlockEntity host, ResourceLocation machine, UpgradeRules.Augment augment) {
-        boolean matching = targetsMachine(host, machine, augment.machineTypes())
-                || augment.installRules().machineTags().stream().anyMatch(host.getBlockState()::is)
-                || augment.installRules().machineKinds().stream().anyMatch(kind -> kind.matches(host));
+        var ruleHost = MultiblockGeneratorSupport.ruleHost(host);
+        boolean matching = targetsMachine(ruleHost, machine, augment.machineTypes())
+                || augment.installRules().machineTags().stream().anyMatch(ruleHost.getBlockState()::is)
+                || augment.installRules().machineKinds().stream().anyMatch(kind -> kind.matches(ruleHost));
         if (!matching || augment.scope() == UpgradeRules.Scope.FACTORY && !MekanismMachineSupport.isFactory(host)) {
             return false;
         }
+        var multiblock = MultiblockGeneratorSupport.formed(host);
         return augment.specialization().map(effect -> switch (effect) {
             case SEED_RECOVERY -> host instanceof SeedRecoveryHost;
             case METERED_INFUSION -> host instanceof MeteredInfusionHost;
@@ -751,9 +858,15 @@ public final class MachineUpgrades {
             case CATALYST_RECLAMATION -> host instanceof CatalystReclamationHost;
             case WASH_WATER_RECOVERY -> host instanceof WashWaterRecoveryHost;
             case SAWDUST_RECOVERY -> MekanismMachineSupport.isNativeSawing(host);
-            case GENERATOR_OUTPUT -> host instanceof GeneratorHost || host instanceof NativeGenerator;
+            case GENERATOR_OUTPUT -> host instanceof GeneratorHost || host instanceof NativeGenerator.OutputLimit;
             case GENERATOR_THROTTLE -> host instanceof GeneratorHost || host instanceof NativeGenerator.Renewable;
-            case GENERATOR_FUEL_RECOVERY, GENERATOR_REACTION_CHAMBER -> host instanceof GeneratorHost;
+            case GENERATOR_FUEL_RECOVERY -> host instanceof GeneratorHost || host instanceof NativeGenerator.BioFuel;
+            case GENERATOR_REACTION_CHAMBER -> host instanceof GeneratorHost;
+            case GAS_BURN_RATE -> host instanceof NativeGenerator.Gas;
+            case GENERATOR_EFFICIENCY -> host instanceof NativeGenerator.Gas || host instanceof NativeGenerator.ThermalConversion
+                    || multiblock instanceof MultiblockGeneratorSupport.Heat;
+            case RENEWABLE_GENERATION -> host instanceof NativeGenerator.BoostableRenewable;
+            case MOONLIGHT_GENERATION -> host instanceof NativeGenerator.Solar && !(host instanceof NativeGenerator.Lunar);
             case RADIAL_ENHANCEMENT -> host instanceof RadialHost;
             case KNOWLEDGE_CONCENTRATOR -> host instanceof KnowledgeHost;
             case ALCHEMICAL_AMPLIFIER, ALCHEMICAL_EXTENDER -> host instanceof PotionDiffuserHost;
@@ -761,8 +874,11 @@ public final class MachineUpgrades {
             case BYPRODUCT_OVERFLOW -> host instanceof ByproductOverflowHost overflow && overflow.supportsByproductOverflow();
             case BYPRODUCT_ENRICHMENT -> host instanceof ByproductEnrichmentHost enrichment && enrichment.supportsByproductEnrichment();
             case FLUID_CAPACITY -> NativeStorageHolding.kind(host) == NativeStorageHolding.Kind.FLUID
+                    || host instanceof NativeGenerator.LiquidFuel
+                    || multiblock != null && MultiblockCapacities.supportsFluids(multiblock)
                     || host instanceof FluidCapacityHost fluidHost && fluidHost.supportsProcessingFluidCapacity();
-            case CHEMICAL_CAPACITY -> MekanismMachineSupport.supportsChemicalCapacity(host);
+            case CHEMICAL_CAPACITY -> MekanismMachineSupport.supportsChemicalCapacity(host)
+                    || multiblock != null && MultiblockCapacities.supportsChemicals(multiblock);
             case ENERGY_CAPACITY -> host instanceof TileEntityMekanism tile
                     && tile.getEnergyContainers(null).stream().anyMatch(energy -> energy instanceof AugmentableMachineEnergy
                             || host instanceof AddonAdvancedFactory && energy instanceof AugmentableEnergyBuffer);
@@ -834,9 +950,25 @@ public final class MachineUpgrades {
         boolean supportsProcessingFluidCapacity();
     }
 
+    public interface ReactorCoolantHost extends FluidCapacityHost {
+    }
+
     public static long addonEnergyUsage(BlockEntity host, long nativeUsage) {
         return nativeUsage > 0 && host != null && host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()
                 && hasInstalledParts(host) ? stats(host).energyPerTick(nativeUsage) : nativeUsage;
+    }
+
+    public static long generatorExportRate(BlockEntity host, long nativeRate) {
+        return nativeRate > 0 && host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()
+                && hasInstalledParts(host) ? stats(host).generatorExportRate(nativeRate) : nativeRate;
+    }
+
+    public static long heatGeneratorYield(BlockEntity host, long nativeYield, double releasedHeat) {
+        if (nativeYield > 0 && releasedHeat > 0 && host.getLevel() instanceof ServerLevel level
+                && level.getServer().isSameThread() && !host.isRemoved() && hasInstalledParts(host)) {
+            return stats(host).efficientHeatYield(nativeYield, releasedHeat);
+        }
+        return nativeYield;
     }
 
     public static long installedEnergyCapacity(ServerLevel level, BlockEntity source, BlockEntity destination, long nativeCapacity) {
@@ -937,7 +1069,7 @@ public final class MachineUpgrades {
         public int get(TileEntityMekanism host, int base) {
             var enchants = NativeStorageHolding.enchantments(host);
             if (!(host.getLevel() instanceof ServerLevel level) || !level.getServer().isSameThread() || host.isRemoved()) {
-                return Holding.capacity(enchants, base, base);
+                return Holding.capacity(enchants, base);
             }
             var installed = state(host);
             if (installed.component().isEmpty() && enchants.isEmpty()) return base;
@@ -946,7 +1078,7 @@ public final class MachineUpgrades {
             if (installed != parts || manager != recipes || settings != limits || enchants != enchantments) {
                 var factor = installed.component().isEmpty() ? BigDecimal.ONE : storageMultiplier(level, host, installed);
                 int upgraded = (int) Math.min(Integer.MAX_VALUE, Stats.scale(base, factor, RoundingMode.DOWN));
-                value = Holding.capacity(enchants, base, upgraded);
+                value = Holding.capacity(enchants, upgraded);
                 parts = installed;
                 recipes = manager;
                 limits = settings;
@@ -1001,9 +1133,10 @@ public final class MachineUpgrades {
     }
 
     private static boolean targetsComponent(BlockEntity host, ResourceLocation machine, UpgradeRules.Component component) {
-        return targetsMachine(host, machine, component.machineTypes())
-                || component.machineTags().stream().anyMatch(host.getBlockState()::is)
-                || component.machineKinds().stream().anyMatch(kind -> kind.matches(host));
+        var ruleHost = MultiblockGeneratorSupport.ruleHost(host);
+        return targetsMachine(ruleHost, machine, component.machineTypes())
+                || component.machineTags().stream().anyMatch(ruleHost.getBlockState()::is)
+                || component.machineKinds().stream().anyMatch(kind -> kind.matches(ruleHost));
     }
 
     private static boolean targetsMachine(BlockEntity host, ResourceLocation machine, java.util.Set<ResourceLocation> targets) {
@@ -1015,15 +1148,28 @@ public final class MachineUpgrades {
     }
 
     private static InstalledUpgrades state(BlockEntity host) {
+        var data = MultiblockGeneratorSupport.formed(host);
+        if (data != null) {
+            return MultiblockUpgrades.of(data).installed();
+        }
         return host.hasData(INSTALLED) ? host.getData(INSTALLED) : InstalledUpgrades.EMPTY;
     }
 
     private static void write(BlockEntity host, InstalledUpgrades installed) {
-        if (installed.isEmpty()) {
+        var data = MultiblockGeneratorSupport.formed(host);
+        if (data != null) {
+            MultiblockUpgrades.of(data).replace(installed);
+            MultiblockGeneratorSupport.syncParts((IMultiblock<?>) host);
+        } else if (installed.isEmpty()) {
             host.removeData(INSTALLED);
         } else {
             host.setData(INSTALLED, installed);
         }
+    }
+
+    private static boolean multiblockFits(ServerLevel level, BlockEntity host, InstalledUpgrades current, InstalledUpgrades next) {
+        var data = MultiblockGeneratorSupport.formed(host);
+        return data == null || MultiblockCapacities.fits(data, stats(level, host, current), stats(level, host, next));
     }
 
     private static UpgradeRules rules(BlockEntity host) {
@@ -1042,7 +1188,7 @@ public final class MachineUpgrades {
     }
 
     private static ResourceLocation machineId(BlockEntity host) {
-        return BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(host.getType());
+        return BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(MultiblockGeneratorSupport.ruleHost(host).getType());
     }
 
     public enum InstallResult {
@@ -1109,10 +1255,13 @@ public final class MachineUpgrades {
                         boolean sawdustRecovery, BigDecimal fuelDurationMultiplier, BigDecimal exportMultiplier,
                         BigDecimal deviceRateMultiplier, BigDecimal deviceTankMultiplier, int areaRadiusBonus, boolean knowledgeStorage,
                         int potionAmplifierBonus, BigDecimal potionDurationMultiplier, boolean cyclicalProcessing,
-                        boolean byproductOverflow, int enrichmentChanceBonus, BigDecimal processingFluidMultiplier,
+                        boolean byproductOverflow, ByproductChance enrichmentChance, int enrichmentEnergyMultiplier,
+                        BigDecimal processingFluidMultiplier,
                         BigDecimal processingChemicalMultiplier, Optional<Double> throttleMinimumRate, BigDecimal energyTransferMultiplier,
                         int catalystUseMultiplier, int catalystEnergyMultiplier, BigDecimal generatorPowerMultiplier,
-                        BigDecimal generatorFuelEnergyMultiplier, ProcessingBoost processingBoost) {
+                        BigDecimal generatorFuelEnergyMultiplier, ProcessingBoost processingBoost, BigDecimal gasBurnRateMultiplier,
+                        BigDecimal renewableGenerationMultiplier, BigDecimal moonlightGenerationMultiplier,
+                        BigDecimal generatorEfficiencyMultiplier) {
         public int catalystUseChance(int nativeChance) {
             return nativeChance * catalystUseMultiplier / MAX_CHANCE;
         }
@@ -1153,7 +1302,11 @@ public final class MachineUpgrades {
         }
 
         public BigDecimal effectiveUsageMultiplier() {
-            return usageMultiplier.multiply(processingBoost.energy());
+            return effectiveUsageMultiplier(enrichmentEnergyMultiplier);
+        }
+
+        private BigDecimal effectiveUsageMultiplier(int enrichmentMultiplier) {
+            return usageMultiplier.multiply(processingBoost.energy()).multiply(BigDecimal.valueOf(enrichmentMultiplier, 4));
         }
 
         public int processingTicks(int nativeTicks) {
@@ -1184,17 +1337,22 @@ public final class MachineUpgrades {
         }
 
         public long processingEnergyPerTick(IUpgradeTile tile, int baseTicks, long nativeUsage) {
+            return processingEnergyPerTick(tile, baseTicks, nativeUsage, enrichmentEnergyMultiplier);
+        }
+
+        public long processingEnergyPerTick(IUpgradeTile tile, int baseTicks, long nativeUsage, int enrichmentMultiplier) {
+            var usage = effectiveUsageMultiplier(enrichmentMultiplier);
             if (processingBoost.equals(ProcessingBoost.NONE)) {
-                return energyPerTick(nativeUsage);
+                return scale(nativeUsage, usage, RoundingMode.UP);
             }
             double nativeTime = MekanismUtils.getTicksD(tile, baseTicks);
             if (processingOperations(nativeTime, 1) <= 1) {
-                return energyPerTick(nativeUsage);
+                return scale(nativeUsage, usage, RoundingMode.UP);
             }
             // At multi-batch speed the cached recipe debits this value once per completed batch.
             // Charge the single-batch budget instead of charging a full boosted tick for every sub-tick batch.
             int nativeDuration = Math.max(1, MekanismUtils.getTicks(tile, baseTicks));
-            var batchMultiplier = effectiveUsageMultiplier().multiply(processingBoost.time()).multiply(BigDecimal.valueOf(nativeDuration));
+            var batchMultiplier = usage.multiply(processingBoost.time()).multiply(BigDecimal.valueOf(nativeDuration));
             return scale(nativeUsage, batchMultiplier, RoundingMode.UP);
         }
 
@@ -1206,8 +1364,33 @@ public final class MachineUpgrades {
             return (int) scale(nativeTicks, fuelDurationMultiplier, RoundingMode.DOWN);
         }
 
+        public long bioFuelYield(long nativeYield) {
+            return scale(nativeYield, fuelDurationMultiplier, RoundingMode.DOWN);
+        }
+
         public long generatorExportRate(long nativeRate) {
             return scale(nativeRate, exportMultiplier, RoundingMode.DOWN);
+        }
+
+        public long gasBurnBudget(long nativeBudget) {
+            return scale(nativeBudget, gasBurnRateMultiplier, RoundingMode.DOWN);
+        }
+
+        public long efficientGeneratorYield(long nativeYield) {
+            return scale(nativeYield, generatorEfficiencyMultiplier, RoundingMode.DOWN);
+        }
+
+        public long efficientHeatYield(long nativeYield, double releasedHeat) {
+            return nativeYield <= 0 || releasedHeat <= 0 ? nativeYield
+                    : Math.max(nativeYield, Math.min(MathUtils.clampToLong(releasedHeat), efficientGeneratorYield(nativeYield)));
+        }
+
+        public long renewableGeneration(long nativeRate) {
+            return scale(nativeRate, renewableGenerationMultiplier, RoundingMode.DOWN);
+        }
+
+        public boolean adjustsRenewableGeneration() {
+            return throttleMinimumRate.isPresent() || renewableGenerationMultiplier.compareTo(BigDecimal.ONE) != 0;
         }
 
         public int generatorPower(int nativeRate) {

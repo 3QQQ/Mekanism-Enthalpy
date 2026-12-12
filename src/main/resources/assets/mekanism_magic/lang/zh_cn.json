@@ -1,0 +1,15 @@
+{
+  "jei.mekanism_magic.astral_advanced.duration": "原生时长：%s 刻",
+  "jei.mekanism_magic.dual_fluid_reaction.base": "基准：%s 刻 · %s J/t",
+  "jei.mekanism_magic.forbidden.essence_condenser.base": "基准：%s 刻 · %s J/t（受 MEK 升级影响）",
+  "jei.mekanism_magic.forbidden.fire_time": "%s：%s 刻",
+  "jei.mekanism_magic.forbidden.modifier_cost": "基础耗时：100 刻",
+  "jei.mekanism_magic.forbidden.ritual_time": "基础仪式时间：%s 刻",
+  "jei.mekanism_magic.malum.duration": "基础耗时：%s 刻",
+  "jei.mekanism_magic.nature_altar.duration": "基础耗时：%s 刻",
+  "jei.mekanism_magic.nature_altar.summary": "%s 灵气 · %s 刻",
+  "jei.mekanism_magic.production.exchange_limit": "满批耗时 %s 刻，可按比例兑换小额",
+  "jei.mekanism_magic.production.power_batch": "基础产量：%s / %s 刻",
+  "jei.mekanism_magic.starlight_immersion.duration": "耗时：%s–%s 刻",
+  "jei.mekanism_magic.tree_ritual.time": "机内加工：%s 刻"
+}

@@ -96,10 +96,10 @@ public final class BulkBrewingTest {
             var bottle = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
             test.assertTrue(inlet.insertItem(lane, bottle, false).isEmpty(), "The left-side port must accept a bottle on every lane");
         }
-        int reagentSlot = inlet.getSlots() - 1;
-        test.assertTrue(reagentSlot == tile.lineCount()
+        int reagentSlot = tile.lineCount();
+        test.assertTrue(inlet.getSlots() == tile.lineCount() + 3
                         && inlet.insertItem(reagentSlot, new ItemStack(Items.GLISTERING_MELON_SLICE, tile.lineCount()), false).isEmpty(),
-                "The same left-side port must accept the recipe reagent in the shared slot");
+                "The reagent follows the bottle lanes and precedes the two container inputs on the same port");
         power(test, tile, 2_400L * tile.lineCount());
         test.succeedWhen(() -> {
             for (int lane = 0; lane < tile.lineCount(); lane++) {

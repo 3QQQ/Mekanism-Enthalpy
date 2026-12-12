@@ -6,5 +6,6 @@
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 4,
   "specialization": "alchemical_amplifier",
-  "potion_amplifier_bonus": 1
+  "potion_amplifier_bonus": 1,
+  "potion_duration_multiplier": 0.75
 }

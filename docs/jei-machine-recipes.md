@@ -18,7 +18,25 @@
 
 JEI 是客户端可选依赖。代码只引用公共 API，构件中没有打包 JEI。独立服使用 Minecraft 和 NeoForge 的现有配方同步。 [JEI 19.20.0.239 NeoForge 构件](https://modrinth.com/mod/jei/version/8CClfqX4)
 
+## 附属机器中文
+
+补齐 Gizmo 的机器与工厂名称、物品说明、JEI 分类和配方页提示。紧凑型机器、Better Fusion 的辐照机、Mekanism Lasers 的设备及精妙储液罐使用对应简体中文。紧凑型硅岩反应堆的统计、页签和按钮，模拟高级化学泵的速率和能耗读数，以及能量升级和产物筛选的提示使用语言文件翻译。 [Gizmo 发行版](https://www.curseforge.com/minecraft/mc-mods/mekanism-gizmo/files/9848229) · [紧凑型硅岩反应堆](https://www.curseforge.com/minecraft/mc-mods/compact-fusion-hephaestus-edition/files/9738581)
+
+Mekanism: Custom Machines 的自定义机器优先使用整合包提供的 `container.<命名空间>.<路径>` 作为面板标题。缺少该词条时，面板显示机器的方块译名。自动生成的说明优先读取 `description.<命名空间>.<路径>`，缺少说明时显示机器译名。 [自定义机器定义](https://github.com/TGMM/mekanism-custom-machines)
+
+打包后的 1.21.1 简体中文客户端使用 JEI `19.32.0.359`，核对 299 个语言键和 17 个机器或器具的悬停名称，打开 12 台实际机器。联合环境检查了 50 个活跃 JEI 分类的标题，并打开 9 类配方页。原始输出和截图分别位于 `run/addon-locale-qa/client-03/client.log` 和 `run/addon-locale-qa/client-03/screenshots/`。
+
+### 配方详情和槽位提示
+
+JEI 的原料标签提示使用相应的中文译名。熔融末影和熔融末影合金在流体合金炉中使用各自的名称，富集核废料的化学品槽也有中文。魔法机械的基础耗时、仪式时间及批量兑换说明使用「刻」。Better Fusion 配方中的燃料消耗率带有 `mB/t`。Gizmo 制冰机的 `20 FE/t`、`100 刻` 和通用资源机的 `5000 J/t` 均按实际配方页复核。 [Better Fusion 发行版](https://modrinth.com/mod/better-fusion-reactor-for-mekanism/version/C7Xjk3uY) · [JEI 插件文档](https://github.com/mezz/JustEnoughItems/wiki/Creating-Plugins)
+
+联合配置中遍历了 58 个活跃 JEI 分类的 3,131 条配方，读取了 10,833 组槽位提示，其中 1,096 处标签提示均解析为中文。能耗、燃料速率和时间按各分类实际展示的数据复核。记录见 `run/addon-locale-qa/client-details-accepted-02/client.log` 和 `run/addon-locale-qa/client-details-accepted-02/jei-details.json`。
+
 ## 验收
+
+有机灌注配方以空肥料槽为基础展示。悬停可选肥料会显示所选催化剂下的收成、回种、副产物、基础电费和每批扣料概率。整合包明确要求肥料的配方，会在原料槽悬停注明。药水酿造的输入槽提示对应瓶装加工或进液罐供液。
+
+`0.1.1` 本地验证包使用 JEI `19.32.0.359` 与 Almost Unified、Evolved Mekanism、精妙存储同装。组合客户端读回 `0.1.0` 测试档中的药水和药液，验证高阶工厂安装整合组件，并通过 JEI 的实际槽位提示读到小麦、骨粉消耗概率、电费、数据包必需肥料和两种酿造投料方式。保存退出记录见 `run/polish-1211-qa/client-final.log`。
 
 - `alpha.97` 的 315 项必需 GameTest 通过，最终构建及 JEI `19.20.0.239` 客户端通过。客户端从未安装 JEI 或 Thermal 的打包独立服加载 20 个分类、共 784 条展示记录，包含一条验收数据包配方。机械压制机与四档工厂共用分类，结晶页同时读到 1 份盐和 500 mB 浓缩盐水。长效夜视药液的产物查找按组件匹配。
 - 保持客户端在线，将验收数据包的岩石熔融产量由 137 mB 改为 191 mB 并运行 `/reload`。JEI 使用同一配方 ID 更新产量，材料用途查询仍只命中一条验收配方。服务端保存并正常退出。记录位于 `run/chemical-capacity-qa/gametest-alpha97-jei-catalog.log`、`client-alpha97-jei-catalog-verified.log`、`server-alpha97-jei-catalog.log` 及 `jei-catalog-client/screenshots/`。

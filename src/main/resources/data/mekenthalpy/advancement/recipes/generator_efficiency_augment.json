@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mekanismgenerators" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "mekanism:advanced_control_circuit" }]
+      }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "mekenthalpy:generator_efficiency_augment"
+      }
+    }
+  },
+  "requirements": [["has_ingredient", "has_recipe"]],
+  "rewards": {
+    "recipes": ["mekenthalpy:generator_efficiency_augment"]
+  }
+}

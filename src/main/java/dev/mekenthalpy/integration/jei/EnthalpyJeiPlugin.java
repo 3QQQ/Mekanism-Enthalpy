@@ -1,23 +1,37 @@
 package dev.mekenthalpy.integration.jei;
 
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.client.ColdFormerScreen;
+import dev.mekenthalpy.client.FactoryProcessingScreen;
+import dev.mekenthalpy.client.FluidTransposerScreen;
+import dev.mekenthalpy.client.FractionatorScreen;
+import dev.mekenthalpy.client.InductionReclaimerScreen;
+import dev.mekenthalpy.client.OrganicInfuserScreen;
+import dev.mekenthalpy.client.RockMelterScreen;
+import dev.mekenthalpy.client.SolidProcessorScreen;
+import dev.mekenthalpy.client.WetSieveScreen;
 import dev.mekenthalpy.fluid.PotionFluid;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import mekanism.client.recipe_viewer.GuiElementHandler;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.handlers.IGuiProperties;
 import mezz.jei.api.helpers.IPlatformFluidHelper;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -27,6 +41,34 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machines");
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        // Exact registrations take precedence over JEI's generic container handler.
+        for (var screen : List.<Class<? extends FactoryProcessingScreen<?>>>of(
+                ColdFormerScreen.class, FluidTransposerScreen.class, FractionatorScreen.class, InductionReclaimerScreen.class,
+                OrganicInfuserScreen.class, RockMelterScreen.class, SolidProcessorScreen.class, WetSieveScreen.class)) {
+            registration.addGuiScreenHandler(screen, EnthalpyJeiPlugin::factoryGuiProperties);
+        }
+    }
+
+    private static IGuiProperties factoryGuiProperties(FactoryProcessingScreen<?> screen) {
+        if (screen.width < 2 || screen.height < 2) {
+            return null;
+        }
+        int x = screen.getGuiLeft();
+        int y = screen.getGuiTop();
+        int width = screen.getXSize();
+        int height = screen.getYSize();
+        int outsideLeft = x;
+        int outsideRight = x + width;
+        // Navigation and search reserve the screen bounds, including tabs and open windows.
+        for (var area : GuiElementHandler.getGuiExtraAreas(screen)) {
+            outsideLeft = Math.min(outsideLeft, area.getX());
+            outsideRight = Math.max(outsideRight, area.getX() + area.getWidth());
+        }
+        return new FactoryGuiProperties(screen.getClass(), outsideLeft, y, outsideRight - outsideLeft, height, screen.width, screen.height);
     }
 
     @Override
@@ -85,5 +127,9 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
         var overlaps = manager.createRecipeLookup(nativeType).get()
                 .filter(recipe -> displayed.contains(category.getRegistryName(recipe))).toList();
         manager.hideRecipes(nativeType, overlaps);
+    }
+
+    private record FactoryGuiProperties(Class<? extends Screen> screenClass, int guiLeft, int guiTop,
+                                        int guiXSize, int guiYSize, int screenWidth, int screenHeight) implements IGuiProperties {
     }
 }

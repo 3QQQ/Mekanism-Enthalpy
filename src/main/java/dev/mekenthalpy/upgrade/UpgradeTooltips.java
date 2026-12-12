@@ -98,7 +98,8 @@ public final class UpgradeTooltips {
             var install = rule.installRules();
             rule.specialization().ifPresent(effect -> {
                 switch (effect) {
-                    case SEED_RECOVERY, SAWDUST_RECOVERY, KNOWLEDGE_CONCENTRATOR, CYCLICAL_PROCESSING, BYPRODUCT_OVERFLOW ->
+                    case SEED_RECOVERY, SAWDUST_RECOVERY, KNOWLEDGE_CONCENTRATOR, CYCLICAL_PROCESSING, BYPRODUCT_OVERFLOW,
+                            GAS_BURN_RATE, GENERATOR_EFFICIENCY, RENEWABLE_GENERATION, MOONLIGHT_GENERATION ->
                             lines.add(Component.translatable("tooltip.mekenthalpy." + effect.getSerializedName() + "_augment").withStyle(ChatFormatting.GRAY));
                     case ITEM_FILTER, FLUID_FILTER ->
                             lines.add(Component.translatable("tooltip.mekenthalpy.ingress_filter").withStyle(ChatFormatting.GRAY));
@@ -111,7 +112,11 @@ public final class UpgradeTooltips {
             rule.fluidUsageMultiplier().ifPresent(value -> multiplier(lines, "fluid_usage", value));
             rule.warmEnergyMultiplier().ifPresent(value -> multiplier(lines, "warm_usage", value));
             rule.byproductChanceBonus().ifPresent(value -> lines.add(stat("byproduct_chance", decimal(BigDecimal.valueOf(value, 2)))));
-            rule.fuelDurationMultiplier().ifPresent(value -> multiplier(lines, "fuel_duration", value));
+            install.byproductEnrichment().ifPresent(effect -> {
+                multiplier(lines, "byproduct_chance_multiplier", effect.chanceMultiplier());
+                multiplier(lines, "energy_usage", effect.energyMultiplier());
+            });
+            rule.fuelDurationMultiplier().ifPresent(value -> multiplier(lines, "fuel_yield", value));
             rule.exportMultiplier().ifPresent(value -> multiplier(lines, "energy_output", value));
             rule.areaRadiusBonus().ifPresent(value -> lines.add(stat("radius", value)));
             rule.potionAmplifierBonus().ifPresent(value -> lines.add(stat("potion_amplifier", value)));
@@ -130,6 +135,11 @@ public final class UpgradeTooltips {
                 multiplier(lines, "generation", effect.powerMultiplier());
                 multiplier(lines, "fuel_yield", effect.fuelEnergyMultiplier());
             });
+            var nativeGeneration = install.nativeGeneration();
+            nativeGeneration.gasBurnRateMultiplier().ifPresent(value -> multiplier(lines, "gas_burn_rate", value));
+            nativeGeneration.generatorEfficiencyMultiplier().ifPresent(value -> multiplier(lines, "generator_efficiency", value));
+            nativeGeneration.renewableGenerationMultiplier().ifPresent(value -> multiplier(lines, "generation", value));
+            nativeGeneration.moonlightGenerationMultiplier().ifPresent(value -> lines.add(stat("moonlight_generation", percent(value))));
             lines.add(stat("component_required", itemName(rule.requiredComponent())));
             lines.add(stat("install_limit", Math.min(rule.maxPerMachine(), limits.maxSlots())));
             if (!install.requires().isEmpty()) lines.add(stat("requires", names(install.requires())));

@@ -12,16 +12,17 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.ISyncableData;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
-@Mixin(targets = {"mekanism.generators.common.tile.TileEntityGenerator", "com.jerry.mekmm.common.tile.prefab.TileEntityMoreMachineGenerator"}, remap = false)
-abstract class MekanismGeneratorMixin implements NativeGenerator {
+@Mixin(targets = {"mekanism.generators.common.tile.TileEntityGenerator", "com.jerry.mekmm.common.tile.prefab.TileEntityMoreMachineGenerator",
+        "com.CompactMekanismMachines.common.tile.TileEntityGenerator"}, remap = false)
+abstract class MekanismGeneratorMixin implements NativeGenerator.OutputLimit {
     @Shadow(remap = false) protected abstract ISyncableData syncableMaxOutput();
+    @Shadow(remap = false) public abstract long getMaxOutput();
 
     @WrapOperation(method = "getInitialEnergyContainers", at = @At(value = "INVOKE",
             target = "Lmekanism/common/capabilities/energy/BasicEnergyContainer;output(JLmekanism/api/IContentsListener;)Lmekanism/common/capabilities/energy/BasicEnergyContainer;"))
@@ -31,9 +32,12 @@ abstract class MekanismGeneratorMixin implements NativeGenerator {
 
     @ModifyReturnValue(method = "getMaxOutput", at = @At("RETURN"))
     private long mekenthalpy$exportRate(long nativeRate) {
-        var tile = (TileEntityMekanism) (Object) this;
-        return tile.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !tile.isRemoved()
-                && MachineUpgrades.hasInstalledParts(tile) ? MachineUpgrades.stats(tile).generatorExportRate(nativeRate) : nativeRate;
+        return MachineUpgrades.generatorExportRate((TileEntityMekanism) (Object) this, nativeRate);
+    }
+
+    @Override
+    public long mekenthalpy$maxOutput() {
+        return getMaxOutput();
     }
 
     @Override
@@ -46,5 +50,8 @@ abstract class MekanismGeneratorMixin implements NativeGenerator {
                     "mekmm:large_heat_generator", "mekmm:solar_heat_generator" -> true;
             default -> false;
         }) menu.track(syncableMaxOutput());
+        if (tile instanceof NativeGenerator.BioFuel bio) {
+            bio.mekenthalpy$trackBioProduction(menu);
+        }
     }
 }

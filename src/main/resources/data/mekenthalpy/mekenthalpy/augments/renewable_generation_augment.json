@@ -1,0 +1,8 @@
+{
+  "machine_tags": ["mekenthalpy:mekanism_renewable_generators"],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "machine",
+  "specialization": "renewable_generation",
+  "renewable_generation_multiplier": 1.25
+}

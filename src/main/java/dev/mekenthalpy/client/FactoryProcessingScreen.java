@@ -1,6 +1,7 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
+import dev.mekenthalpy.machine.FactoryFluidTank;
 import dev.mekenthalpy.machine.FactoryGridLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,19 +10,23 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.GuiUtils.TilingDirection;
-import mekanism.client.gui.element.bar.GuiFluidBar;
-import mekanism.client.gui.element.bar.GuiTankBar.TankInfoProvider;
+import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
+import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiRedstoneControlTab;
+import mekanism.client.gui.element.window.GuiWindow;
+import mekanism.client.recipe_viewer.GuiElementHandler;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,19 +35,22 @@ import mekanism.common.util.text.TextUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.lwjgl.glfw.GLFW;
 
-abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideConfiguration>
+public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideConfiguration>
         extends GuiConfigurableTile<TILE, MekanismTileContainer<TILE>> {
-    private static final int INVENTORY_WIDTH = 9 * 18;
-    private static final int SHARED_METER_WIDTH = 92;
     private static final int LOWER_TAB_INSET = 29;
+    private static final int JEI_CORNER_WIDTH = 48;
+    private static final int JEI_FOOTER_HEIGHT = 28;
+    private static final int FLUID_FEED_COLOR = 0xFF587E8C;
+    private static final int FLUID_OUTPUT_COLOR = 0xFF96764F;
 
     protected final boolean factory;
     private final int lines;
     private final FactoryGridLayout layout;
-    private final List<FluidPort> fluidPorts = new ArrayList<>();
-    private SharedFluidPort sharedFluidPort;
+    private final List<Component> fluidTitles = new ArrayList<>();
 
     protected FactoryProcessingScreen(MekanismTileContainer<TILE> menu, Inventory inventory, Component title, int lines, FactoryGridLayout layout) {
         super(menu, inventory, title);
@@ -52,9 +60,9 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
         dynamicSlots = true;
         titleLabelY = 4;
         if (factory) {
-            imageWidth = FactoryGridLayout.width(lines);
+            imageWidth = layout.panelWidth(lines);
             imageHeight += layout.inventoryOffset;
-            inventoryLabelX += FactoryGridLayout.inventoryXOffset(lines);
+            inventoryLabelX += layout.playerInventoryOffset(lines);
             inventoryLabelY += layout.inventoryOffset;
         }
     }
@@ -63,28 +71,78 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
     protected void init() {
         super.init();
         if (factory) {
+            // JEI keeps its lower corner buttons even when the item list no longer fits.
+            boolean avoidFooter = ModList.get().isLoaded("jei") && getGuiLeft() < JEI_CORNER_WIDTH + 26;
             for (var child : children()) {
-                if (child instanceof GuiEnergyTab energy) {
-                    energy.move(0, imageHeight - LOWER_TAB_INSET - energy.getRelativeY());
-                } else if (child instanceof GuiRedstoneControlTab redstone) {
-                    redstone.move(0, imageHeight - LOWER_TAB_INSET - redstone.getRelativeY());
+                if (child instanceof GuiElement tab && (tab instanceof GuiEnergyTab || tab instanceof GuiRedstoneControlTab)) {
+                    int y = imageHeight - LOWER_TAB_INSET;
+                    if (avoidFooter) {
+                        y = Math.min(y, height - getGuiTop() - JEI_FOOTER_HEIGHT - tab.getHeight());
+                    }
+                    tab.move(0, y - tab.getRelativeY());
                 }
             }
         }
     }
 
     @Override
+    protected void rebuildWidgets() {
+        super.rebuildWidgets();
+        getWindows().forEach(this::fitWindowToScreen);
+    }
+
+    @Override
+    public void addWindow(GuiWindow window) {
+        super.addWindow(window);
+        fitWindowToScreen(window);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        boolean handled = super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && getFocused() instanceof GuiWindow window && window.isDragging()) {
+            fitWindowToScreen(window);
+        }
+        return handled;
+    }
+
+    private void fitWindowToScreen(GuiWindow window) {
+        int left = window.getX();
+        int top = window.getY();
+        int right = window.getRight();
+        int bottom = window.getBottom();
+        // The transmission tabs extend beyond the native side-configuration window.
+        for (var area : GuiElementHandler.getAreasFor(left, top, window.getWidth(), window.getHeight(), window.children())) {
+            left = Math.min(left, area.getX());
+            top = Math.min(top, area.getY());
+            right = Math.max(right, area.getX() + area.getWidth());
+            bottom = Math.max(bottom, area.getY() + area.getHeight());
+        }
+        int x = viewportShift(left, right, width);
+        int y = viewportShift(top, bottom, height);
+        if (x != 0 || y != 0) {
+            window.move(x, y);
+        }
+    }
+
+    private static int viewportShift(int start, int end, int limit) {
+        if (start < 0 || end - start > limit) {
+            return -start;
+        }
+        return Math.min(0, limit - end);
+    }
+
+    @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        fluidPorts.clear();
-        sharedFluidPort = null;
+        fluidTitles.clear();
         if (tile instanceof EnthalpyConfigurableTile machine && machine.supportsAutoSorting()) {
             addRenderableWidget(new FactorySortingTab(this, machine, menu));
         }
         if (factory) {
             for (int i = 0; i < lines; i++) {
                 int line = i;
-                int x = FactoryGridLayout.processX(line, lines);
+                int x = layout.laneX(line, lines);
                 addRenderableWidget(new GuiProgress(() -> laneProgress(line), ProgressType.DOWN, this,
                         x + 4, layout.progressY) {
                     @Override
@@ -97,56 +155,46 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
     }
 
     protected final void addFactoryPower(IEnergyContainer energy) {
-        addRenderableWidget(new GuiVerticalPowerBar(this, energy, imageWidth - 12, 16 + FactoryGridLayout.HEADER_INSET, layout.powerBarHeight));
+        int x = layout.hasVerticalFluidPorts() ? FactoryGridLayout.FLUID_POWER_X + 5 : imageWidth - 12;
+        int y = layout.hasVerticalFluidPorts() ? FactoryGridLayout.FLUID_POWER_BAR_Y : 16 + FactoryGridLayout.HEADER_INSET;
+        addRenderableWidget(new GuiVerticalPowerBar(this, energy, x, y, layout.powerBarHeight));
+    }
+
+    protected final void addFactoryFluidTank(int port, IExtendedFluidTank tank, Component label) {
+        var gauge = new GuiFluidGauge(() -> tank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this,
+                layout.tankX(port, lines), FactoryGridLayout.FLUID_TANK_Y) {
+            @Override
+            public int getScaledLevel() {
+                return Math.min(getHeight() - 2, super.getScaledLevel());
+            }
+
+            @Override
+            public List<Component> getTooltipText() {
+                if (tank instanceof FactoryFluidTank shared) {
+                    var stored = shared.contents();
+                    if (!stored.isEmpty()) {
+                        return stored.stream().<Component>map(fluid -> MekanismLang.GENERIC_STORED_MB.translate(fluid, TextUtils.format(fluid.getAmount())))
+                                .toList();
+                    }
+                }
+                return super.getTooltipText();
+            }
+        };
+        fluidTitles.add(label);
+        addRenderableWidget(gauge.setLabel(label));
     }
 
     protected final void addSingleFluidGauge(Supplier<IExtendedFluidTank> tank) {
         addRenderableWidget(new FluidTankGauge(tank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 20, 18));
     }
 
-    protected final void addFluidPort(Component label, int totalPorts, IntFunction<IExtendedFluidTank> tank) {
+    protected final void addFactoryFluidTank(int port, IntFunction<IExtendedFluidTank> tank, Component label) {
         List<IExtendedFluidTank> tanks = new ArrayList<>(lines);
         for (int line = 0; line < lines; line++) {
             tanks.add(tank.apply(line));
         }
-        addFluidPort(label, totalPorts, tanks);
-    }
-
-    protected final void addFluidPort(Component label, int totalPorts, List<IExtendedFluidTank> tanks) {
-        int width = (fluidDockRight() - inventoryLabelX - 11 - (totalPorts - 1) * 5) / totalPorts;
-        int x = inventoryLabelX + 11 + fluidPorts.size() * (width + 5);
-        fluidPorts.add(new FluidPort(label, x, width));
-        addRenderableWidget(new CombinedFluidBar(new CombinedFluidPort(label, tanks), x, dockY() + portBarY(totalPorts), width));
-    }
-
-    protected final void addSharedFluidPort(IExtendedFluidTank tank) {
-        addSharedFluidPort(tank, false);
-    }
-
-    protected final void addSharedFluidRow(IExtendedFluidTank tank) {
-        addSharedFluidPort(tank, true);
-    }
-
-    private void addSharedFluidPort(IExtendedFluidTank tank, boolean separateRow) {
-        // Align the meter's outer frame with the inventory slot frames.
-        int left = separateRow ? inventoryLabelX - 1 : fluidDockRight() - SHARED_METER_WIDTH - 3;
-        int barOffset = separateRow ? 11 : 9;
-        int contentWidth = separateRow ? INVENTORY_WIDTH - 2 : SHARED_METER_WIDTH;
-        sharedFluidPort = new SharedFluidPort(left, separateRow);
-        addRenderableWidget(new GuiFluidBar(this, GuiFluidBar.getProvider(tank, tile.getFluidTanks(null)),
-                left + barOffset, dockY(), contentWidth - barOffset, 5, true));
-    }
-
-    private int dockY() {
-        return layout.fluidY;
-    }
-
-    protected int fluidDockRight() {
-        return inventoryLabelX + INVENTORY_WIDTH;
-    }
-
-    private static int portBarY(int ports) {
-        return ports == 1 ? 5 : 13;
+        fluidTitles.add(label);
+        addRenderableWidget(new CombinedFluidGauge(tanks, layout.tankX(port, lines), FactoryGridLayout.FLUID_TANK_Y).setLabel(label));
     }
 
     @Override
@@ -154,44 +202,57 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
         renderTitleText(graphics);
         if (!factory) {
             drawSingleMachine(graphics);
-        } else if (sharedFluidPort == null) {
-            if (fluidPorts.isEmpty()) {
-                if (showLaneNumbers()) {
-                    for (int line = 0; line < lines; line++) {
-                        String number = Integer.toString(line + 1);
-                        int x = FactoryGridLayout.processX(line, lines) + 8 - font.width(number) / 2;
-                        graphics.drawString(font, number, x, 17, titleTextColor(), false);
-                    }
-                }
-            } else {
-                FluidTankGauge.drawLiquidMarker(graphics, inventoryLabelX + 4, dockY() + portBarY(fluidPorts.size()) - 1);
-                if (fluidPorts.size() > 1) {
-                    for (FluidPort port : fluidPorts) {
-                        Component label = port.name();
-                        if (font.width(label) > port.width()) {
-                            label = Component.literal(font.substrByWidth(label, port.width() - font.width("…")).getString() + "…");
-                        }
-                        graphics.drawString(font, label, port.x(), dockY() + 2, titleTextColor(), false);
-                    }
-                }
+        } else if (!fluidTitles.isEmpty()) {
+            drawVerticalFluidConnections(graphics);
+            drawPortTitles(graphics);
+        }
+        renderInventoryText(graphics);
+        super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+
+    private void drawVerticalFluidConnections(GuiGraphics graphics) {
+        boolean hasFeed = layout == FactoryGridLayout.FLUID_ONLY || layout == FactoryGridLayout.COLD_FORMING;
+        int tankX = layout.tankX(0, lines);
+        int first = layout.laneX(0, lines) + 8;
+        if (hasFeed) {
+            int feedY = layout.progressY - 6;
+            graphics.fill(first, feedY, tankX, feedY + 2, FLUID_FEED_COLOR);
+            for (int lane = 0; lane < lines; lane++) {
+                int x = layout.laneX(lane, lines) + 8;
+                graphics.fill(x, feedY + 1, x + 1, layout.progressY, FLUID_FEED_COLOR);
+            }
+        } else if (layout == FactoryGridLayout.FLUID_OUTPUT) {
+            int arrowEnd = layout.progressY + ProgressType.DOWN.getHeight();
+            graphics.fill(first, arrowEnd + 2, tankX, arrowEnd + 4, FLUID_OUTPUT_COLOR);
+            for (int lane = 0; lane < lines; lane++) {
+                int x = layout.laneX(lane, lines) + 8;
+                graphics.fill(x, arrowEnd, x + 1, arrowEnd + 2, FLUID_OUTPUT_COLOR);
             }
         }
-        if (sharedFluidPort != null) {
-            FluidTankGauge.drawLiquidMarker(graphics, sharedFluidPort.left() + 3, dockY() - 1);
-        }
-        if (sharedFluidPort == null || sharedFluidPort.separateRow()) {
-            renderInventoryText(graphics);
+    }
+
+    private void drawPortTitles(GuiGraphics graphics) {
+        if (layout == FactoryGridLayout.FLUID_ONLY) {
+            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_in_compact"), layout.tankX(0, lines) + 9);
+            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_out"),
+                    (layout.tankX(1, lines) + layout.tankX(2, lines)) / 2 + 9);
+        } else if (fluidTitles.size() == 2) {
+            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_in_compact"), layout.tankX(0, lines) + 9);
+            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_out_compact"), layout.tankX(1, lines) + 9);
         } else {
-            renderInventoryText(graphics, sharedFluidPort.left() - 2);
+            drawPortTitle(graphics, fluidTitles.getFirst(), layout.tankX(0, lines) + 9);
         }
-        super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+
+    private void drawPortTitle(GuiGraphics graphics, Component label, int centerX) {
+        int width = font.width(label);
+        int x = Mth.clamp(centerX - width / 2, 6, imageWidth - width - 6);
+        graphics.drawString(font, label, x, FactoryGridLayout.FLUID_TANK_Y - 10, titleTextColor(), false);
     }
 
     private Component laneTooltip(int lane) {
         int progress = Mth.floor(100 * Mth.clamp(laneProgress(lane), 0, 1));
-        var percentage = Component.translatable("menu.mekenthalpy.percent", progress);
-        var text = sharedFluidPort != null || !fluidPorts.isEmpty() || !showLaneNumbers() ? percentage
-                : Component.translatable("menu.mekenthalpy.lane_number", lane + 1).append(" · ").append(percentage);
+        var text = Component.translatable("menu.mekenthalpy.percent", progress);
         Component status = laneStatus(lane);
         if (!status.equals(Component.empty())) {
             text.append("\n").append(status);
@@ -201,8 +262,20 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
 
     protected abstract double laneProgress(int line);
 
-    protected boolean showLaneNumbers() {
-        return true;
+    @Override
+    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderTooltip(graphics, mouseX, mouseY);
+        if (menu.getCarried().isEmpty() && getWindows().isEmpty()
+                && hoveredSlot instanceof InventoryContainerSlot slot && !slot.hasItem()) {
+            Component hint = emptySlotTooltip(slot.getInventorySlot());
+            if (hint != null) {
+                graphics.renderTooltip(font, hint, mouseX, mouseY);
+            }
+        }
+    }
+
+    protected Component emptySlotTooltip(IInventorySlot slot) {
+        return null;
     }
 
     protected Component laneStatus(int line) {
@@ -212,107 +285,97 @@ abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & ISideCo
     protected void drawSingleMachine(GuiGraphics graphics) {
     }
 
-    private record SharedFluidPort(int left, boolean separateRow) {
-    }
+    private final class CombinedFluidGauge extends GuiFluidGauge {
+        private final List<IExtendedFluidTank> tanks;
 
-    private record FluidPort(Component name, int x, int width) {
-    }
-
-    private final class CombinedFluidBar extends GuiFluidBar {
-        private final CombinedFluidPort port;
-
-        private CombinedFluidBar(CombinedFluidPort port, int x, int y, int width) {
-            super(FactoryProcessingScreen.this, port, x, y, width, 5, true);
-            this.port = port;
+        private CombinedFluidGauge(List<IExtendedFluidTank> tanks, int x, int y) {
+            super(tanks::getFirst, List::of, GaugeType.SMALL_MED, FactoryProcessingScreen.this, x, y);
+            this.tanks = tanks;
         }
 
         @Override
-        public void updateTooltip(int mouseX, int mouseY) {
-            setTooltip(Tooltip.create(port.getTooltip()));
+        public int getScaledLevel() {
+            return scale(tanks.stream().mapToLong(IExtendedFluidTank::getFluidAmount).sum(), capacity());
         }
 
         @Override
-        protected void renderBarOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks, double level) {
-            int capacity = port.capacity();
-            if (capacity <= 0) {
-                return;
-            }
-            int used = 0;
+        public void renderContents(GuiGraphics graphics) {
+            long capacity = capacity();
+            long used = 0;
+            int innerHeight = height - 2;
             int start = 0;
-            for (FluidStack stack : port.contents()) {
-                used += stack.getAmount();
-                int end = Math.min(width - 2, (int) ((long) used * (width - 2) / capacity));
+            for (var fluid : contents()) {
+                used += fluid.amount();
+                int end = scale(used, capacity);
                 if (end > start) {
-                    applyRenderColor(graphics, stack);
-                    drawTiledSprite(graphics, relativeX + 1 + start, relativeY + 1, height - 2,
-                            end - start, height - 2, getIcon(stack), TilingDirection.DOWN_RIGHT);
-                    MekanismRenderer.resetColor(graphics);
+                    var icon = MekanismRenderer.getFluidTexture(fluid.stack(), MekanismRenderer.FluidTextureType.STILL);
+                    int bandHeight = end - start;
+                    if (icon != null) {
+                        MekanismRenderer.color(graphics, fluid.stack());
+                        drawTiledSprite(graphics, relativeX + 1, relativeY + 1 + innerHeight - end,
+                                bandHeight, width - 2, bandHeight, icon, TilingDirection.UP_RIGHT);
+                        MekanismRenderer.resetColor(graphics);
+                    }
                     start = end;
                 }
             }
+            drawBarOverlay(graphics);
+        }
+
+        private int scale(long amount, long capacity) {
+            if (amount == 0 || capacity == 0) {
+                return 0;
+            }
+            int max = height - 2;
+            return Math.clamp(amount * max / capacity, 1, max);
+        }
+
+        @Override
+        public List<Component> getTooltipText() {
+            var contents = contents();
+            if (contents.isEmpty()) {
+                return List.of(MekanismLang.EMPTY.translate());
+            }
+            return contents.stream().<Component>map(fluid -> MekanismLang.GENERIC_STORED_MB.translate(fluid.stack(), TextUtils.format(fluid.amount())))
+                    .toList();
         }
 
         @Override
         public Optional<?> getIngredient(double mouseX, double mouseY) {
-            var contents = port.contents();
-            return contents.size() == 1 ? Optional.of(contents.getFirst()) : Optional.empty();
-        }
-    }
-
-    private record CombinedFluidPort(Component name, List<IExtendedFluidTank> tanks) implements TankInfoProvider<FluidStack> {
-        @Override
-        public FluidStack getStack() {
-            for (var tank : tanks) {
-                if (!tank.isEmpty()) {
-                    return tank.getFluid();
-                }
-            }
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public int getTankIndex() {
-            return -1;
-        }
-
-        @Override
-        public Component getTooltip() {
-            var info = name.copy();
             var contents = contents();
-            if (contents.isEmpty()) {
-                return info.append("\n").append(MekanismLang.EMPTY.translate());
+            if (contents.size() == 1) {
+                var fluid = contents.getFirst();
+                return Optional.of(fluid.stack().copyWithAmount((int) Math.min(Integer.MAX_VALUE, fluid.amount())));
             }
-            for (var fluid : contents) {
-                info.append("\n").append(MekanismLang.GENERIC_STORED_MB.translate(fluid, TextUtils.format(fluid.getAmount())));
-            }
-            return info;
+            return Optional.empty();
         }
 
-        @Override
-        public double getLevel() {
-            int capacity = capacity();
-            return capacity == 0 ? 0 : (double) tanks.stream().mapToInt(IExtendedFluidTank::getFluidAmount).sum() / capacity;
+        private long capacity() {
+            return tanks.stream().mapToLong(IExtendedFluidTank::getCapacity).sum();
         }
 
-        private int capacity() {
-            return tanks.stream().mapToInt(IExtendedFluidTank::getCapacity).sum();
-        }
-
-        private List<FluidStack> contents() {
-            var stacks = new ArrayList<FluidStack>();
+        private List<DisplayedFluid> contents() {
+            var stacks = new ArrayList<DisplayedFluid>();
             for (var tank : tanks) {
                 var fluid = tank.getFluid();
                 if (fluid.isEmpty()) {
                     continue;
                 }
-                var stored = stacks.stream().filter(stack -> FluidStack.isSameFluidSameComponents(stack, fluid)).findFirst().orElse(null);
-                if (stored == null) {
-                    stacks.add(fluid.copy());
+                int index = 0;
+                while (index < stacks.size() && !FluidStack.isSameFluidSameComponents(stacks.get(index).stack(), fluid)) {
+                    index++;
+                }
+                if (index == stacks.size()) {
+                    stacks.add(new DisplayedFluid(fluid, fluid.getAmount()));
                 } else {
-                    stored.grow(fluid.getAmount());
+                    var stored = stacks.get(index);
+                    stacks.set(index, new DisplayedFluid(stored.stack(), stored.amount() + fluid.getAmount()));
                 }
             }
             return stacks;
         }
+    }
+
+    private record DisplayedFluid(FluidStack stack, long amount) {
     }
 }

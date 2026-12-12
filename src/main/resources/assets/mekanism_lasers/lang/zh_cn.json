@@ -1,0 +1,12 @@
+{
+  "block.mekanism_lasers.energized_fence": "通电围栏",
+  "block.mekanism_lasers.energy_transformer": "激光能量转换器",
+  "block.mekanism_lasers.odecm": "矿石复制矩阵核心",
+  "description.mekanism.energy_storage_casing": "组成能量存储结构的外壳。",
+  "description.mekanism.energy_storage_cell": "增加能量存储结构的容量和传输速率。",
+  "description.mekanism.energy_storage_port": "用于让能量存储结构接入激光和能源线缆。",
+  "description.mekanism.energy_transformer": "接收激光能量，通过能源线缆送出。",
+  "description.mekanism.laser_splitter": "把射入的激光分成最多四束。潜行并用配置器右击可切换分束数量。",
+  "description.mekanism.odecm": "矿石复制矩阵的控制核心。",
+  "item.mekanism_lasers.laser_configurator": "激光配置器"
+}

@@ -1,0 +1,8 @@
+{
+  "machine_tags": ["mekenthalpy:mekanism_generators"],
+  "required_component": "mekenthalpy:hardened_integral_component",
+  "max_per_machine": 1,
+  "scope": "machine",
+  "specialization": "gas_burn_rate",
+  "gas_burn_rate_multiplier": 2
+}

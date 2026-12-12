@@ -1,9 +1,13 @@
 {
   "machine_kinds": ["custom_machine"],
-  "machine_tags": ["mekenthalpy:addon_chemical_factories", "mekenthalpy:chemical_storage_tanks"],
+  "machine_tags": ["mekenthalpy:addon_chemical_factories", "mekenthalpy:chemical_storage_tanks", "mekenthalpy:multiblock_generators"],
   "machine_types": [
+    "compactmekanismmachines:compact_fission_reactor",
+    "compactmekanismmachinesplus:compact_fusion_reactor",
+    "compactfusionhepheastusedition:compact_naquadah_reactor",
     "mekmm:replicator",
     "mekmm:chemical_replicator",
+    "mekmm:solar_heat_generator",
     "mekmm:fluid_replicator",
     "mekanism:osmium_compressor",
     "mekanism:purification_chamber",

@@ -162,9 +162,9 @@ public final class AlchemyDeviceTest {
         test.runAfterDelay(2, () -> {
             pulse(world, pos, false);
             var first = inside.getEffect(MobEffects.MOVEMENT_SPEED);
-            test.assertTrue(first != null && first.getAmplifier() == 3 && first.getDuration() >= 72 && first.getDuration() <= 75
+            test.assertTrue(first != null && first.getAmplifier() == 3 && first.getDuration() >= 53 && first.getDuration() <= 56
                             && !outside.hasEffect(MobEffects.MOVEMENT_SPEED) && tile.potion().getFluidAmount() == 25,
-                    "Amplifier and glowstone must reach strength IV at three-quarters duration only in range");
+                    "Amplifier and glowstone must reach strength IV, each applying its duration reduction, only in range");
             MachineUpgrades.removeAugment(tile, 0);
             test.assertTrue(MachineUpgrades.installAugment(tile, 0, EnthalpyItems.ALCHEMICAL_EXTENDER_AUGMENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED, "The extender must fit the now-free slot");

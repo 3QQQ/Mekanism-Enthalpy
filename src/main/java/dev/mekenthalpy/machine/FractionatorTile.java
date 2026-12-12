@@ -6,13 +6,14 @@ import dev.mekenthalpy.recipe.FractionatingRecipe;
 import dev.mekenthalpy.recipe.MachineRecipeIndex;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
@@ -41,6 +42,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -52,31 +54,36 @@ public final class FractionatorTile extends ExperienceProducerTile
 
     // The native tile creates these through virtual container factories in its constructor.
     private List<Line> lines;
+    private List<IExtendedFluidTank> ports;
+    private List<FactoryFluidContainerSlot> containers;
     private AugmentableMachineEnergy<FractionatorTile> energy;
     private EnergyInventorySlot chargeSlot;
-    private OutputInventorySlot residueSlot;
     private final MachineRecipeIndex<FractionatingRecipe.Input, FractionatingRecipe> recipes =
             new MachineRecipeIndex<>(FractionatingRecipe.TYPE, FractionatingRecipe.PROCESSING_SIGNATURE);
     private int firstLine;
     private long energyUsed;
+    private boolean restoreReservations;
 
     public FractionatorTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
         ConfigInfo fluid = configComponent.getConfig(TransmissionType.FLUID);
-        fluid.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, lines.stream().map(Line::feed).toList()));
-        fluid.addSlotInfo(DataType.OUTPUT_1, new FluidSlotInfo(false, true, lines.stream().map(Line::light).toList()));
-        fluid.addSlotInfo(DataType.OUTPUT_2, new FluidSlotInfo(false, true, lines.stream().map(Line::heavy).toList()));
+        fluid.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, fluidPort(0)));
+        fluid.addSlotInfo(DataType.OUTPUT_1, new FluidSlotInfo(false, true, fluidPort(1)));
+        fluid.addSlotInfo(DataType.OUTPUT_2, new FluidSlotInfo(false, true, fluidPort(2)));
+        fluid.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, fluidPort(1), fluidPort(2)));
+        MachinePortRoles.fluids(fluid);
         fluid.setDataType(DataType.INPUT, RelativeSide.BACK);
         fluid.setDataType(DataType.OUTPUT_1, RelativeSide.LEFT);
         fluid.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
-        ConfigInfo items = configComponent.setupInputConfig(TransmissionType.ITEM, chargeSlot);
-        items.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
-        items.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, residueSlot));
+        ConfigInfo items = configComponent.getConfig(TransmissionType.ITEM);
+        items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, chargeSlot));
+        // Saved item input faces still point to the same charging slot.
+        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, chargeSlot));
+        items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
+        items.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.output).toList()));
         MachinePortRoles.items(items);
         items.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
-        ConfigInfo power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.FLUID);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -93,6 +100,12 @@ public final class FractionatorTile extends ExperienceProducerTile
                     holder.addTank(AugmentableFluidTank.output(this, CAPACITY, listener))));
         }
         lines = List.copyOf(allocated);
+        var shared = new ArrayList<IExtendedFluidTank>(3);
+        for (int port = 0; port < 3; port++) {
+            int role = port;
+            shared.add(count == 1 ? tank(0, role) : new FactoryFluidTank(lines.stream().map(line -> line.tank(role)).toList()));
+        }
+        ports = List.copyOf(shared);
         return holder.build();
     }
 
@@ -109,12 +122,28 @@ public final class FractionatorTile extends ExperienceProducerTile
         InventorySlotHelper holder = InventorySlotHelper.forSideWithConfig(this);
         int count = ((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines();
         boolean factory = count > 1;
-        chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, factory ? FactoryGridLayout.POWER_SLOT_X : 151,
-                factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 120);
+        chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, factory ? FactoryGridLayout.FLUID_POWER_X : 151,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : 120);
         holder.addSlot(chargeSlot);
-        residueSlot = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.POWER_SLOT_X : 116,
-                factory ? 45 + FactoryGridLayout.HEADER_INSET : 47);
-        holder.addSlot(residueSlot);
+        for (int line = 0; line < count; line++) {
+            lines.get(line).output = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.FLUID_ONLY.laneX(line, count) : 116,
+                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : 47);
+        }
+        holder.addSlot(lines.getFirst().output);
+        var buckets = new ArrayList<FactoryFluidContainerSlot>(ports.size());
+        if (factory) {
+            for (int port = 0; port < ports.size(); port++) {
+                var bucket = new FactoryFluidContainerSlot(fluidPort(port), port == 0, listener,
+                        FactoryGridLayout.FLUID_ONLY.tankX(port, count) + 1, FactoryGridLayout.FLUID_BUCKET_Y);
+                holder.addSlot(bucket);
+                buckets.add(bucket);
+            }
+        }
+        containers = List.copyOf(buckets);
+        // Old factories saved the common residue in slot 1, followed by the three bucket slots.
+        for (int line = 1; line < count; line++) {
+            holder.addSlot(lines.get(line).output);
+        }
         return holder.build();
     }
 
@@ -123,12 +152,11 @@ public final class FractionatorTile extends ExperienceProducerTile
     }
 
     public IExtendedFluidTank tank(int line, int port) {
-        return switch (port) {
-            case 0 -> lines.get(line).feed;
-            case 1 -> lines.get(line).light;
-            case 2 -> lines.get(line).heavy;
-            default -> throw new IndexOutOfBoundsException(port);
-        };
+        return lines.get(line).tank(port);
+    }
+
+    public IExtendedFluidTank fluidPort(int port) {
+        return ports.get(port);
     }
 
     public AugmentableMachineEnergy<FractionatorTile> energy() {
@@ -153,6 +181,11 @@ public final class FractionatorTile extends ExperienceProducerTile
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
         var indexed = recipes.entries((ServerLevel) getLevel());
+        if (restoreReservations) {
+            restoreLegacyReservations(indexed);
+            restoreReservations = false;
+        }
+        containers.forEach(FactoryFluidContainerSlot::transferContainer);
         energyUsed = 0;
         boolean enabled = canFunction();
         var stats = MachineUpgrades.stats(this);
@@ -170,51 +203,51 @@ public final class FractionatorTile extends ExperienceProducerTile
                           MachineUpgrades.Stats stats, ProcessingRounds rounds) {
         var match = findRecipe(line, indexed);
         if (match == null) {
-            if (line.recipe != null) {
-                line.clear();
-                markForSave();
-            }
             line.duration = 0;
             return 0;
         }
 
         FractionatingRecipe recipe = match.holder().value();
-        if (line.recipe != null && (!match.holder().id().equals(line.recipe) || !match.signature().equals(line.signature))) {
-            line.clear();
-            markForSave();
-        }
+        boolean starting = line.recipe == null;
+        FluidStack feed = starting ? fluidPort(0).getFluid() : line.reservedFeed;
         line.duration = stats.processingTicks(MekanismUtils.getTicks(this, recipe.ticks()));
         if (!rounds.permits(this, stats, match.holder().id(), recipe.ticks(), line.duration, line.progress)) {
             return 0;
         }
-        long cost = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()));
+        int enrichmentEnergy = starting ? stats.enrichmentEnergyMultiplier() : line.enrichmentEnergyMultiplier;
+        long cost = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()), enrichmentEnergy);
         int earned = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
         var byproduct = recipe.residue().orElse(null);
-        int chance = byproduct == null || byproduct.chance() == 0
-                ? 0 : Math.min(CERTAIN, byproduct.chance() + stats.enrichmentChanceBonus());
-        ItemStack residue = line.recipe != null ? line.residue : chance > 0 ? byproduct.result() : ItemStack.EMPTY;
-        if (!enabled || !line.light.insert(recipe.light(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
-                || !recipe.heavy().isEmpty() && !line.heavy.insert(recipe.heavy(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
-                || !stats.byproductOverflow() && !residueSlot.insertItem(residue, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
+        int chance = byproduct == null ? 0 : stats.enrichmentChance().apply(byproduct.chance());
+        ItemStack residue = starting && chance > 0 ? byproduct.result() : line.residue;
+        if (!enabled || !fluidPort(1).insert(recipe.light(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
+                || !recipe.heavy().isEmpty() && !fluidPort(2).insert(recipe.heavy(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
+                || !stats.byproductOverflow() && !line.output.insertItem(residue, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
                 || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
             return 0;
         }
 
         energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
-        if (line.recipe == null) {
+        if (starting) {
             line.recipe = match.holder().id();
             line.signature = match.signature();
+            line.reservedFeed = feed.copyWithAmount(recipe.feed().amount());
+            line.enrichmentEnergyMultiplier = enrichmentEnergy;
             line.residue = chance > 0 && getLevel().getRandom().nextInt(CERTAIN) < chance ? residue.copy() : ItemStack.EMPTY;
         }
 
         if (++line.progress >= line.duration) {
-            line.feed.extract(recipe.feed().amount(), Action.EXECUTE, AutomationType.INTERNAL);
-            line.light.insert(recipe.light(), Action.EXECUTE, AutomationType.INTERNAL);
+            if (fluidPort(0) instanceof FactoryFluidTank shared) {
+                shared.extractMatching(line.reservedFeed, recipe.feed().amount(), Action.EXECUTE, AutomationType.INTERNAL);
+            } else {
+                fluidPort(0).extract(recipe.feed().amount(), Action.EXECUTE, AutomationType.INTERNAL);
+            }
+            fluidPort(1).insert(recipe.light(), Action.EXECUTE, AutomationType.INTERNAL);
             if (!recipe.heavy().isEmpty()) {
-                line.heavy.insert(recipe.heavy(), Action.EXECUTE, AutomationType.INTERNAL);
+                fluidPort(2).insert(recipe.heavy(), Action.EXECUTE, AutomationType.INTERNAL);
             }
             if (!line.residue.isEmpty()) {
-                residueSlot.insertItem(line.residue, Action.EXECUTE, AutomationType.INTERNAL);
+                line.output.insertItem(line.residue, Action.EXECUTE, AutomationType.INTERNAL);
             }
             storeExperienceHundredths(earned);
             line.clear();
@@ -224,53 +257,71 @@ public final class FractionatorTile extends ExperienceProducerTile
     }
 
     private MachineRecipeIndex.Entry<FractionatingRecipe> findRecipe(Line line, List<MachineRecipeIndex.Entry<FractionatingRecipe>> indexed) {
-        FluidStack feed = line.feed.getFluid();
-        if (feed.isEmpty()) {
+        if (line.recipe != null) {
+            var paid = paidRecipe(line, indexed);
+            if (paid != null && paid.holder().value().feed().test(line.reservedFeed)
+                    && feedAmount(line.reservedFeed) >= paid.holder().value().feed().amount()) {
+                return paid;
+            }
+            line.clear();
+            markForSave();
+        }
+
+        FluidStack feed = fluidPort(0).getFluid();
+        int available = feed.getAmount();
+        for (Line other : lines) {
+            if (!other.reservedFeed.isEmpty() && FluidStack.isSameFluidSameComponents(feed, other.reservedFeed)) {
+                available = Math.max(0, available - other.reservedFeed.getAmount());
+            }
+        }
+        FluidStack unreserved = feed.copyWithAmount(available);
+        if (unreserved.isEmpty()) {
             return null;
         }
-        MachineRecipeIndex.Entry<FractionatingRecipe> first = null;
         for (var candidate : indexed) {
-            if (candidate.holder().value().feed().test(feed)) {
-                if (candidate.holder().id().equals(line.recipe)) {
-                    return candidate;
-                }
-                if (first == null) {
-                    first = candidate;
+            if (candidate.holder().value().feed().test(unreserved)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private int feedAmount(FluidStack stack) {
+        IExtendedFluidTank feed = fluidPort(0);
+        return feed instanceof FactoryFluidTank shared ? shared.amountOf(stack) : feed.isFluidEqual(stack) ? feed.getFluidAmount() : 0;
+    }
+
+    private static MachineRecipeIndex.Entry<FractionatingRecipe> paidRecipe(Line line, List<MachineRecipeIndex.Entry<FractionatingRecipe>> indexed) {
+        for (var candidate : indexed) {
+            if (candidate.holder().id().equals(line.recipe) && candidate.signature().equals(line.signature)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private void restoreLegacyReservations(List<MachineRecipeIndex.Entry<FractionatingRecipe>> indexed) {
+        for (Line line : lines) {
+            if (line.recipe != null && line.reservedFeed.isEmpty()) {
+                var paid = paidRecipe(line, indexed);
+                FluidStack stored = line.feed.getFluid();
+                if (paid != null && paid.holder().value().feed().test(stored)) {
+                    line.reservedFeed = stored.copyWithAmount(paid.holder().value().feed().amount());
+                    markForSave();
                 }
             }
         }
-        return first;
     }
 
     private boolean acceptsFeed(FluidStack stack) {
-        return !(getLevel() instanceof ServerLevel level) || batchSize(level, stack) > 0;
-    }
-
-    private int batchSize(ServerLevel level, FluidStack stack) {
-        for (var recipe : recipes.entries(level)) {
-            if (recipe.holder().value().feed().ingredient().test(stack)) {
-                return recipe.holder().value().feed().amount();
-            }
-        }
-        return 0;
+        return !(getLevel() instanceof ServerLevel level) || recipes.entries(level).stream()
+                .anyMatch(recipe -> recipe.holder().value().feed().ingredient().test(stack));
     }
 
     @Override
     public FluidStack insertFluid(FluidStack stack, Direction side, Action action) {
-        if (stack.isEmpty() || !(getLevel() instanceof ServerLevel level)) {
-            return stack;
-        }
-        int batch = batchSize(level, stack);
-        if (batch == 0) {
-            return stack;
-        }
-        var exposed = getFluidTanks(side);
-        var candidates = lines.stream().map(Line::feed).filter(exposed::contains)
-                .sorted(Comparator.comparingInt(tank -> {
-                    int stored = tank.getFluidAmount();
-                    return stored > 0 && stored < batch ? -stored : stored;
-                })).map(tank -> new BatchFluidIntake.Target(tank, batch)).toList();
-        return BatchFluidIntake.insert(stack, candidates, action, AutomationType.handler(side));
+        IExtendedFluidTank feed = fluidPort(0);
+        return side == null || getFluidTanks(side).contains(feed) ? feed.insert(stack, action, AutomationType.handler(side)) : stack;
     }
 
     @Override
@@ -293,6 +344,12 @@ public final class FractionatorTile extends ExperienceProducerTile
                 entry.putInt("ticks", line.progress);
                 entry.putString("recipe", line.recipe.toString());
                 entry.putString("signature", line.signature);
+                if (line.enrichmentEnergyMultiplier != MachineUpgrades.MAX_CHANCE) {
+                    entry.putInt("enrichment_energy", line.enrichmentEnergyMultiplier);
+                }
+                if (!line.reservedFeed.isEmpty()) {
+                    entry.put("feed", line.reservedFeed.save(registries));
+                }
                 if (!line.residue.isEmpty()) {
                     entry.put("residue", line.residue.save(registries));
                 }
@@ -305,6 +362,7 @@ public final class FractionatorTile extends ExperienceProducerTile
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        restoreReservations = false;
         ListTag saved = tag.getList(LINES, Tag.TAG_COMPOUND);
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
@@ -315,6 +373,10 @@ public final class FractionatorTile extends ExperienceProducerTile
                 line.recipe = line.signature.isEmpty() ? null : ResourceLocation.tryParse(entry.getString("recipe"));
                 if (line.recipe != null) {
                     line.progress = Math.clamp(entry.getInt("ticks"), 0, 72_000);
+                    line.enrichmentEnergyMultiplier = Math.clamp(entry.getInt("enrichment_energy"), MachineUpgrades.MAX_CHANCE,
+                            MachineUpgrades.MAX_ENRICHMENT_ENERGY_MULTIPLIER);
+                    line.reservedFeed = FluidStack.parseOptional(registries, entry.getCompound("feed"));
+                    restoreReservations |= line.reservedFeed.isEmpty();
                     line.residue = ItemStack.parseOptional(registries, entry.getCompound("residue"));
                 }
             }
@@ -338,14 +400,26 @@ public final class FractionatorTile extends ExperienceProducerTile
     private record UpgradeData(CompoundTag state) implements IUpgradeData {
     }
 
+    @Override
+    public void applyInventorySlots(BlockEntity.DataComponentInput input, List<IInventorySlot> slots, AttachedItems attached) {
+        int carried = attached.containers().size();
+        if (lineCount() > 1 && (carried == 2 || carried == 2 + containers.size())) {
+            slots = slots.subList(0, carried);
+        }
+        super.applyInventorySlots(input, slots, attached);
+    }
+
     private static final class Line {
         private final IExtendedFluidTank feed;
         private final IExtendedFluidTank light;
         private final IExtendedFluidTank heavy;
+        private OutputInventorySlot output;
         private ResourceLocation recipe;
         private String signature = "";
         private int progress;
         private int duration;
+        private int enrichmentEnergyMultiplier = MachineUpgrades.MAX_CHANCE;
+        private FluidStack reservedFeed = FluidStack.EMPTY;
         private ItemStack residue = ItemStack.EMPTY;
 
         private Line(IExtendedFluidTank feed, IExtendedFluidTank light, IExtendedFluidTank heavy) {
@@ -354,22 +428,21 @@ public final class FractionatorTile extends ExperienceProducerTile
             this.heavy = heavy;
         }
 
-        private IExtendedFluidTank feed() {
-            return feed;
-        }
-
-        private IExtendedFluidTank light() {
-            return light;
-        }
-
-        private IExtendedFluidTank heavy() {
-            return heavy;
+        private IExtendedFluidTank tank(int port) {
+            return switch (port) {
+                case 0 -> feed;
+                case 1 -> light;
+                case 2 -> heavy;
+                default -> throw new IndexOutOfBoundsException(port);
+            };
         }
 
         private void clear() {
             recipe = null;
             signature = "";
             progress = 0;
+            enrichmentEnergyMultiplier = MachineUpgrades.MAX_CHANCE;
+            reservedFeed = FluidStack.EMPTY;
             residue = ItemStack.EMPTY;
         }
     }

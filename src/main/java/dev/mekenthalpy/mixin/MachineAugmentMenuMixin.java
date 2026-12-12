@@ -1,8 +1,10 @@
 package dev.mekenthalpy.mixin;
 
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.menu.MachineAugmentControl;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.tile.EmptyTileContainer;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,7 +35,8 @@ abstract class MachineAugmentMenuMixin extends MekanismContainer implements Mach
     @Inject(method = "addContainerTrackers", at = @At("TAIL"))
     private void mekenthalpy$trackParts(CallbackInfo callback) {
         var menu = (MekanismTileContainer<?>) (Object) this;
-        if (MekanismMachineSupport.supports(menu.getTileEntity())) {
+        if (MekanismMachineSupport.supports(menu.getTileEntity())
+                && (!(menu instanceof EmptyTileContainer<?>) || !MultiblockGeneratorSupport.isPart(menu.getTileEntity()))) {
             mekenthalpy$view = new MachineAugmentControl.View(menu);
         }
     }

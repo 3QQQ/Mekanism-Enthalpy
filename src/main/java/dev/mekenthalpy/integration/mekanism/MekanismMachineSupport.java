@@ -87,7 +87,9 @@ public final class MekanismMachineSupport {
     public static boolean isNativeUpgradeHost(BlockEntity tile) {
         return isNativeItemProcessor(tile) || tile instanceof TileEntityPrecisionSawmill
                 || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming || isNativeChemicalMachine(tile) || NativeStorageHolding.supports(tile)
-                || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost || tile instanceof NativeGenerator;
+                || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost
+                || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
+                || MultiblockGeneratorSupport.isPart(tile);
     }
 
     public static boolean isNativeItemProcessor(BlockEntity tile) {
@@ -113,7 +115,9 @@ public final class MekanismMachineSupport {
     public static boolean supportsChemicalCapacity(BlockEntity tile) {
         return NativeStorageHolding.kind(tile) == NativeStorageHolding.Kind.CHEMICAL || isNativeChemicalMachine(tile)
                 || tile instanceof TileEntityItemStackChemicalToItemStackFactory && isNativeFactory(tile)
-                || (tile instanceof ForeignFactoryTiming || isAddonProcessingMachine(tile)) && tile instanceof TileEntityMekanism machine
+                || (tile instanceof ForeignFactoryTiming || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
+                        || isAddonProcessingMachine(tile))
+                && tile instanceof TileEntityMekanism machine
                 && machine.getChemicalTanks(null).stream().anyMatch(AugmentableChemicalTank.class::isInstance);
     }
 
@@ -233,6 +237,7 @@ public final class MekanismMachineSupport {
     }
 
     public static void saveToDrop(TileEntityMekanism tile, ItemStack drop) {
+        if (MultiblockGeneratorSupport.isPart(tile)) return;
         var processing = NativeProcessingExperience.find(tile);
         if (processing != null) {
             processing.saveToDrop(drop);
@@ -256,7 +261,7 @@ public final class MekanismMachineSupport {
     }
 
     public static void restoreFromItem(TileEntityMekanism tile, DataComponentMap input) {
-        if (tile.getLevel() instanceof ServerLevel && supports(tile)) {
+        if (tile.getLevel() instanceof ServerLevel && !MultiblockGeneratorSupport.isPart(tile) && supports(tile)) {
             var processing = NativeProcessingExperience.find(tile);
             if (processing != null) {
                 processing.restoreFromItem(input);

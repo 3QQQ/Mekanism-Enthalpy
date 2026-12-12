@@ -10,6 +10,7 @@ import dev.mekenthalpy.machine.WorkbenchTile;
 import dev.mekenthalpy.material.FoundationMaterials;
 import dev.mekenthalpy.material.Rockwool;
 import dev.mekenthalpy.menu.WorkbenchMenu;
+import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.security.IItemSecurityUtils;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -45,6 +47,72 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 @GameTestHolder("mekenthalpytest")
 @PrefixGameTestTemplate(false)
 public final class SatchelIntegrationTest {
+    @GameTest(template = "phase2", batch = "holdingNativeMenus")
+    public static void holdingAddsSatchelPagesAndPreservesOverflowInventory(GameTestHelper test) {
+        var player = player(test);
+        try {
+            var satchel = PortableEquipment.SATCHEL.get();
+            var bag = PortableEquipment.SATCHEL.toStack();
+            var enchantment = HoldingTest.enchantment(test);
+            test.assertTrue(bag.isEnchantable() && bag.getEnchantmentValue() > 0 && bag.isPrimaryItemFor(enchantment),
+                    "A satchel must be eligible for Holding at the enchanting table");
+            bag.enchant(enchantment, 4);
+            test.assertTrue(SatchelItem.size(bag) == 27 && !satchel.isHardened(bag),
+                    "An enchanted basic satchel has 27 slots without an installed integral component");
+            test.assertTrue(satchel.installIntegral(test.getLevel(), bag, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+                            == InstallResult.INSTALLED && SatchelItem.size(bag) == 162,
+                    "Holding triples the 54 slots of the installed integral");
+            var contents = NonNullList.withSize(54, ItemStack.EMPTY);
+            for (int i = 0; i < contents.size(); i++) {
+                contents.set(i, new ItemStack(Items.COBBLESTONE, 64));
+            }
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
+            player.setItemInHand(InteractionHand.MAIN_HAND, bag);
+            var menu = open(test, player, InteractionHand.MAIN_HAND, false);
+            test.assertTrue(menu.rows() == 6 && menu.pages() == 3 && !menu.getSlot(161).isActive()
+                            && !menu.clickMenuButton(player, SatchelMenu.PREVIOUS_PAGE),
+                    "Expanded storage must use six rows per page and hide later slot IDs");
+            put(menu, player, 161, new ItemStack(Items.DIAMOND, 11));
+            test.assertTrue(menu.getSlot(161).getItem().isEmpty() && menu.getCarried().getCount() == 11,
+                    "A hidden slot ID must not accept a click before its page is open");
+            test.assertTrue(menu.clickMenuButton(player, SatchelMenu.NEXT_PAGE) && menu.clickMenuButton(player, SatchelMenu.NEXT_PAGE)
+                            && menu.visibleSlots() == 54 && menu.getSlot(161).isActive() && !menu.getSlot(0).isActive()
+                            && !menu.clickMenuButton(player, SatchelMenu.NEXT_PAGE), "The last page must expose its own fifty-four slots");
+            menu.clicked(161, 0, ClickType.PICKUP, player);
+            test.assertTrue(menu.getCarried().isEmpty() && menu.getSlot(161).getItem().getCount() == 11,
+                    "The active last slot must actually store the carried contents");
+            player.closeContainer();
+
+            test.setBlock(new BlockPos(1, 1, 1), Blocks.GRINDSTONE);
+            var reduced = HoldingTest.disenchant(test, player, reload(test, bag));
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, reduced);
+            test.assertTrue(SatchelItem.size(reduced) == 54 && total(reduced, new ItemStack(Items.DIAMOND)) == 11,
+                    "Saving and disenchanting must keep stock in the last occupied slot");
+            var filter = open(test, player, InteractionHand.MAIN_HAND, true);
+            test.assertTrue(filter.clickMenuButton(player, SatchelMenu.TOGGLE_AUTO), "Enable the normal pickup feature");
+            player.closeContainer();
+            menu = open(test, player, InteractionHand.MAIN_HAND, false);
+            test.assertTrue(menu.clickMenuButton(player, SatchelMenu.NEXT_PAGE) && menu.clickMenuButton(player, SatchelMenu.NEXT_PAGE),
+                    "Stored overflow must remain reachable after the slot limit is reduced");
+            put(menu, player, 142, new ItemStack(Items.IRON_INGOT));
+            test.assertTrue(menu.getSlot(142).getItem().isEmpty() && menu.getCarried().is(Items.IRON_INGOT),
+                    "Direct clicks cannot insert into the overflow page");
+            menu.setCarried(ItemStack.EMPTY);
+            drop(test, new ItemStack(Items.BREAD, 3)).playerTouch(player);
+            test.assertTrue(total(reduced, new ItemStack(Items.BREAD)) == 0 && player.getInventory().countItem(Items.BREAD) == 3,
+                    "Pickup must leave new items to the player when the regular storage is full");
+            menu.clicked(161, 0, ClickType.PICKUP, player);
+            test.assertTrue(total(reduced, new ItemStack(Items.DIAMOND)) == 0
+                            && ItemStack.matches(menu.getCarried(), new ItemStack(Items.DIAMOND, 11))
+                            && total(reduced, new ItemStack(Items.COBBLESTONE)) == 54 * 64,
+                    "Withdrawing the overflow must recover the exact original stack and leave the lower pages intact");
+            test.succeed();
+        } finally {
+            remove(player);
+        }
+    }
+
     @GameTest(template = "phase2", batch = "satchelIntegralTiers")
     public static void allFiveHeldInstallationsKeepCargoOwnershipColorAndTheOriginalParts(GameTestHelper test) {
         var player = player(test);

@@ -1,7 +1,6 @@
 package dev.mekenthalpy.recipe;
 
 import com.google.common.collect.MapMaker;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
@@ -9,10 +8,10 @@ import com.mojang.serialization.MapLike;
 import com.mojang.serialization.RecordBuilder;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.stream.Stream;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** Retain the exact pre-unification definitions only for machines looking up a paid recipe signature. */
+/** Retain previous input and output definitions for machines looking up a paid recipe signature. */
 public final class MaterialRecipeHistory {
     public static final String FIELD = "mekenthalpy:previous_material_fields";
     private static final Map<Recipe<?>, List<? extends Recipe<?>>> PREVIOUS = new MapMaker().weakKeys().makeMap();
@@ -26,9 +25,8 @@ public final class MaterialRecipeHistory {
         return (List<R>) PREVIOUS.getOrDefault(current, List.of());
     }
 
-    static <R extends Recipe<?>> void carryOver(R before, R after) {
-        var variants = previous(before);
-        if (!variants.isEmpty()) PREVIOUS.put(after, variants);
+    static <R extends Recipe<?>> void keepDefinition(R before, R after) {
+        PREVIOUS.put(after, Stream.concat(Stream.of(before), previous(before).stream()).toList());
     }
 
     static <R extends Recipe<?>> MapCodec<R> readWith(MapCodec<R> codec) {
@@ -40,8 +38,8 @@ public final class MaterialRecipeHistory {
                 return result.map(current -> {
                     var variants = ops.getStream(patches).result().stream().flatMap(stream -> stream.limit(2))
                             .flatMap(patch -> ops.getMap(patch).result().filter(map -> map.entries().findAny().isPresent()).stream())
-                            .map(prior -> ops.createMap(input.entries().map(entry -> Pair.of(entry.getFirst(),
-                                    Objects.requireNonNullElse(prior.get(entry.getFirst()), entry.getSecond())))))
+                            .map(prior -> ops.createMap(Stream.concat(
+                                    input.entries().filter(entry -> prior.get(entry.getFirst()) == null), prior.entries())))
                             .distinct().flatMap(data -> codec.codec().parse(ops, data).result().stream()).filter(prior -> !prior.equals(current)).toList();
                     if (!variants.isEmpty()) PREVIOUS.put(current, variants);
                     return current;

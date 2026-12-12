@@ -71,13 +71,23 @@ public final class AdaptiveMetalworkingRecipes {
         return id.getNamespace().equals(Enthalpy.MOD_ID) && id.getPath().startsWith(CASTING);
     }
 
+    public static boolean isMetalworksMelting(ResourceLocation id) {
+        return id.getNamespace().equals(Enthalpy.MOD_ID) && id.getPath().startsWith(MELTING);
+    }
+
+    public static boolean canChooseMeltingSource(RecipeManager manager) {
+        return ModList.get().isLoaded("forgebound") && ModList.get().isLoaded(PROVIDER) && Access.BINDING != null
+                && AdaptiveProcessingRule.active(manager, "metalworks_melting") != null;
+    }
+
     private static List<RecipeHolder<RockMeltingRecipe>> buildMelting(RecipeManager manager) {
         var explicit = ForgeboundMeltingBridge.orderedRecipes(manager);
         var rule = AdaptiveProcessingRule.active(manager, "metalworks_melting");
         if (rule == null || !ModList.get().isLoaded(PROVIDER) || Access.BINDING == null) return explicit;
         var access = Access.BINDING;
         var claimed = new ClaimedRecipeInputs();
-        explicit.forEach(holder -> claimed.add(holder.value().input().ingredient()));
+        explicit.stream().filter(holder -> !ForgeboundMeltingBridge.isGenerated(holder.id()))
+                .forEach(holder -> claimed.add(holder.value().input().ingredient()));
 
         var result = new ArrayList<>(explicit);
         try {

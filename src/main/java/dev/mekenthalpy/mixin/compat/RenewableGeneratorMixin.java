@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = {"mekanism.generators.common.tile.TileEntitySolarGenerator", "mekanism.generators.common.tile.TileEntityWindGenerator",
-        "com.jerry.meklg.common.tile.generator.TileEntityLargeWindGenerator"}, remap = false)
+        "com.jerry.meklg.common.tile.generator.TileEntityLargeWindGenerator",
+        "com.CompactMekanismMachines.common.tile.TileEntityCompressedWindGenerator", "jp.example.mekanismgizmo.block.WindFusionBlockEntity",
+        "com.pockyl.mekanismadvancedgenerators.blockentity.SolarGeneratorBlockEntity"}, remap = false)
 abstract class RenewableGeneratorMixin implements NativeGenerator.ProductionMeter {
     @Unique private long mekenthalpy$lastProduction;
 

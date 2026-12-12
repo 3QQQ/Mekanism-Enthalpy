@@ -15,6 +15,7 @@ import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.SerializationConstants;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
@@ -81,20 +82,19 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
             wasteOutputs.add(extraTailings);
         }
         items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, wasteOutputs));
-        MachinePortRoles.items(items);
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, chargeSlot));
         if (!dryMilling) {
             items.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.additive).toList()));
             items.setDataType(DataType.EXTRA, RelativeSide.TOP);
         }
+        var inputs = lines.stream().<IInventorySlot>flatMap(line -> line.inputs().stream()).toList();
+        MachinePortRoles.groupedItems(items, inputs);
         items.setDataType(DataType.INPUT_1, RelativeSide.LEFT);
         items.setDataType(DataType.INPUT_2, RelativeSide.BACK);
         items.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
         items.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
         items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
-        ConfigInfo power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
@@ -461,7 +461,8 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
                 entry.holder().value().additive().filter(ingredient -> ingredient.ingredient().test(stack)).isPresent());
     }
 
-    private int sharedSlotIndex() {
+    @Override
+    public int upgradeTailStart() {
         return 4 * lineCount() + 1;
     }
 
@@ -559,9 +560,21 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
                 && !tag.getBoolean(LANE_ADDITIVES) && !lines.getFirst().additive.recipeStack().isEmpty();
     }
 
+    public boolean hasLegacySharedAdditive(AttachedItems attached) {
+        // Older factories stored one common additive and one residue after the original lanes.
+        return !variant().dryMilling() && lineCount() > 1 && attached.size() == upgradeTailStart() + 2;
+    }
+
+    @Override
+    public void applyInventorySlots(DataComponentInput input, List<IInventorySlot> slots, AttachedItems attached) {
+        boolean legacy = hasLegacySharedAdditive(attached);
+        super.applyInventorySlots(input, legacy ? slots.subList(0, attached.size()) : slots, attached);
+        migrateSharedAdditive = legacy && !lines.getFirst().additive.recipeStack().isEmpty();
+    }
+
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
-        return new UpgradeData(saveWithoutMetadata(registries), sharedSlotIndex());
+        return new UpgradeData(saveWithoutMetadata(registries), upgradeTailStart());
     }
 
     @Override
@@ -573,7 +586,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
                 var slot = (CompoundTag) entry;
                 int index = slot.getByte(SerializationConstants.SLOT);
                 if (index >= snapshot.sharedSlotIndex()) {
-                    slot.putByte(SerializationConstants.SLOT, (byte) (sharedSlotIndex() + (index - snapshot.sharedSlotIndex())));
+                    slot.putByte(SerializationConstants.SLOT, (byte) (upgradeTailStart() + (index - snapshot.sharedSlotIndex())));
                 }
             }
             loadWithComponents(moved, registries);

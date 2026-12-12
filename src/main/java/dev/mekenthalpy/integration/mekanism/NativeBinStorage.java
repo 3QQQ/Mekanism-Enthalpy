@@ -40,7 +40,7 @@ public final class NativeBinStorage {
 
     public static int carried(ItemStack bin, int base) {
         long upgraded = MachineUpgrades.carriedStorageCapacity(bin, base);
-        return (int) Math.min(Integer.MAX_VALUE, Holding.capacity(bin, (long) base, upgraded));
+        return (int) Math.min(Integer.MAX_VALUE, Holding.capacity(bin, upgraded));
     }
 
     public static BigDecimal ratio(TileEntityMekanism tile) {

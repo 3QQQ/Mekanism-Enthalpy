@@ -2,13 +2,22 @@ package dev.mekenthalpy.machine;
 
 import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import mekanism.api.SerializationConstants;
+import mekanism.api.energy.IEnergyContainer;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registries.MekanismDataComponents;
+import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
+import mekanism.common.util.EnumUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -18,6 +27,49 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
 
     protected EnthalpyConfigurableTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
+    }
+
+    protected final void setupEnergyInput(IEnergyContainer energy) {
+        var config = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
+        for (var side : EnumUtils.SIDES) {
+            config.setDataType(DataType.INPUT, side);
+        }
+    }
+
+    /** First slot that moves when factory lanes are inserted, or -1 when all indices are stable. */
+    public int upgradeTailStart() {
+        return -1;
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (sorting) {
+            builder.set(MekanismDataComponents.SORTING.get(), true);
+        }
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        sorting = supportsAutoSorting() && input.getOrDefault(MekanismDataComponents.SORTING.get(), false);
+        var saved = input.get(MekanismDataComponents.SIDE_CONFIG);
+        if (saved == null) {
+            return;
+        }
+        // Mekanism's carried side configuration omits disabled faces.
+        for (var entry : saved.configInfo().entrySet()) {
+            var transmission = entry.getKey();
+            var config = configComponent.getConfig(transmission);
+            if (config == null) {
+                continue;
+            }
+            for (var side : EnumUtils.SIDES) {
+                if (entry.getValue().getDataType(side) == DataType.NONE && config.setDataType(DataType.NONE, side) && hasLevel()) {
+                    configComponent.sideChanged(transmission, side);
+                }
+            }
+        }
     }
 
     @Override
@@ -62,6 +114,23 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
     }
 
     @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider registries, Player player) {
+        var data = super.getConfigurationData(registries, player);
+        if (supportsAutoSorting()) {
+            data.putBoolean(SerializationConstants.SORTING, sorting);
+        }
+        return data;
+    }
+
+    @Override
+    public void setConfigurationData(HolderLookup.Provider registries, Player player, CompoundTag data) {
+        super.setConfigurationData(registries, player, data);
+        if (data.contains(SerializationConstants.SORTING, Tag.TAG_BYTE)) {
+            setSorting(data.getBoolean(SerializationConstants.SORTING));
+        }
+    }
+
+    @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (sorting) {
@@ -84,7 +153,8 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
             case ColdFormerBlocks.FormerBlock ignored -> type instanceof ColdFormerBlocks.FormerBlock;
             case FluidTransposerBlocks.TransposerBlock ignored -> type instanceof FluidTransposerBlocks.TransposerBlock;
             case FractionatorBlocks.FractionatorBlock ignored -> type instanceof FractionatorBlocks.FractionatorBlock;
-            case InductionReclaimerBlocks.ReclaimerBlock ignored -> type instanceof InductionReclaimerBlocks.ReclaimerBlock;
+            case InductionReclaimerBlocks.ReclaimerBlock reclaimer -> type instanceof InductionReclaimerBlocks.ReclaimerBlock other
+                    && reclaimer.variant().dryMilling() == other.variant().dryMilling();
             case OrganicInfuserBlocks.InfuserBlock ignored -> type instanceof OrganicInfuserBlocks.InfuserBlock;
             case RockMelterBlocks.MelterBlock ignored -> type instanceof RockMelterBlocks.MelterBlock;
             case SolidProcessorBlocks.ProcessorBlock processor -> type instanceof SolidProcessorBlocks.ProcessorBlock other

@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mekenthalpy.config.UpgradeServerConfig;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
+import java.util.Optional;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,8 +19,12 @@ public record EquipmentAugment(ItemStack part, double capacityMultiplier, double
             Codec.BOOL.optionalFieldOf("fluid_storage", false).forGetter(EquipmentAugment::fluidStorage),
             Codec.intRange(0, 3).optionalFieldOf("area_radius_bonus", 0).forGetter(EquipmentAugment::areaRadiusBonus),
             Codec.intRange(0, 3).optionalFieldOf("potion_amplifier_bonus", 0).forGetter(EquipmentAugment::potionAmplifierBonus),
-            Codec.doubleRange(1, 4).optionalFieldOf("potion_duration_multiplier", 1D).forGetter(EquipmentAugment::potionDurationMultiplier)
-    ).apply(builder, EquipmentAugment::new));
+            Codec.doubleRange(0.25, 4).optionalFieldOf("potion_duration_multiplier").forGetter(augment ->
+                    augment.potionAmplifierBonus() == 0 && augment.potionDurationMultiplier() == 1
+                            ? Optional.empty() : Optional.of(augment.potionDurationMultiplier()))
+    ).apply(builder, (part, capacity, transfer, fluidStorage, radius, amplifier, duration) ->
+            new EquipmentAugment(part, capacity, transfer, fluidStorage, radius, amplifier,
+                    duration.orElse(amplifier > 0 ? 0.75D : 1D))));
 
     public record Socket(int index, EquipmentAugment augment) {
         public static final Codec<Socket> CODEC = RecordCodecBuilder.create(builder -> builder.group(

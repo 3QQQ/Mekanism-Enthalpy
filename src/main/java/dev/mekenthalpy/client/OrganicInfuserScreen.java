@@ -4,6 +4,7 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 @EventBusSubscriber(modid = Enthalpy.MOD_ID, value = Dist.CLIENT)
 public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicInfuserTile> {
     public OrganicInfuserScreen(MekanismTileContainer<OrganicInfuserTile> menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.DUAL_INPUT);
+        super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.ORGANIC_INFUSING);
     }
 
     @SubscribeEvent
@@ -38,7 +39,7 @@ public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicI
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addFluidPort(Component.translatable("menu.mekenthalpy.fluid_in"), 1, tile::liquid);
+            addFactoryFluidTank(0, tile::liquid, Component.translatable("menu.mekenthalpy.fluid_in"));
         } else {
             addRenderableWidget(new FluidTankGauge(tile::liquid, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 22, 15));
             addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
@@ -57,13 +58,16 @@ public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicI
     }
 
     @Override
-    protected int fluidDockRight() {
-        return imageWidth - 73;
+    protected Component laneStatus(int line) {
+        return tile.recoveringSeed(line) ? Component.translatable("menu.mekenthalpy.seed_reuse") : Component.empty();
     }
 
     @Override
-    protected Component laneStatus(int line) {
-        return tile.recoveringSeed(line) ? Component.translatable("menu.mekenthalpy.seed_reuse") : Component.empty();
+    protected Component emptySlotTooltip(IInventorySlot slot) {
+        if (tile.isSeedReturnSlot(slot)) {
+            return Component.translatable("menu.mekenthalpy.organic_seed_return");
+        }
+        return tile.isByproductSlot(slot) ? Component.translatable("menu.mekenthalpy.byproduct_output") : null;
     }
 
     @Override

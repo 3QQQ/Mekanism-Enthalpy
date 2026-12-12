@@ -4,13 +4,16 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.RockMelterTile;
+import dev.mekenthalpy.menu.RockMelterMenu;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
@@ -36,12 +39,36 @@ public final class RockMelterScreen extends FactoryProcessingScreen<RockMelterTi
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addFluidPort(Component.translatable("menu.mekenthalpy.fluid_out"), 1, tile::outputTank);
+            addFactoryFluidTank(0, tile.outputPort(), Component.translatable("menu.mekenthalpy.fluid_out"));
         } else {
             addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
             addRenderableWidget(new FluidTankGauge(() -> tile.outputTank(0), () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 110, 18));
             addRenderableWidget(new GuiProgress(() -> tile.scaledProgress(0), ProgressType.BAR, this, 72, 35));
         }
+        var source = new MekanismButton(this, factory ? 8 : 137, factory ? FactoryGridLayout.FLUID_BUCKET_Y : 33,
+                16, 14, Component.literal("↔"), (button, mouseX, mouseY) -> {
+                    if (minecraft == null || minecraft.gameMode == null || currentlyQuickCrafting()) {
+                        return false;
+                    }
+                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RockMelterMenu.TOGGLE_SOURCE);
+                    return true;
+                }) {
+            @Override
+            public void tick() {
+                super.tick();
+                visible = tile.canChooseMeltingSource();
+            }
+
+            @Override
+            public void updateTooltip(int mouseX, int mouseY) {
+                var provider = Component.translatable(tile.prefersMetalworks()
+                        ? "menu.mekenthalpy.melting_source_metalworks" : "menu.mekenthalpy.melting_source_forgebound");
+                setTooltip(Tooltip.create(Component.translatable("menu.mekenthalpy.melting_source", provider)
+                        .append("\n").append(Component.translatable("menu.mekenthalpy.melting_source_switch"))));
+            }
+        };
+        source.visible = tile.canChooseMeltingSource();
+        addRenderableWidget(source);
     }
 
     @Override

@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -68,7 +69,7 @@ public final class MysticalAgricultureIntegrationTest {
             var seed = stack(name + "_seeds");
             var essence = stack(name + "_essence");
             var recipe = entry.value();
-            test.assertTrue(recipe.retainSeed() && recipe.seedReturn().isEmpty() && recipe.seed().test(seed)
+            test.assertTrue(recipe.retainSeed() && recipe.seedReturn().isEmpty() && recipe.seed().test(seed) && recipe.nutrient().isEmpty()
                             && ItemStack.matches(recipe.harvest(), essence) && recipe.ticks() == 200
                             && recipe.energyPerTick() == 500 && recipe.liquid().amount() == 1_000,
                     "Unexpected resource or seed rules for " + name);
@@ -77,7 +78,6 @@ public final class MysticalAgricultureIntegrationTest {
             var tile = (OrganicInfuserTile) level.getBlockEntity(pos);
             var slots = tile.getInventorySlots(null);
             slots.getFirst().setStack(seed.copy());
-            slots.get(1).setStack(new ItemStack(Items.BONE_MEAL));
             tile.liquid().setStack(new FluidStack(Fluids.WATER, 1_000));
             tile.energy().setEnergy(25_000);
             crops.add(new Crop(name, pos, seed, essence));
@@ -88,7 +88,7 @@ public final class MysticalAgricultureIntegrationTest {
                 var slots = tile.getInventorySlots(null);
                 test.assertTrue(tile.progressTicks() == 50 && tile.energy().getEnergy() == 0
                                 && tile.liquid().getFluidAmount() == 1_000 && slots.get(2).isEmpty()
-                                && slots.get(1).getStack().is(Items.BONE_MEAL), "The first 25,000 J must only accrue progress for " + crop.name());
+                                && slots.get(1).isEmpty(), "The first 25,000 J must accrue progress without bone meal for " + crop.name());
                 var saved = tile.saveWithFullMetadata(level.registryAccess());
                 var restored = (OrganicInfuserTile) BlockEntity.loadStatic(crop.pos(), tile.getBlockState(), saved, level.registryAccess());
                 level.setBlockEntity(restored);
@@ -117,8 +117,52 @@ public final class MysticalAgricultureIntegrationTest {
                                 && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0 && tile.progressTicks() == 0,
                         "The paid batch must keep one seed, settle one essence, and emit no additional seed for " + crop.name());
             }
-            LogUtils.getLogger().info("MKE_MYSTICAL_QA: {} active native crops paid 100,000 J each and kept their single seeds: {}",
-                    crops.size(), crops.stream().map(Crop::name).toList());
+            LogUtils.getLogger().info("MKE_MYSTICAL_QA: {} active crops paid 100,000 J each without fertilizer and kept their seeds", crops.size());
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "mysticalAgriculture", timeoutTicks = 40)
+    public static void paidStableCropConsumesItsReservedBoneMealBeforeNewWorkUsesOptionalCatalysts(GameTestHelper test) {
+        if (!ModList.get().isLoaded(PROVIDER)) {
+            test.succeed();
+            return;
+        }
+        var pos = new BlockPos(1, 1, 1);
+        test.setBlock(pos, OrganicInfuserBlocks.Variant.MACHINE.block());
+        OrganicInfuserTile tile = test.getBlockEntity(pos);
+        var slots = tile.getInventorySlots(null);
+        slots.getFirst().setStack(stack("iron_seeds"));
+        slots.get(1).setStack(new ItemStack(Items.BONE_MEAL));
+        tile.liquid().setStack(new FluidStack(Fluids.WATER, 1_000));
+
+        // The published 0.1.0 recipe paid 500 J per tick and used one fixed dose of bone meal.
+        var work = new CompoundTag();
+        work.putInt("ticks", 198);
+        work.putString("recipe", id("iron").toString());
+        work.putString("signature", "{energy_per_tick:500,harvest:{count:1,id:\"mysticalagriculture:iron_essence\"},"
+                + "liquid:{amount:1000,tag:\"minecraft:water\"},nutrient:{count:1,item:\"minecraft:bone_meal\"},"
+                + "retain_seed:1b,seed:{count:1,item:\"mysticalagriculture:iron_seeds\"},ticks:200}");
+        var registries = test.getLevel().registryAccess();
+        var stored = tile.saveWithoutMetadata(registries);
+        stored.put(WORK, work);
+        tile.loadWithComponents(stored, registries);
+        tile.energy().setEnergy(1_000);
+
+        test.runAfterDelay(7, () -> {
+            test.assertTrue(ItemStack.matches(slots.getFirst().getStack(), stack("iron_seeds"))
+                            && slots.get(1).isEmpty() && ItemStack.matches(slots.get(2).getStack(), stack("iron_essence"))
+                            && tile.energy().getEnergy() == 0 && tile.liquid().isEmpty() && tile.progressTicks() == 0,
+                    "The exact old signature must finish once, spending its last 1,000 J, water and required bone meal");
+            slots.get(1).setStack(new ItemStack(Items.BONE_MEAL));
+            tile.liquid().setStack(new FluidStack(Fluids.WATER, 1_000));
+            tile.energy().setEnergy(400);
+        });
+        test.runAfterDelay(13, () -> {
+            var started = tile.saveWithoutMetadata(registries).getCompound(WORK);
+            test.assertTrue(tile.progressTicks() == 1 && tile.energy().getEnergy() == 0
+                            && started.getString("catalyst").contains("bone_meal") && !started.getString("signature").contains("nutrient:"),
+                    "Fresh work may use bone meal as a probabilistic catalyst with a 400 J tick rather than requiring it");
             test.succeed();
         });
     }

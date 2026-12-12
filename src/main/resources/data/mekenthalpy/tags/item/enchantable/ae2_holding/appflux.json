@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "appflux:fe_1k_cell", "required": false},
+    {"id": "appflux:fe_4k_cell", "required": false},
+    {"id": "appflux:fe_16k_cell", "required": false},
+    {"id": "appflux:fe_64k_cell", "required": false},
+    {"id": "appflux:fe_256k_cell", "required": false},
+    {"id": "appflux:fe_1m_cell", "required": false},
+    {"id": "appflux:fe_4m_cell", "required": false},
+    {"id": "appflux:fe_16m_cell", "required": false},
+    {"id": "appflux:fe_64m_cell", "required": false},
+    {"id": "appflux:fe_256m_cell", "required": false}
+  ]
+}

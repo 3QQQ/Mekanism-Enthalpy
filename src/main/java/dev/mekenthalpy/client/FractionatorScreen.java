@@ -60,9 +60,9 @@ public final class FractionatorScreen extends FactoryProcessingScreen<Fractionat
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addFluidPort(Component.translatable("menu.mekenthalpy.fractionator_feed"), 3, line -> tile.tank(line, 0));
-            addFluidPort(Component.translatable("menu.mekenthalpy.fractionator_light_short"), 3, line -> tile.tank(line, 1));
-            addFluidPort(Component.translatable("menu.mekenthalpy.fractionator_heavy_short"), 3, line -> tile.tank(line, 2));
+            addFactoryFluidTank(0, tile.fluidPort(0), Component.translatable("menu.mekenthalpy.fractionator_feed"));
+            addFactoryFluidTank(1, tile.fluidPort(1), Component.translatable("menu.mekenthalpy.fractionator_light_short"));
+            addFactoryFluidTank(2, tile.fluidPort(2), Component.translatable("menu.mekenthalpy.fractionator_heavy_short"));
         } else {
             addRenderableWidget(new GuiHorizontalPowerBar(this, tile.energy(), 8, 121));
             for (int port = 0; port < 3; port++) {

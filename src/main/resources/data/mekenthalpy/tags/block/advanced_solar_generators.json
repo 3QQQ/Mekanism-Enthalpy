@@ -1,0 +1,20 @@
+{
+  "values": [
+    {"id": "mekanismadvancedgenerators:advanced_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:hybrid_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:ultimate_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:quantum_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:spectral_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:singular_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:light_absorbing_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:photonic_solar_panel", "required": false},
+    {"id": "mekanismadvancedgenerators:big_advanced_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_hybrid_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_ultimate_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_quantum_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_spectral_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_singular_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_light_absorbing_solar_generator", "required": false},
+    {"id": "mekanismadvancedgenerators:big_photonic_solar_generator", "required": false}
+  ]
+}

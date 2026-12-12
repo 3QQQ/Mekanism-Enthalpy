@@ -28,22 +28,22 @@ abstract class NativeCarriedEnergyCubeMixin extends ComponentBackedContainer<Lon
 
     @ModifyReturnValue(method = "getMaxEnergy", at = @At("RETURN"))
     private long mekenthalpy$holdingCapacity(long capacity) {
-        return mekenthalpy$isNativeCube() ? Holding.capacity(attachedTo, capacity, capacity) : capacity;
+        return mekenthalpy$hasHoldingCapacity() ? Holding.capacity(attachedTo, capacity) : capacity;
     }
 
     @ModifyReturnValue(method = "getNeeded(J)J", at = @At("RETURN"))
     private long mekenthalpy$blockOverCapacityInput(long needed) {
-        return mekenthalpy$isNativeCube() ? Math.max(0, needed) : needed;
+        return mekenthalpy$hasHoldingCapacity() ? Math.max(0, needed) : needed;
     }
 
     @ModifyReturnValue(method = "clampEnergy", at = @At("RETURN"))
     private long mekenthalpy$preserveExcessWhileDraining(long clamped, long requested) {
-        return mekenthalpy$isNativeCube() && requested > clamped
+        return mekenthalpy$hasHoldingCapacity() && requested > clamped
                 ? Math.max(clamped, Math.min(requested, getEnergy())) : clamped;
     }
 
     @Unique
-    private boolean mekenthalpy$isNativeCube() {
-        return NativeStorageHolding.supportsEnergyCube(attachedTo.getItem());
+    private boolean mekenthalpy$hasHoldingCapacity() {
+        return NativeStorageHolding.supportsEnergyCube(attachedTo.getItem()) || attachedTo.is(Holding.NATIVE_EQUIPMENT);
     }
 }

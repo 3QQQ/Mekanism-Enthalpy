@@ -2,21 +2,22 @@ package dev.mekenthalpy.integration.mekanism;
 
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.BiPredicate;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.server.level.ServerLevel;
 
-public final class AugmentableChemicalTank extends BasicChemicalTank {
+public final class AugmentableChemicalTank extends VariableCapacityChemicalTank {
     private final TileEntityMekanism host;
-    private long clientCapacity;
+    private long clientCapacity = -1;
 
     public AugmentableChemicalTank(TileEntityMekanism host, long capacity,
                                   BiPredicate<ChemicalStack, AutomationType> canExtract,
@@ -29,9 +30,15 @@ public final class AugmentableChemicalTank extends BasicChemicalTank {
                                   BiPredicate<ChemicalStack, AutomationType> canExtract,
                                   BiPredicate<ChemicalStack, AutomationType> canInsert,
                                   Predicate<ChemicalStack> validator, ChemicalAttributeValidator attributes, IContentsListener listener) {
-        super(capacity, canExtract, canInsert, validator, attributes, listener, null);
+        this(host, () -> capacity, canExtract, canInsert, validator, attributes, listener);
+    }
+
+    public AugmentableChemicalTank(TileEntityMekanism host, LongSupplier capacity,
+                                  BiPredicate<ChemicalStack, AutomationType> canExtract,
+                                  BiPredicate<ChemicalStack, AutomationType> canInsert,
+                                  Predicate<ChemicalStack> validator, ChemicalAttributeValidator attributes, IContentsListener listener) {
+        super(capacity, canExtract, canInsert, validator, attributes, listener);
         this.host = host;
-        clientCapacity = capacity;
     }
 
     @Override
@@ -39,7 +46,7 @@ public final class AugmentableChemicalTank extends BasicChemicalTank {
         if (host != null && host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()) {
             return MachineUpgrades.stats(host).processingChemicalCapacity(super.getCapacity());
         }
-        return host == null ? super.getCapacity() : clientCapacity;
+        return clientCapacity < 0 ? super.getCapacity() : clientCapacity;
     }
 
     @Override

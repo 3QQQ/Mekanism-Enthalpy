@@ -2,16 +2,20 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.innovation.InnovationItems;
+import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.ColdFormerBlocks;
 import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.RockMelterTile;
+import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.machine.WorkbenchBlocks;
 import dev.mekenthalpy.machine.WorkbenchTile;
 import dev.mekenthalpy.recipe.ColdFormingRecipe;
 import dev.mekenthalpy.recipe.RockMeltingRecipe;
+import dev.mekenthalpy.recipe.SolidProcessingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +33,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -95,7 +101,7 @@ public final class ForgeboundIntegrationTest {
         melter.energy().setEnergy(8L * remelt.energyPerTick());
         test.runAfterDelay(10, () -> {
             test.assertTrue(melter.energy().getEnergy() == 0 && melter.progressTicks(0) == 4 && melter.progressTicks(1) == 4
-                            && melter.progressTicks(2) == 0 && melter.outputTank(0).isEmpty() && melter.outputTank(1).isEmpty(),
+                            && melter.progressTicks(2) == 0 && melter.outputPort().isEmpty(),
                     "Two columns must each pay four ticks without consuming their inputs or producing premature output");
             var lookup = level.registryAccess();
             var restored = (RockMelterTile) BlockEntity.loadStatic(origin, melter.getBlockState(), melter.saveWithFullMetadata(lookup), lookup);
@@ -106,13 +112,11 @@ public final class ForgeboundIntegrationTest {
             test.runAfterDelay(remelt.ticks() + 5, () -> {
                 var stored = items(test, restored, RelativeSide.LEFT);
                 test.assertTrue(restored.energy().getEnergy() == 0
-                                && FluidStack.matches(restored.outputTank(0).getFluid(), output.copyWithAmount(partial))
-                                && FluidStack.matches(restored.outputTank(1).getFluid(), output)
-                                && stored.getStackInSlot(0).isEmpty() && stored.getStackInSlot(1).isEmpty()
-                                && restored.outputTank(2).isEmpty(),
-                        "Each paid column must read back its own quantity and charge the remaining ticks only");
-                var drained = restored.outputTank(0).extract(partial, Action.EXECUTE, AutomationType.MANUAL);
-                test.assertTrue(FluidStack.matches(drained, output.copyWithAmount(partial)), "Keep the short receipt in a separate balance");
+                                && FluidStack.matches(restored.outputPort().getFluid(), output.copyWithAmount(partial + output.getAmount()))
+                                && stored.getStackInSlot(0).isEmpty() && stored.getStackInSlot(1).isEmpty(),
+                        "Both paid columns must settle their exact balance into the shared outlet and pay the remaining ticks only");
+                var drained = restored.outputPort().extract(partial, Action.EXECUTE, AutomationType.MANUAL);
+                test.assertTrue(FluidStack.matches(drained, output.copyWithAmount(partial)), "Drain the short receipt's exact volume before casting");
                 var direction = RelativeSide.RIGHT.getDirection(restored.getDirection());
                 var pipePos = origin.relative(direction);
                 var formerPos = pipePos.relative(direction);
@@ -131,7 +135,7 @@ public final class ForgeboundIntegrationTest {
                     test.assertTrue(data.getString("forgebound:part_definition")
                                     .equals(components(test, recast.output()).getString("forgebound:part_definition"))
                                     && data.getCompound("forgebound:cast_charge").getInt("amount") == output.getAmount()
-                                    && restored.outputTank(1).isEmpty() && former.liquid().isEmpty()
+                                    && restored.outputPort().isEmpty() && former.liquid().isEmpty()
                                     && pipe.getTransmitter().getBufferWithFallback().isEmpty() && former.energy().getEnergy() == 0,
                             "The measured molten stock must recast one payable component without fluid in transit or extra yield");
                     LogUtils.getLogger().info("MKE_FORGEBOUND_REMELT_QA: {} recipes, {} and {} mB distinct yields, native recast complete",
@@ -290,6 +294,62 @@ public final class ForgeboundIntegrationTest {
             return;
         }
         PressCatalogTest.verifyNativePacking(test, folder, 8, 323);
+    }
+
+    @GameTest(template = "phase2", batch = "forgeboundIntegration", timeoutTicks = 75)
+    public static void forgeboundTinKeepsItsNativeOutputAndAllowsOldPaidPackingToFinish(GameTestHelper test) {
+        if (!ModList.get().isLoaded("forgebound")) {
+            test.succeed();
+            return;
+        }
+        var level = test.getLevel();
+        var first = new BlockPos(1, 1, 1);
+        var second = new BlockPos(3, 1, 1);
+        test.setBlock(first, SolidProcessorBlocks.Variant.PRESS.block());
+        test.setBlock(second, SolidProcessorBlocks.Variant.PRESS.block());
+        SolidProcessorTile fresh = test.getBlockEntity(first);
+        SolidProcessorTile old = test.getBlockEntity(second);
+        for (var press : List.of(fresh, old)) {
+            var slots = press.getInventorySlots(null);
+            slots.get(3).setStack(EnthalpyItems.PACKING_3X3_DIE.toStack());
+            slots.get(1).setStack(stack("mekanism:block_tin", 1));
+            slots.getFirst().setStack(stack("forgebound:tin_ingot", 9));
+        }
+        fresh.energy().setEnergy(400);
+        old.energy().setEnergy(260);
+        var legacyId = ResourceLocation.parse("mekenthalpy:pressing/foundation_packing/pack/tin");
+        var original = (SolidProcessingRecipe) level.getRecipeManager().byKey(legacyId).orElseThrow().value();
+        var registries = level.registryAccess();
+        var tag = old.saveWithFullMetadata(registries);
+        var work = new CompoundTag();
+        work.putString("recipe", legacyId.toString());
+        var codec = SolidProcessingRecipe.signatureCodecFor(Kind.PRESSING);
+        work.putString("signature", codec.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), original).getOrThrow().toString());
+        var paid = new CompoundTag();
+        paid.putInt("progress", 7);
+        paid.putInt("duration", 20);
+        paid.putLong("fee", 20);
+        var lines = new ListTag();
+        lines.add(paid);
+        work.put("lines", lines);
+        tag.put("mekenthalpy_solid_processing_work", work);
+        var restored = (SolidProcessorTile) BlockEntity.loadStatic(old.getBlockPos(), old.getBlockState(), tag, registries);
+        level.setBlockEntity(restored);
+        test.runAfterDelay(23, () -> {
+            test.assertTrue(fresh.energy().getEnergy() == 400 && fresh.getInventorySlots(null).getFirst().getCount() == 9
+                            && fresh.getInventorySlots(null).get(1).getStack().getCount() == 1,
+                    "A mismatched output must stall a new native tin batch without choosing the fallback");
+            test.assertTrue(restored.energy().getEnergy() == 0 && restored.getInventorySlots(null).getFirst().isEmpty()
+                            && ItemStack.matches(restored.getInventorySlots(null).get(1).getStack(), stack("mekanism:block_tin", 2)),
+                    "An old paid batch must finish under its original definition with exactly the remaining charge");
+            fresh.getInventorySlots(null).get(1).setEmpty();
+            test.runAfterDelay(23, () -> {
+                test.assertTrue(fresh.energy().getEnergy() == 0 && fresh.getInventorySlots(null).getFirst().isEmpty()
+                                && ItemStack.matches(fresh.getInventorySlots(null).get(1).getStack(), stack("forgebound:tin_block", 1)),
+                        "Clearing the output must resume the native Forgebound route");
+                test.succeed();
+            });
+        });
     }
 
     @GameTest(template = "phase2", batch = "forgeboundIntegration", timeoutTicks = 128)

@@ -127,7 +127,7 @@ public final class RailMinecart extends Minecart {
     }
 
     private int cargoCapacity(int base, @Nullable EquipmentAugment part) {
-        return Holding.capacity(enchantments, base, EquipmentAugment.capacity(base, profile().capacityMultiplier(), part));
+        return Holding.capacity(enchantments, EquipmentAugment.capacity(base, profile().capacityMultiplier(), part));
     }
 
     private int transferRate() {
@@ -183,7 +183,7 @@ public final class RailMinecart extends Minecart {
         }
         int base = kind == Cart.ENERGY ? RailTransport.ENERGY_CAPACITY : RailTransport.FLUID_CAPACITY;
         int stored = kind == Cart.ENERGY ? energy.getEnergyStored() : tank.getFluidAmount();
-        if (stored > Holding.capacity(enchantments, base, base)) {
+        if (stored > Holding.capacity(enchantments, base)) {
             return ItemStack.EMPTY;
         }
         var removed = integralPart();

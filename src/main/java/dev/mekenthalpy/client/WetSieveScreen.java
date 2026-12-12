@@ -21,9 +21,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class WetSieveScreen extends FactoryProcessingScreen<WetSieveTile> {
     public WetSieveScreen(MekanismTileContainer<WetSieveTile> menu, Inventory inventory, Component title) {
         super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.SAWING);
-        if (factory) {
-            inventoryLabelY = 95;
-        }
     }
 
     @SubscribeEvent
@@ -38,7 +35,7 @@ public final class WetSieveScreen extends FactoryProcessingScreen<WetSieveTile> 
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addSharedFluidPort(tile.liquid());
+            addFactoryFluidTank(0, tile.liquid(), Component.translatable("menu.mekenthalpy.fluid_in"));
         } else {
             addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
             addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this, 78, 38));

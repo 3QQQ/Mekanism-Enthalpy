@@ -1,0 +1,36 @@
+// Only the selected test sources link against the locally installed optional mods.
+def profile = providers.gradleProperty('holdingChecks').get()
+def groups = [
+        backpacks: ['backpacks'],
+        ae2: ['ae2'],
+        ae2Addons: ['ae2', 'ae2Addons'],
+        apothic: ['ae2', 'ae2Addons', 'apothic']
+]
+if (!groups.containsKey(profile)) {
+    throw new GradleException("Unknown holdingChecks profile '${profile}'. Choose one of ${groups.keySet()}.")
+}
+for (String groupName : groups[profile]) {
+    def directory = file("run/holding-deps/${groupName}")
+    def libraries = fileTree(directory) { include '*.jar' }
+    if (libraries.isEmpty()) {
+        throw new GradleException("Missing optional test dependencies in ${directory}. See docs/holding-enchantment.md.")
+    }
+    dependencies.add('gameTestRuntimeOnly', libraries)
+    dependencies.add('gameTestCompileOnly', libraries.matching {
+        include 'appliedenergistics2-*.jar', 'sophisticatedbackpacks-*.jar'
+    })
+    // Apothic replaces the vanilla enchanting table used by the stock AE2 suite.
+    if (profile != 'apothic' || groupName != 'ae2') {
+        sourceSets.gameTest.java.srcDir("src/gameTest/holding/${groupName}")
+    }
+}
+
+tasks.named('processGameTestResources', ProcessResources) {
+    from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
+        into 'data/mekenthalpyholdingqa/structure'
+    }
+}
+neoForge.runs.named('phase2GameTestServer') {
+    gameDirectory = file("run/holding-checks/${profile}")
+    systemProperty 'neoforge.enabledGameTestNamespaces', 'mekenthalpyholdingqa'
+}

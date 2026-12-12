@@ -12,7 +12,7 @@
 | Thermal Locomotion | 轨道、矿车、装卸、铁路自动化及爆炸矿车 | 11 种轨道、3 种运输与乘坐矿车、MEK 装卸和红石发车已接入。能源与储液矿车已验收五档整体组件、车载容器、增幅与货物迁移。10 种爆炸矿车沿用原生发射器及激活轨，可保存引线。 [铁路运输](thermal-locomotion.md) · [爆炸矿车](thermal-engineering-charges.md) |
 | Thermal Integration | 通用标签、跨模组加工、材料与配方联动 | 1.21.1 已验收 Biomes O’ Plenty 的 66 条林业加工、Quark 31 条、神秘农业 113 种作物、Create 独立目录 55 条、沉浸工程及 Create 交叉加工 34 条、Mekanism 的 29 条、钢与玫瑰金的 42 条通用定义、农夫乐事的 5 条、Dyenamics 18 色装填和 Refined Storage 石英强化铁。AE2 末影粉切换及第三方铜装备也已实测。1.21.1 的匠魂联动使用 Forgebound，已验收铸魂本体与奥术冶炼自动化、工具充能，以及和沉浸工程的铝锭铸造、铝铁杆回炉、钢锭压杆。1.20.1 Forge 保留独立联动。 [Forgebound](forgebound-integration.md) [发行配方目录与验收](thermal-integration-catalogue.md) · [林业联动](biomesoplenty-integration.md) · [Quark](quark-integration.md) · [神秘农业](mystical-agriculture-integration.md) · [沉浸工程](immersive-engineering-integration.md) · [Create](create-integration.md) · [Mekanism 材料](mekanism-material-integration.md) · [钢与玫瑰金](steel-rose-gold.md) · [AE2](ae2-material-integration.md) · [铜装备](copper-equipment-integration.md) |
 
-冷却成型作为首个加工闭环，提供可复用的成型模具、一个共用液罐以及并行成型线。后续设备按各自的输入和输出决定是否工厂化。工厂将流体仪表集中在加工区底部，单机直接显示原生竖向液槽。青色水滴表示液体，原生边框颜色表示端口配置，详细量值保留在悬停提示内。
+冷却成型作为首个加工闭环，提供可复用的成型模具、一个共用液罐以及并行成型线。后续设备按各自的输入和输出决定是否工厂化。流体工厂在加工区右侧显示竖槽，容器位排在对应的液槽下方。悬停可查看液体种类与数量。
 
 自有注册项使用 `mekenthalpy`。素材、配方和平衡参数遵循项目现有的授权范围。已有机器和存档按对应数据格式继续读回。
 
@@ -53,7 +53,7 @@
 | 离心分离、热解 | 已逐条验收 59 条离心和 3 条热解，包括染料回收、合金拆分、油砂多产物、蜂巢取蜜和煤的热解。共享余料出口和已付抽样可跨存档与安装器迁移。已付旧批次按原规则完成。 [早期验收](centrifuging-pyrolysis.md) · [发行目录](centrifuge-coverage.md) |
 | 压制 | 155 条发行配方均有对应路线并经机器实测。已验收 63 组包装往返、压板与齿轮、七种钱币、蒲公英和藤蔓榨胶，以及旧压制进度读回、乳胶共用液槽与四档升级。包装火药块的点火及连锁已验收。 [机器验收](pressing-crystallizing-brewing.md) · [压制目录](press-coverage.md) · [包装火药块](packed-gunpowder.md) |
 | 结晶 | 已验收分馏所得浓缩盐水经 MEK 机械管道进入结晶工厂，以及共享液罐、多列结晶和四档工厂升级。9 条水结晶发行路线已逐条实测，硫晶体可等量磨回 MEK 硫粉。 [盐水验收](pressing-crystallizing-brewing.md) · [结晶目录](cold-crystal-coverage.md) |
-| 酿造 | 自动酿造机与四档工厂保留五条瓶装配方，整桶模式覆盖当前注册的 63 条药水变化。真实 MEK 管道已串接两级酿造与四瓶分装，满仓暂停、两罐读回与逐级工厂升级均已验收。 [整桶药液和分装](bulk-brewing.md) · [瓶装加工](pressing-crystallizing-brewing.md) |
+| 酿造 | 自动酿造机与四档工厂读取当前游戏的瓶装酿造规则，包含延时、强化、喷溅和滞留配方，并支持整桶药液加工。瓶装原料和试剂可以从同一个物品口输入。单机和工厂可用水桶或药水瓶进液，并按每瓶 250 mB 分装。满仓暂停、读档及逐级工厂升级均已验收。 [整桶药液和分装](bulk-brewing.md) · [瓶装加工](pressing-crystallizing-brewing.md) |
 | 自动合成 | 由 MEK 配方合成机承接，使用机器配方和可编码蓝图。 [验收记录](pressing-crystallizing-brewing.md) |
 | 固体燃料发电 | 已验煤、木炭、焦炭、三种压缩燃料和烈焰粉。原版熔炉的其他可用固体燃料也可投入。 [燃料与验收记录](combustion-dynamo.md) · [通用燃料](item-dynamos.md#基础燃料与通用规则) |
 | 岩浆发电 | 岩浆发电机使用 MEK 机械管道接收岩石熔融炉产物，每 125 mB 岩浆发电 8,000 J，满仓暂停。 [验收记录](fluid-dynamos.md) |
@@ -427,3 +427,69 @@ Evolved Mekanism 1.3.0-fix3 的 23 种有限档风力、太阳能、月能机组
 实测范围为九种原版加工单机及它们的基础、高级、精英、终极四档工厂。最终 JAR 的客户端走完整背包与窗口操作，45 个机型分别检查组件页、原生升级格和 Shift 装入，另测三次从主面板直接 Shift 装入，共 138 次通过。组件页核对逐件取回，原生升级格核对关闭后重开，两端核对扣减数量、原机储能与加工费率。独立服另在 45 个机型逐一装卸五档整合组件，共 225 种组合，检查正式部件前置、原版速度升级共存和私有权限。 [回归用例](../src/gameTest/java/dev/mekenthalpy/tests/NativePartInputTest.java) · [输入处理设计](architecture-decisions.md#adr-148原版机器的升级输入格和背包快捷装入共用焓能学规则)
 
 22 项生产规则专项和 406 项基础回归全部通过。最终客户端和专项服务器日志分别为 `run/processing-throughput-qa/factory151-final-20261202-230447641/client.log` 和同目录 `accepted-server.log`。基础回归见 `run/processing-throughput-qa/factory151-baseline-regression.log`。
+
+## 1.21.1 熔岩和流体精炼工厂的右侧液槽
+
+熔岩工厂的加工箭头汇入右侧共用出液槽。流体精炼工厂右侧依次是进液、轻馏分和重馏分槽，进液管连接所有生产线。每条进度箭头下方设独立的物品输出槽，与右侧容器位同高。玩家物品栏居中。 [存档与预留设计](architecture-decisions.md#adr-160熔岩和流体精炼工厂共用右侧液槽)
+
+使用新版 JAR 打开旧客户端存档副本，读取两台终极工厂。通过菜单操作四个桶位，岩浆从 83,000 mB 降至 82,000 mB，原油从 57,000 mB 升至 58,000 mB，轻油和重油各取出 1,000 mB。截图与客户端日志在 `run/shared-fluid-factory-qa/client-outputs-verified/`。
+
+独立 GameTest 服通过 426 项基础回归。两条精炼线的物品输出堵满后，第三条线完成加工，可从配置的输出面取出 2 份沥青。旧共用槽的物品读回首线，升档保留各线残渣和桶位物品。共享液槽的 22 项生产规则回归也已通过。日志为 `run/shared-fluid-factory-qa/server-outputs.log` 和 `run/shared-fluid-factory-qa/boosted.log`。
+
+Forgebound 联合测试里的余量重熔经实际 MEK 管道回铸成功。锡块压制与 Productive Metalworks 铁熔融的两项配方断言在改动前的 JAR 上同样复现。对应日志为 `run/shared-fluid-factory-qa/compatibility.log` 和 `run/shared-fluid-factory-qa/compatibility-baseline.log`。
+
+## 1.21.1 其余工厂的槽位和悬停提示
+
+急速冷冻工厂的进液槽竖排在右侧，容器位与逐线物品输出同高，模具位居中。多驱冲压、结晶、热解、离心分离和水洗筛分的玩家物品栏向下留出四像素，给标题和上方机内输出留出间隔。有机灌注的返还种源与副产物槽分别显示悬停提示，热解和离心分离的额外副产物槽也有用途提示。
+
+工厂向 JEI 提供包含外侧页签的实际面板宽度，分页箭头和搜索框据此留出空间。MEK 提供的配方、流体和弹窗交互继续使用原菜单坐标。
+
+打包客户端以中文检查 11 类工厂的 44 个常规界面，并以 640×480 检查 11 个终极工厂界面。核对物品栏标题、液位控件、侧栏与槽位边界，验证四档急速冷冻工厂的实际桶位倒液。服务器基础回归 427 项通过，覆盖桶位在旧物品、原生安装器、工作台升级和区块存档中的兼容性。坐标报告位于 `run/factory-layout-followup-qa/accepted/`，JEI 初始化复测和截图在 `run/factory-layout-followup-qa/verified-client/`，服务器日志为 `run/factory-layout-followup-qa/final.log`。
+
+## 1.21.1 工厂浮窗与 JEI
+
+组件、侧面配置、物流配置和原生升级窗口可从工厂菜单操作。拖动或缩放时按窗口和外侧传输页签的边界调整位置。JEI 的分页和搜索会避开当前浮窗，右侧空间不足时暂收起物品列表。
+
+用更新前和更新后的 JAR 实测高级流体灌装工厂、终极感应工厂。把侧面配置拖到左缘和右下角，再从常规窗口缩至 640×480。修复后传输页签和关闭按钮可见，组件适用列表、侧面类型切换、物流和原生升级入口均可操作。JEI 在窗口挪开或关闭后恢复。对照报告在 `run/factory-layout-followup-qa/window-baseline-checked/window-audit.tsv` 和 `run/factory-layout-followup-qa/window-accepted/window-audit.tsv`，截图在后者的 `screenshots/` 目录。
+
+## 1.21.1 机器默认供电方向
+
+新放置的焓能学加工机、工厂、能量灌注机、工匠工作台和植育土注能机默认六面接收能源。能量侧面配置可通过 MEK 面板逐面调整。区块存档读回、升厂及拆下重放时读取机器已保存的供电方向。
+
+实测 68 个机型的 408 个供电面，428 项 GameTest 全部通过。记录位于 `run/machine-energy-defaults-qa/final.log`。
+
+## 1.21.1 物品侧面与自动弹出
+
+流体精炼机的底面默认设为充电槽的能量物品口。旧档中已经设为物品输入的面继续接入同一充电槽。正面残渣口提供物品自动弹出开关，开启后各条生产线可以向 MEK 物流管道出料。
+
+熔岩的物品侧、结晶的进液侧、植育土注能机和药水扩散器的物品侧，以及能源炉的燃料等无自动出料路径的侧面配置，现在会显示自动弹出不可用。
+
+430 项 GameTest 全部通过。终极精炼工厂从首条和末条生产线经 MEK 物流管道送出 5 份残渣，旧版充电面接入红石并正常供电。客户端实测了精炼物品页的弹出开关和结晶流体页的不可用提示。服务器日志位于 `run/machine-port-defaults-qa/validation.log`，截图位于 `run/factory-layout-followup-qa/port-verified/screenshots/`。
+
+## 1.21.1 拆放机器时恢复侧面配置
+
+机器物品在放置时恢复已保存的物品、流体和能量侧面。实测流体精炼工厂拆放后，关闭的正面物品口和左侧液体口均保持关闭，改到顶部的残渣口和改到底部的轻馏分口可继续使用。431 项 GameTest 全部通过，记录位于 `run/carried-side-config-qa/final.log`。
+
+## 1.21.1 流体工厂统一布局
+
+十一类流体工厂统一在右侧显示竖槽。流体灌装和有机灌注的液位按各线的实际储液分色，酿造瓶位及结果位排在所属液槽下方。物品产物沿各自加工箭头排列。 [布局设计](architecture-decisions.md#adr-164流体工厂统一使用右侧竖槽)
+
+客户端核对 52 个常规工厂界面，以及 640×480 窗口下的 13 个终极工厂界面。检查覆盖液槽和容器位、灌装混合储液的悬停数量、冷冻工厂实际倒桶，以及页签和 JEI 边界。431 项 GameTest 全部通过。截图和坐标报告位于 `run/factory-layout-followup-qa/unified-fluid-dock/`，服务器日志为 `run/unified-fluid-layout-qa/verified.log`。
+
+槽位对齐复验将充能槽、首排进料和液槽上沿排在同一行。试剂及模具等辅助格与成品和容器位按相应输出行对齐。有机灌注的返还种源及副产物槽也对齐产线列。客户端再次核对了 65 个常规及小窗口界面，431 项 GameTest 通过。新版截图和坐标报告位于 `run/factory-layout-followup-qa/aligned-fluid-slots/`，服务器日志为 `run/fluid-slot-alignment-qa/verified.log`。
+
+## 1.21.1 工厂搬运和扩容回归
+
+2026-12-12 使用 NeoForge 21.1.267、Mekanism 10.7.19.85 与 Java 21 复核。439 项基础 GameTest 通过，覆盖 52 条工作台合成及解锁、感应和酿造逐级升厂、旧版工厂物品的库存迁移、湿筛混合液体、配置卡和红图。生产数据组 26 项通过，包含 65 个加工型号的分组接口。精妙系列、AE2、铸魂、沉浸工程和 Productive Metalworks 等同装环境的 64 项必需测试通过。各组有重复和按依赖启用的用例。日志位于 `run/project-audit-1211/`。
+
+工作台升级会按原有列号保留感应炉第三排原料和共用尾料。酿造机的进液容器、空容器回收、待装容器和成品瓶各回原位。旧湿筛直升高级后先取回 1,000 mB 水，再恢复 325 mB 岩浆。实际掉落表验证覆盖全部四档工厂与两台单机，包括 44 个支持均分的工厂型号。
+
+打包独立服使用单独的本地验证模组布置和核对数据。第一次启动时拆下四台基础工厂，用工作台配方升为高级后放进木桶，另存一台开启均分的冲压工厂。重启后从木桶取出并放置四台工厂，核对 18,543 J、两个部件、三格感应物料、四格酿造容器、7.20 点灌注经验、均分、侧面与熔液来源。精妙背包和 1k ME 盘清除附魔后分别取回 192 件和 20,000 件物品。第二次重启读回空背包和空盘，确认物品没有重新出现。记录位于 `run/project-audit-1211/packaged/instance-DnL6Oq/` 下的 `write.log`、`read.log`、`drained.log`。
+
+原项目与独立源码副本都用 Java 21 和本机 Gradle 依赖缓存完整构建。两份 `mekenthalpy-0.1.1-dev.jar` 的 SHA-256 均为 `f5d94282ceb74f7f201144673274bb99c3e0b5ff18ea5551cc5a0b69f621a40f`。独立目录复跑生产数据组，26 项通过。开发包只包含主源码和资源，扩容专项通过 [单独的 Gradle 测试配置](holding-enchantment.md#运行扩容专项) 加载。
+
+## 0.1.1 酿造机搬运与工厂界面
+
+精英药水酿造工厂带液升厂时，旧掉落表只复制了容器物品，遗漏了水和药液。单机和四档工厂现已补齐 MEK 流体组件。439 项基础测试的掉落检查已扩大至 65 个加工型号，逐罐核对不同存量。工作台另用带药水效果的实际流体连续升四档。26 项正式数据测试核对分组进出料及实际加工。
+
+中文客户端实测精英升终极，核对感应工厂第三排原料、酿造工厂四个瓶桶槽、56,000 mB 水及 2,000 mB 粗制的药水。熔岩工厂切换优先来源时保留罐里已有的熔液。窄窗口的工厂页签为 JEI 左下书签和右下设置按钮留出位置。

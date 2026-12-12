@@ -15,6 +15,7 @@ import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
@@ -35,6 +36,7 @@ import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -43,34 +45,39 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public final class RockMelterTile extends EnthalpyConfigurableTile implements MachineUpgrades.HeatRecoveryHost {
     private static final String LINES = "mekenthalpy_rock_melting_lines";
+    private static final String METALWORKS_FIRST = "mekenthalpy_metalworks_first";
     private static final MachineRecipeIndex<SingleRecipeInput, RockMeltingRecipe> RECIPES =
             new MachineRecipeIndex<>(AdaptiveMetalworkingRecipes::melting, AdaptiveMetalworkingRecipes.MELTING_SIGNATURE);
 
     private List<Line> lines;
+    private IExtendedFluidTank output;
     private AugmentableMachineEnergy<RockMelterTile> energy;
     private EnergyInventorySlot chargeSlot;
+    private FactoryFluidContainerSlot outputContainer;
     private int firstLine;
     private long energyUsed;
+    private boolean preferMetalworks;
+    private boolean meltingSourceChoice;
 
     public RockMelterTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
         var items = configComponent.getConfig(TransmissionType.ITEM);
         items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.input).toList()));
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, chargeSlot));
+        items.setCanEject(false);
         items.setDataType(DataType.INPUT, RelativeSide.LEFT);
         items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
 
         var fluid = configComponent.getConfig(TransmissionType.FLUID);
-        fluid.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, lines.stream().map(line -> line.output).toList()));
+        fluid.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, output));
         fluid.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
 
-        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.FLUID);
     }
@@ -84,6 +91,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
             allocated.add(new Line(holder.addTank(AugmentableFluidTank.output(this, RockMeltingRecipe.TANK_CAPACITY, listener))));
         }
         lines = List.copyOf(allocated);
+        output = count == 1 ? lines.getFirst().output : new FactoryFluidTank(lines.stream().map(line -> line.output).toList());
         return holder.build();
     }
 
@@ -100,14 +108,19 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         var holder = InventorySlotHelper.forSideWithConfig(this);
         boolean factory = lineCount() > 1;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.POWER_SLOT_X : 137, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 55);
+                factory ? FactoryGridLayout.FLUID_POWER_X : 137, factory ? FactoryGridLayout.FLUID_POWER_Y : 55);
         holder.addSlot(chargeSlot);
         for (int i = 0; i < lineCount(); i++) {
             Line line = lines.get(i);
             line.input = new SealableInputSlot(this::acceptsItem, listener,
-                    factory ? FactoryGridLayout.processX(i, lineCount()) : 46,
-                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 35);
+                    factory ? FactoryGridLayout.FLUID_OUTPUT.laneX(i, lineCount()) : 46,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 35);
             holder.addSlot(line.input);
+        }
+        if (factory) {
+            outputContainer = new FactoryFluidContainerSlot(output, false, listener,
+                    FactoryGridLayout.FLUID_OUTPUT.tankX(0, lineCount()) + 1, FactoryGridLayout.FLUID_BUCKET_Y);
+            holder.addSlot(outputContainer);
         }
         return holder.build();
     }
@@ -116,6 +129,9 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
+        if (outputContainer != null) {
+            outputContainer.transferContainer();
+        }
         var level = (ServerLevel) getLevel();
         var indexed = RECIPES.entries(level);
         if (isSorting()) {
@@ -150,7 +166,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
 
         var recipe = match.recipe().holder().value();
         if (!recipe.input().test(line.input.recipeStack())
-                || !line.output.insert(match.output(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
+                || !output.insert(match.output(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
             return 0;
         }
         boolean starting = line.progress == 0;
@@ -185,7 +201,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         }
         if (++line.progress >= line.duration) {
             line.input.shrinkStack(recipe.input().count(), Action.EXECUTE);
-            line.output.insert(match.output(), Action.EXECUTE, AutomationType.INTERNAL);
+            output.insert(match.output(), Action.EXECUTE, AutomationType.INTERNAL);
             line.clearBatch();
             if (recipe.heatRetentionTicks() == 0) {
                 line.clear();
@@ -197,7 +213,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         return cost;
     }
 
-    private static Batch findRecipe(ServerLevel level, Line line, List<MachineRecipeIndex.Entry<RockMeltingRecipe>> indexed) {
+    private Batch findRecipe(ServerLevel level, Line line, List<MachineRecipeIndex.Entry<RockMeltingRecipe>> indexed) {
         ItemStack input = line.input.recipeStack();
         if (input.isEmpty()) {
             return null;
@@ -209,7 +225,10 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
                 continue;
             }
             boolean paid = line.progress > 0 && candidate.holder().id().equals(line.recipe);
-            if (!paid && (ready != null || !recipe.input().test(input))) {
+            boolean preferred = preferMetalworks && ready != null && input.getComponentsPatch().isEmpty()
+                    && ForgeboundMeltingBridge.isAuthored(ready.recipe().holder().id())
+                    && AdaptiveMetalworkingRecipes.isMetalworksMelting(candidate.holder().id());
+            if (!paid && (!recipe.input().test(input) || ready != null && !preferred)) {
                 continue;
             }
             var output = ForgeboundMeltingBridge.output(level, candidate.holder(), input);
@@ -246,6 +265,19 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         return lines.get(line).output;
     }
 
+    public IExtendedFluidTank outputPort() {
+        return output;
+    }
+
+    public static int outputContainerIndex(int lines) {
+        return lines > 1 ? lines + 1 : -1;
+    }
+
+    @Override
+    public int upgradeTailStart() {
+        return outputContainerIndex(lineCount());
+    }
+
     public int progressTicks(int line) {
         return lines.get(line).progress;
     }
@@ -267,10 +299,30 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         return energyUsed;
     }
 
+    public boolean canChooseMeltingSource() {
+        return getLevel() instanceof ServerLevel level
+                ? AdaptiveMetalworkingRecipes.canChooseMeltingSource(level.getRecipeManager()) : meltingSourceChoice;
+    }
+
+    public boolean prefersMetalworks() {
+        return preferMetalworks;
+    }
+
+    public boolean toggleMeltingSource() {
+        if (!(getLevel() instanceof ServerLevel) || !canChooseMeltingSource()) {
+            return false;
+        }
+        preferMetalworks = !preferMetalworks;
+        markForSave();
+        return true;
+    }
+
     @Override
     public void addContainerTrackers(MekanismContainer menu) {
         super.addContainerTrackers(menu);
         menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
+        menu.track(SyncableBoolean.create(this::canChooseMeltingSource, value -> meltingSourceChoice = value));
+        menu.track(SyncableBoolean.create(this::prefersMetalworks, value -> preferMetalworks = value));
         for (Line line : lines) {
             menu.track(SyncableInt.create(() -> line.progress, value -> line.progress = value));
             menu.track(SyncableInt.create(() -> line.duration, value -> line.duration = value));
@@ -284,11 +336,15 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         var stored = new ListTag();
         lines.forEach(line -> stored.add(line.saveWork()));
         tag.put(LINES, stored);
+        if (preferMetalworks) {
+            tag.putBoolean(METALWORKS_FIRST, true);
+        }
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        preferMetalworks = tag.getBoolean(METALWORKS_FIRST);
         var stored = tag.getList(LINES, Tag.TAG_COMPOUND);
         for (int i = 0; i < lineCount(); i++) {
             lines.get(i).loadWork(stored.getCompound(i));
@@ -296,20 +352,41 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
     }
 
     @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (preferMetalworks) {
+            builder.set(RockMelterBlocks.METALWORKS_FIRST.get(), true);
+        }
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        preferMetalworks = input.getOrDefault(RockMelterBlocks.METALWORKS_FIRST.get(), false);
+    }
+
+    @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider registries) {
-        return new UpgradeData(saveWithoutMetadata(registries));
+        return new UpgradeData(saveWithoutMetadata(registries), upgradeTailStart());
     }
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider registries, IUpgradeData data) {
         if (data instanceof UpgradeData snapshot) {
-            loadWithComponents(snapshot.state(), registries);
+            loadWithComponents(FactoryFluidContainerSlot.moveSavedSlot(snapshot.state(), snapshot.outputContainerIndex(),
+                    upgradeTailStart()), registries);
         } else {
             super.parseUpgradeData(registries, data);
         }
     }
 
-    private record UpgradeData(CompoundTag state) implements IUpgradeData {
+    @Override
+    public void applyInventorySlots(BlockEntity.DataComponentInput input, List<IInventorySlot> slots, AttachedItems attached) {
+        super.applyInventorySlots(input, outputContainer == null ? slots : FactoryFluidContainerSlot.slotsForAttachment(slots, attached, 1),
+                attached);
+    }
+
+    private record UpgradeData(CompoundTag state, int outputContainerIndex) implements IUpgradeData {
     }
 
     private static final class Line {

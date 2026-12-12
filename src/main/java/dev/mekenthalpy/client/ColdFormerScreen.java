@@ -35,7 +35,7 @@ public final class ColdFormerScreen extends FactoryProcessingScreen<ColdFormerTi
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addSharedFluidRow(tile.liquid());
+            addFactoryFluidTank(0, tile.liquid(), Component.translatable("menu.mekenthalpy.fluid_in"));
         } else {
             addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
             addRenderableWidget(new GuiProgress((IProgressInfoHandler) () -> tile.scaledProgress(0), ProgressType.BAR, this, 78, 38));

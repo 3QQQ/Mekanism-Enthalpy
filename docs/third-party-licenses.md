@@ -24,6 +24,12 @@
 
 23 种增幅使用本项目绘制的 16×16 插卡图标。深灰外壳与铜触点共用同一像素布局，中央的元件图案按增幅功能分别绘制。
 
+燃气增压增幅沿用本项目的插卡外壳和铜触点，中央绘制紫色涡轮。独立贴图为 `assets/mekenthalpy/textures/item/gas_burn_rate_augment.png`。隔离客户端从本地验证包加载对应物品模型并绘制该贴图。
+
+风光发电增幅和月光发电增幅使用同一组项目自绘的 16×16 插卡外壳与铜触点，分别绘制日光与风线、浅紫月牙与亮点。两张独立 PNG 位于 `assets/mekenthalpy/textures/item/`。生物能发电机沿用多环泵注器的物品与图标。
+
+发电效率增幅复用项目插卡的深灰外壳和铜触点，中央绘制橙色热纹与浅金闪电，材质位于 `assets/mekenthalpy/textures/item/generator_efficiency_augment.png`。热力与乙烯两种用途共用这一物品和图标。
+
 便携经验水晶使用本项目绘制的斜切单晶柱图标。三个储量状态的贴图均位于 `assets/mekenthalpy/textures/item/experience_crystal*.png`。
 
 16 种流体桶的物品模型引用 `minecraft:item/bucket`，在桶身上叠加本项目绘制的液面。液面图存放在 `assets/mekenthalpy/textures/item/bucket_fill/`，按各流体的注册色绘制。充能荧石、不稳定红石和谐振末影保留发光液面的显示效果。
@@ -43,10 +49,17 @@ MKE 自有代码和文档暂按仓库根目录的 [MIT 许可](../LICENSE) 提�
 | Mekanism 及官方附属 | 源码标签的 `LICENSE` 是 MIT，Maven POM 同样声明 MIT。 | 1.21.1 以主模组为编译和运行依赖，通过公开 API 和固定版本的内部入口适配。[1.21.1 许可证](https://github.com/mekanism/Mekanism/blob/a00109e/LICENSE) |
 | Mekanism 1.20.1 配方 | `v1.20.1-10.4.16.80` 的 MIT 许可，版权归 Aidan C. Brady。 | Forge `dev.6` 在 `data/mekanism/recipes/` 修改复用 30 条原版烹饪或拆分配方，保留原效果并更新匹配原料。Forge 仓库与发行包包含 `LICENSE-MEKANISM.txt`。[1.20.1 许可证](https://github.com/mekanism/Mekanism/blob/v1.20.1-10.4.16.80/LICENSE) |
 | Thermal Expansion、Foundation、Dynamics、Core 和 CoFH Core | 各上游 README 声明默认保留所有权利并给出 CoFH “Don't Be a Jerk” v2 的有限许可，涉及复制、再分发、可见源码与 GUI 美术授权。 | Phase 0 查阅设计和发行版源码。后续联动通过依赖调用，按实际集成方式复核上游条款。源码、配方 JSON、纹理和 UI 资源复制记录均为空。[Expansion](https://github.com/CoFH/ThermalExpansion/blob/9dc6061173c6732fd3bcdbf4d3c2baf3dc82f089/README.md) · [Foundation](https://github.com/CoFH/ThermalFoundation/blob/e47c258167b121adb80b9bde57cd8587879f333b/README.md) · [Dynamics](https://github.com/CoFH/ThermalDynamics/blob/bd8781723843ba5b6d7b39b574ff1a409fc3378c/README.md) · [Thermal Core](https://github.com/CoFH/ThermalCore/blob/5892f3303cbedb19064b364e383531d1351d73f2/README.md) · [CoFH Core](https://github.com/CoFH/CoFHCore/blob/3e68b8e813270d9ffa779a180af531ef64ac46c7/README.md) |
-| Mekanism: Custom Machines | 查阅提交的 `gradle.properties` 为 All Rights Reserved，仓库根目录无单独授权文件。 | 参考结构与技术取舍，复制和运行依赖记录均为空。[元数据](https://github.com/TGMM/mekanism-custom-machines/blob/3646c7d08cf7c7852dc87403428f493c8a7ef9fb/gradle.properties) |
-| Mekanism Extras | `1.4.1` 构件元数据标记 MIT，作者为 Lost Myself。 | 可选运行时适配，复用已加载的能量立方、储罐、工厂和安装器。本工程实现容量倍率、部件迁移和升档属性补全。 [发行版本](https://github.com/lostmyself8/Mekanism-Extras/releases/tag/v1.4.1-1.21.1) · [许可证](https://raw.githubusercontent.com/lostmyself8/Mekanism-Extras/v1.4.1-1.21.1/LICENSE) |
+| Mekanism: Custom Machines | 查阅提交的 `gradle.properties` 为 All Rights Reserved，仓库根目录无单独授权文件。 | 玩家单独安装原模组。焓能学接入自定义机器，并在显示自动生成的说明时读取整合包翻译。 [元数据](https://github.com/TGMM/mekanism-custom-machines/blob/3646c7d08cf7c7852dc87403428f493c8a7ef9fb/gradle.properties) |
+| Mekanism Extras | `1.4.1` 构件元数据标记 MIT，作者为 Lost Myself。 | 可选运行时适配，使用能量立方、储罐、工厂、安装器和硅岩反应堆的原生入口。本工程实现容量倍率、部件迁移、升档属性补全及多方块共享部件。 [发行版本](https://github.com/lostmyself8/Mekanism-Extras/releases/tag/v1.4.1-1.21.1) · [许可证](https://raw.githubusercontent.com/lostmyself8/Mekanism-Extras/v1.4.1-1.21.1/LICENSE) |
 | Evolved Mekanism | `1.3.0-fix3` 构件元数据标记 MIT，作者为 iglee42。 | 可选运行时适配，原附属提供方块、安装器、界面和美术。焓能学提供自己的部件逻辑与数据包标签。 [发行版本](https://modrinth.com/mod/evolved-mekanism/version/1.21.1-1.3.0-fix3) |
-| Mekanism Generators | `10.7.19.85` 构件元数据标记 MIT。 | 六种发电机使用上游能源容器、送电面与原生界面，焓能学提供储能、输出和可再生发电节流适配。 [对应源码](https://github.com/mekanism/Mekanism/tree/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/generators) |
+| Mekanism: MoreMachine | `1.21.1-1.4.2` 构件元数据标记 MIT。 | 可选运行时适配大型发电机的原生结算、供电口和液罐，由原附属提供资源。 [发行版本](https://modrinth.com/mod/mekanismmoremachine/version/l1cANyIJ) |
+| Mekanism Advanced Generators | `2.3.2` 构件元数据标记 MIT，作者为 Pocky。 | 可选运行时适配有限产能的普通及大型太阳能板，沿用原附属的界面、贴图和配方。 [发行版本](https://modrinth.com/mod/mekanism-moresolarpanels/version/qGP6cB1Z) |
+| Mekanism Generators | `10.7.19.85` 构件元数据标记 MIT。 | 发电机使用上游能源容器、送电面与界面。工业涡轮机、裂变及聚变机组另外使用上游多方块存档与冷却剂接口。 [对应源码](https://github.com/mekanism/Mekanism/tree/a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80/src/generators) |
+| Better Fusion Reactor | `1.5.9rc1` 的 Modrinth 发行页标记 MIT。 | 可选运行时适配聚变结构的缓存、容量和外壳散热转电。补齐相关界面的中文与缺失的英文词条。 [发行版本](https://modrinth.com/mod/better-fusion-reactor-for-mekanism/version/C7Xjk3uY) |
+| Mekanism Lasers | `1.1.10.3-c` 的发行构件元数据标记 All Rights Reserved。 | 查阅多方块储能与矿石复制矩阵引用的语言键。焓能学资源中提供相应的说明文字和中文名称。 [发行版本](https://www.curseforge.com/minecraft/mc-mods/mekanism-lasers/files/8383748) |
+| Mekanism Gizmo | `0.3.1` 的发行构件标记 MIT。 | 使用原机能源和配方接口，提供机器界面、物品说明及 JEI 分类的中文词条。 [发行版本](https://www.curseforge.com/minecraft/mc-mods/mekanism-gizmo/files/9848229) |
+| Mekanism Tweaks | `1.2` 的发行构件标记 Unlicense。 | 玩家单独安装原模组。客户端将上游的能量升级提示接入语言文件。 |
+| Compact Mekanism Machines、Plus、Compact Fusion Hephaestus Edition | CurseForge 上 `0.2.0`、`0.4.0`、`1.4.8` 的项目标记 MIT。 | 可选运行时适配紧凑机组，使用上游界面、储罐和发电计算。焓能学发行包只包含自身的适配代码、资源和部件规则。 [Compact](https://www.curseforge.com/minecraft/mc-mods/compact-mekanism-machines-unofficial-edition/files/7017871) · [Plus](https://www.curseforge.com/minecraft/mc-mods/compact-mekanism-machines-plus/files/7005423) · [Hephaestus](https://www.curseforge.com/minecraft/mc-mods/compact-fusion-hephaestus-edition/files/9738581) |
 | NeoForge 1.21.1 MDK | 模板的 `TEMPLATE_LICENSE.txt` 为 MIT，权利人记录为 NeoForged project。 | 参考版本与启动配置，Wrapper 配置以模板为起点。保留 [MDK 原许可](../gradle/wrapper/NEOFORGE-MDK-LICENSE.txt)。[上游模板许可](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle/blob/d69737d705926b200c23769f0a674ff6379badb4/TEMPLATE_LICENSE.txt) |
 | Gradle Wrapper | Gradle 9.2.1，Apache-2.0。 | 仓库的 `gradlew`、`gradlew.bat`、`gradle/wrapper/gradle-wrapper.jar` 为 Gradle 生成文件，保留脚本声明及 [Gradle 许可文本](../gradle/wrapper/GRADLE-LICENSE.txt)。[Gradle 校验值](https://gradle.org/release-checksums/) |
 | ModDevGradle、NeoForge、Minecraft | ModDevGradle 和 NeoForge 仓库声明 LGPL-2.1。Minecraft 游戏与映射受其上游条款约束。 | 由开发工具与运行环境解析，项目分发文件中仅包含 MKE 产物。 [ModDevGradle](https://github.com/NeoForged/ModDevGradle) · [NeoForge](https://github.com/NeoForged/NeoForge) · [Mojang 映射说明](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md) |
@@ -277,3 +290,7 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 1.21.1 材料统一插件调用 Almost Reliable 的 Almost Unified `1.21.1-1.4.2` 公开插件与配方接口。发行元数据标注 `All Rights Reserved`。Gradle 仅编译时引用 Maven 的 `api` 构件，玩家按需单独安装 Almost Unified。AllTheOres 只按化学品与物品注册 ID 检查。ATM10 8.6 的配置用于本地对照。磨粉、感应和制板转换由焓能学按官方发行版的加工行为独立实现。 [Almost Unified 官方 API](https://docs.almostreliable.com/almostunified/api/) · [Almost Unified 源项目](https://github.com/AlmostReliable/almostunified) · [CoFH 对应发行版源码](https://nexus.covers1624.net/repository/cofh-releases/com/teamcofh/thermal_core/1.20.1-11.0.6.24/thermal_core-1.20.1-11.0.6.24-sources.jar)
 
 1.21.1 的自动熔融和浇铸读取运行环境中 Productive Metalworks `1.21.1-1.15.1` 已加载的配方字段，复用 NeoForge 原料和流体表示。转换、优先级、电费和存档由焓能学实现。依赖继续由玩家按需安装。 [Productive Metalworks 源项目](https://github.com/JDKDigital/productivemetalworks/tree/dev-1.21.1)
+
+精妙存储扩容兼容编译时使用 Sophisticated Storage `1.21.1-1.6.24.2256` 和 Sophisticated Core `1.21.1-1.5.44.2506` 的公开发行构件，两者均标注 `All Rights Reserved`。焓能学自有的 Mixin 将扩容加入原生单槽上限计算，通过 Minecraft 的附魔组件传递等级，并为储液罐和产物筛选提示提供中文。玩家按需单独安装两个依赖。 [Sophisticated Storage 发行构件](https://modrinth.com/mod/sophisticated-storage/version/Nvhhh8x5) · [Sophisticated Core 发行构件](https://modrinth.com/mod/sophisticated-core/version/rgBL8ySN)
+
+精妙背包兼容按 P3pp3rF1y 与 Ridanisaurus 的 Sophisticated Backpacks `1.21.1-3.26.23.2263` 核对。联合测试使用 Sophisticated Core `1.21.1-1.5.42.2496` 和 Sophisticated Storage `1.21.1-1.6.20.2239`，三份构件的 `META-INF/neoforge.mods.toml` 均标注 `All Rights Reserved`。MKE 独立实现物品标签与可选 Mixin，运行时读取已安装背包的物品组件并调用精妙核心的单槽上限接口。依赖由玩家另行安装。 [Sophisticated Backpacks 发行页](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks)

@@ -112,7 +112,8 @@ public final class FoundationFuelCatalogueTest {
             generators.add(tile);
         }
         var level = test.getLevel();
-        var bottlingPos = base.south(5);
+        // Leave a gap after the last generator row so the full buffers cannot discharge into the bottler.
+        var bottlingPos = base.south(7);
         level.setBlockAndUpdate(bottlingPos, Attribute.setFacing(FluidTransposerBlocks.Variant.MACHINE.block().defaultBlockState(), Direction.NORTH));
         var bottler = (FluidTransposerTile) level.getBlockEntity(bottlingPos);
         put(test, bottler, RelativeSide.LEFT, new ItemStack(Items.GLASS_BOTTLE));

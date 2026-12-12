@@ -134,9 +134,12 @@ public final class MachineControlsTest {
         var inputs = ((InventorySlotInfo) items.getSlotInfo(DataType.INPUT)).getSlots();
         var outputs = ((InventorySlotInfo) items.getSlotInfo(DataType.OUTPUT)).getSlots();
         var mold = ((InventorySlotInfo) items.getSlotInfo(DataType.EXTRA)).getSlots().getFirst();
+        test.assertTrue(inputs.size() == tile.lineCount() + 1 && inputs.getLast() == mold,
+                "The shared mold must be accessible after the five production inputs");
+        var lastLane = inputs.get(tile.lineCount() - 1);
         mold.setStack(EnthalpyItems.PACKING_3X3_DIE.toStack());
         var seal = EnthalpyItems.SLOT_SEAL.toStack();
-        inputs.getLast().setStack(seal.copy());
+        lastLane.setStack(seal.copy());
         inputs.getFirst().setStack(new ItemStack(Items.GOLD_INGOT, 9));
         tile.energy().setEnergy(20);
         test.runAfterDelay(3, () -> {
@@ -161,13 +164,15 @@ public final class MachineControlsTest {
             items.setDataType(DataType.INPUT_OUTPUT, face);
             tile.getConfig().sideChanged(TransmissionType.ITEM, face);
             var port = test.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, pos, face.getDirection(tile.getDirection()));
-            test.assertTrue(port != null && port.getSlots() == 10 && port.extractItem(0, 1, true).isEmpty()
-                    && !port.insertItem(5, new ItemStack(Items.GOLD_INGOT), true).isEmpty(),
+            test.assertTrue(port != null && port.getSlots() == inputs.size() + outputs.size()
+                    && port.extractItem(0, 1, true).isEmpty()
+                    && ItemStack.matches(port.getStackInSlot(tile.lineCount()), mold.getStack())
+                    && !port.insertItem(inputs.size(), new ItemStack(Items.GOLD_INGOT), true).isEmpty(),
                     "The two-way face exposes inputs and outputs without reversing their slot restrictions");
             test.runAfterDelay(3, () -> {
                 test.assertTrue(tile.progressTicks(0) == 1 && inputs.getFirst().getCount() == 9
                                 && inputs.get(1).getCount() == 9 && inputs.get(2).getCount() == 9 && inputs.get(3).isEmpty()
-                                && ItemStack.matches(inputs.getLast().getStack(), seal),
+                                && ItemStack.matches(lastLane.getStack(), seal),
                         "Sort two complete nine-ingredient batches across idle lines and preserve the paid one");
                 var registries = test.getLevel().registryAccess();
                 tile.loadWithComponents(tile.saveWithoutMetadata(registries), registries);
@@ -175,7 +180,8 @@ public final class MachineControlsTest {
                 tile.energy().setEnergy(1_180);
                 test.runAfterDelay(29, () -> {
                     test.assertTrue(outputs.stream().mapToInt(slot -> slot.getStack().is(Items.GOLD_BLOCK) ? slot.getCount() : 0).sum() == 3
-                            && tile.energy().getEnergy() == 0 && ItemStack.matches(inputs.getLast().getStack(), seal),
+                            && tile.energy().getEnergy() == 0 && ItemStack.matches(lastLane.getStack(), seal)
+                            && mold.getStack().is(EnthalpyItems.PACKING_3X3_DIE.get()),
                             "All three batches must produce once and use exactly the remaining energy");
                     test.succeed();
                 });

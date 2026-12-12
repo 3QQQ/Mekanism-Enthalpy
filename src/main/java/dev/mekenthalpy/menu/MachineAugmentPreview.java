@@ -1,6 +1,7 @@
 package dev.mekenthalpy.menu;
 
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeBinStorage;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
@@ -26,7 +27,8 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             Mode.PROCESSOR, 0, false);
 
     public enum Mode {
-        PROCESSOR, GENERATOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN
+        PROCESSOR, GENERATOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN,
+        GENERATOR_STORAGE, REACTOR_COOLANT
     }
 
     public static MachineAugmentPreview capture(TileEntityMekanism machine) {
@@ -45,9 +47,15 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             case ExperienceCondenserTile ignored -> Mode.TANK_ONLY;
             case WorkbenchTile ignored -> Mode.WORKBENCH;
             case MachineUpgrades.GeneratorHost ignored -> Mode.GENERATOR;
-            case NativeGenerator ignored -> Mode.GENERATOR_OUTPUT;
+            case MachineUpgrades.ReactorCoolantHost ignored -> Mode.REACTOR_COOLANT;
+            case NativeGenerator.OutputLimit ignored -> Mode.GENERATOR_OUTPUT;
+            case NativeGenerator ignored -> Mode.GENERATOR_STORAGE;
             default -> switch (storage) {
-                case null -> Mode.PROCESSOR;
+                case null -> switch (MultiblockGeneratorSupport.formed(machine)) {
+                    case MultiblockGeneratorSupport.Power ignored -> Mode.GENERATOR_STORAGE;
+                    case MultiblockGeneratorSupport.Generator ignored -> Mode.REACTOR_COOLANT;
+                    case null, default -> Mode.PROCESSOR;
+                };
                 case ENERGY -> Mode.ENERGY_CUBE;
                 case BIN -> Mode.STORAGE_BIN;
                 case FLUID, CHEMICAL -> Mode.STORAGE_TANK;
@@ -58,12 +66,14 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             case RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier();
             case STORAGE_BIN -> NativeBinStorage.ratio(machine);
             case STORAGE_TANK -> NativeTankCapacity.ratio(machine, storage);
+            case REACTOR_COOLANT -> stats.processingFluidMultiplier();
             default -> stats.capacityMultiplier();
         };
         var usage = switch (mode) {
             case RATE_AND_TANK, TANK_ONLY -> stats.deviceTankMultiplier();
             case WORKBENCH -> stats.capacityMultiplier();
             case ENERGY_CUBE -> stats.energyTransferMultiplier();
+            case REACTOR_COOLANT -> stats.processingChemicalMultiplier();
             default -> stats.effectiveUsageMultiplier();
         };
         var source = MachineAugmentControl.experienceSource(machine);

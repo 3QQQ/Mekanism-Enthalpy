@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 @EventBusSubscriber(modid = Enthalpy.MOD_ID, value = Dist.CLIENT)
 public final class FluidTransposerScreen extends FactoryProcessingScreen<FluidTransposerTile> {
     public FluidTransposerScreen(MekanismTileContainer<FluidTransposerTile> menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.SINGLE_INPUT);
+        super(menu, inventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.FLUID_TRANSPOSING);
     }
 
     @SubscribeEvent
@@ -37,8 +37,8 @@ public final class FluidTransposerScreen extends FactoryProcessingScreen<FluidTr
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         if (factory) {
             addFactoryPower(tile.energy());
-            addFluidPort(Component.translatable("menu.mekenthalpy.fluid_in"), 2, tile::inputTank);
-            addFluidPort(Component.translatable("menu.mekenthalpy.fluid_out"), 2, tile::outputTank);
+            addFactoryFluidTank(0, tile::inputTank, Component.translatable("menu.mekenthalpy.fluid_in"));
+            addFactoryFluidTank(1, tile::outputTank, Component.translatable("menu.mekenthalpy.fluid_out"));
         } else {
             addRenderableWidget(new FluidTankGauge(tile::inputTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 14, 18));
             addRenderableWidget(new FluidTankGauge(tile::outputTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 137, 18));

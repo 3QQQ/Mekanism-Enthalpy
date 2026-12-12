@@ -1,0 +1,8 @@
+{
+  "gui.bfr.gas_burning_generator.burn_rate": "Fuel Burn Rate: %1$s mB/t",
+  "reactor.bfr.configurator.port_eject": "Reactor port mode: %1$s.",
+  "reactor.bfr.fusion_reactor": "Fusion Reactor",
+  "reactor.bfr.logic.active_cooling": "Active Cooling: %1$s",
+  "reactor.bfr.logic.redstone_output_mode": "Redstone Mode: %1$s",
+  "reactor.bfr.logic.toggle_cooling": "Toggle Cooling Measurements"
+}

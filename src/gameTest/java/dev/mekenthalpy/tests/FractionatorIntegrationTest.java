@@ -45,6 +45,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -85,7 +86,7 @@ public final class FractionatorIntegrationTest {
         Files.writeString(data.resolve("distill_crude_oil.json"), """
                 {"type":"mekenthalpy:fractionating","input":{"tag":"c:crude_oil","amount":100},
                  "light":{"id":"mekenthalpy:light_oil","amount":60},"heavy":{"id":"mekenthalpy:heavy_oil","amount":40},
-                 "residue":{"result":{"id":"mekenthalpy:bitumen","count":2},"chance_per_10000":7500},
+                 "residue":{"result":{"id":"mekenthalpy:bitumen","count":2},"chance_per_10000":9000},
                  "ticks":10,"energy_per_tick":50}
                 """);
         Files.writeString(data.resolve("distill_light_oil.json"), """
@@ -109,7 +110,7 @@ public final class FractionatorIntegrationTest {
         machine.getInventorySlots(null).get(1).setStack(new ItemStack(bitumen, 63));
         test.assertTrue(port(test, machine, RelativeSide.BACK).fill(EnthalpyFluids.CRUDE_OIL.asStack(100), FluidAction.EXECUTE) == 100,
                 "Input the exact crude oil dose through the real fluid port");
-        machine.energy().setEnergy(150);
+        machine.energy().setEnergy(189);
 
         var disabled = place(test, new BlockPos(2, 1, 0), Variant.MACHINE);
         test.assertTrue(MachineUpgrades.installComponent(disabled, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack())
@@ -118,15 +119,16 @@ public final class FractionatorIntegrationTest {
                         == MachineUpgrades.InstallResult.INSTALLED, "Install just enrichment on a machine with no enabled residue");
         disabled.getInventorySlots(null).get(1).setStack(new ItemStack(bitumen, 64));
         disabled.tank(0, 0).setStack(EnthalpyFluids.LIGHT_OIL.asStack(100));
-        disabled.energy().setEnergy(500);
+        disabled.energy().setEnergy(630);
 
         test.runAfterDelay(6, () -> {
             var registries = level.registryAccess();
             var snapshot = machine.saveWithoutMetadata(registries);
             var sampled = snapshot.getList("mekenthalpy_fractionation_lines", Tag.TAG_COMPOUND).getCompound(0);
             test.assertTrue(machine.progress(0) == 3 && machine.energy().getEnergy() == 0
+                            && sampled.getInt("enrichment_energy") == 12_500
                             && ItemStack.matches(ItemStack.parseOptional(registries, sampled.getCompound("residue")), new ItemStack(bitumen, 2)),
-                    "At 75% + 25%, lock the complete two-item residue on the first paid tick");
+                    "A 90% chance at 1.15x must lock two residue items and the 1.25x cost");
             var player = nearbyPlayer(test, machine.getBlockPos());
             FractionatorTile factory;
             try {
@@ -138,45 +140,80 @@ public final class FractionatorIntegrationTest {
             test.assertTrue(factory.lineCount() == 3 && factory.progress(0) == 3 && sampled.equals(migrated)
                             && MachineUpgrades.stats(factory).activeAugmentMask() == 3,
                     "Tier replacement must preserve the sampled stack, progress and both installed parts");
-            MachineUpgrades.removeAugment(factory, 1);
+            var enrichment = MachineUpgrades.removeAugment(factory, 1);
             var overflow = MachineUpgrades.removeAugment(factory, 0);
-            factory.energy().setEnergy(350);
+            factory.energy().setEnergy(441);
 
             test.runAfterDelay(4, () -> {
-                test.assertTrue(factory.progress(0) == 3 && factory.energy().getEnergy() == 350
+                test.assertTrue(factory.progress(0) == 3 && factory.energy().getEnergy() == 441
                                 && factory.tank(0, 0).getFluidAmount() == 100,
                         "Removing overflow must restore backpressure on the same partially paid residue");
                 test.assertTrue(MachineUpgrades.installAugment(factory, 0, overflow) == MachineUpgrades.InstallResult.INSTALLED,
                         "Restore only overflow, and leave the enrichment removed");
-                factory.tank(1, 0).setStack(EnthalpyFluids.CRUDE_OIL.asStack(100));
-                int full = factory.tank(1, 1).getCapacity();
-                factory.tank(1, 1).setStack(EnthalpyFluids.LIGHT_OIL.asStack(full));
-                factory.tank(2, 0).setStack(EnthalpyFluids.CRUDE_OIL.asStack(100));
-                factory.energy().setEnergy(850);
+                factory.fluidPort(0).setStack(EnthalpyFluids.CRUDE_OIL.asStack(200));
+                int full = factory.fluidPort(1).getCapacity();
+                factory.fluidPort(1).setStack(EnthalpyFluids.LIGHT_OIL.asStack(full));
+                factory.energy().setEnergy(941);
 
-                test.runAfterDelay(14, () -> {
-                    try {
-                        test.assertTrue(factory.energy().getEnergy() == 0 && factory.getInventorySlots(null).get(1).getCount() == 64,
-                                "Two resulting batches must pay exactly once and retain all residue that fits");
-                        for (int line : new int[]{0, 2}) {
-                            test.assertTrue(factory.tank(line, 0).isEmpty() && factory.progress(line) == 0
-                                            && FluidStack.matches(factory.tank(line, 1).getFluid(), EnthalpyFluids.LIGHT_OIL.asStack(60))
-                                            && FluidStack.matches(factory.tank(line, 2).getFluid(), EnthalpyFluids.HEAVY_OIL.asStack(40)),
-                                    "Both light and heavy fluids must settle at their exact volume on line " + line);
+                test.runAfterDelay(3, () -> {
+                    test.assertTrue(factory.progress(0) == 3 && factory.progress(1) == 0 && factory.progress(2) == 0
+                                    && factory.energy().getEnergy() == 941 && factory.fluidPort(2).isEmpty(),
+                            "Overflow must respect a full shared product tank and retain the old paid sample");
+                    test.assertTrue(port(test, factory, RelativeSide.LEFT).drain(120, FluidAction.EXECUTE).getAmount() == 120,
+                            "Open exactly enough shared light tank capacity for two batches");
+                    test.runAfterDelay(14, () -> {
+                        try {
+                            test.assertTrue(factory.energy().getEnergy() == 0 && factory.getInventorySlots(null).get(1).getCount() == 64,
+                                    "Two resulting batches must pay exactly once and retain all residue that fits");
+                            test.assertTrue(factory.fluidPort(0).isEmpty() && factory.fluidPort(1).getFluidAmount() == full
+                                            && FluidStack.matches(factory.fluidPort(2).getFluid(), EnthalpyFluids.HEAVY_OIL.asStack(80)),
+                                    "Both shared product tanks must settle exactly two batches");
+                            test.assertTrue(disabled.energy().getEnergy() == 0 && disabled.tank(0, 0).isEmpty()
+                                            && disabled.tank(0, 1).getFluidAmount() == 100
+                                            && ItemStack.matches(disabled.getInventorySlots(null).get(1).getStack(), new ItemStack(bitumen, 64)),
+                                    "Enrichment must not activate a disabled residue or require space for it");
+                            verifyIndependentResidueOutputs(test, factory, bitumen, enrichment, selected);
+                        } catch (RuntimeException | Error failure) {
+                            server.reloadResources(selected).join();
+                            throw failure;
                         }
-                        test.assertTrue(factory.progress(1) == 0 && factory.tank(1, 0).getFluidAmount() == 100
-                                        && factory.tank(1, 1).getFluidAmount() == full && factory.tank(1, 2).isEmpty(),
-                                "Overflow never bypasses a blocked fluid output");
-                        test.assertTrue(disabled.energy().getEnergy() == 0 && disabled.tank(0, 0).isEmpty()
-                                        && disabled.tank(0, 1).getFluidAmount() == 100
-                                        && ItemStack.matches(disabled.getInventorySlots(null).get(1).getStack(), new ItemStack(bitumen, 64)),
-                                "Enrichment must not activate a disabled residue or require empty space for it");
-                    } finally {
-                        server.reloadResources(selected).join();
-                    }
-                    test.succeed();
+                    });
                 });
             });
+        });
+    }
+
+    private static void verifyIndependentResidueOutputs(GameTestHelper test, FractionatorTile factory, Item bitumen,
+                                                         ItemStack enrichment, List<String> originalPacks) {
+        MachineUpgrades.removeAugment(factory, 0);
+        test.assertTrue(MachineUpgrades.installAugment(factory, 1, enrichment) == MachineUpgrades.InstallResult.INSTALLED,
+                "Lock the next batch to a guaranteed two-item residue");
+        var level = test.getLevel();
+        var front = RelativeSide.FRONT.getDirection(factory.getDirection());
+        var output = level.getCapability(Capabilities.ItemHandler.BLOCK, factory.getBlockPos(), front);
+        var slots = factory.getInventorySlots(front);
+        test.assertTrue(output != null && output.getSlots() == 3 && slots.size() == 3,
+                "The stock output face must expose a residue slot for each of the three lines");
+        slots.get(0).setStack(new ItemStack(bitumen, 64));
+        slots.get(1).setStack(new ItemStack(bitumen, 64));
+        slots.get(2).setStack(ItemStack.EMPTY);
+        test.assertTrue(port(test, factory, RelativeSide.LEFT).drain(60, FluidAction.EXECUTE).getAmount() == 60,
+                "Leave room for the light product of one batch");
+        factory.fluidPort(0).setStack(EnthalpyFluids.CRUDE_OIL.asStack(100));
+        factory.energy().setEnergy(630);
+
+        test.runAfterDelay(14, () -> {
+            try {
+                test.assertTrue(output.getStackInSlot(0).getCount() == 64 && output.getStackInSlot(1).getCount() == 64
+                                && ItemStack.matches(output.extractItem(2, 64, false), new ItemStack(bitumen, 2)),
+                        "A batch must use its own output slot even when the other two are full");
+                test.assertTrue(factory.energy().getEnergy() == 0 && factory.fluidPort(0).isEmpty()
+                                && factory.fluidPort(2).getFluidAmount() == 120,
+                        "The available line must consume and bill exactly one additional batch");
+            } finally {
+                level.getServer().reloadResources(originalPacks).join();
+            }
+            test.succeed();
         });
     }
 
@@ -201,17 +238,14 @@ public final class FractionatorIntegrationTest {
                     && tile.tank(0, 0).isEmpty(), "Fluid simulation must be side effect free");
             test.assertTrue(input.fill(new FluidStack(Fluids.WATER, 1_000), FluidAction.EXECUTE) == 0, "Invalid feed should be rejected");
             test.assertTrue(input.fill(MekanismFluids.BRINE.asStack(volume), FluidAction.EXECUTE) == volume, "Input capability did not accept feed");
-            for (int line = 0; line < tile.lineCount(); line++) {
-                test.assertTrue(tile.tank(line, 0).getFluidAmount() == 1_000, "One complete batch should be staged on each eligible line");
-            }
+            test.assertTrue(input.getTanks() == 1 && tile.fluidPort(0).getFluidAmount() == volume,
+                    "The shared port must hold the entire factory load");
             machines.add(tile);
         }
 
         test.runAfterDelay(86, () -> {
             for (var tile : machines) {
-                for (int line = 0; line < tile.lineCount(); line++) {
-                    assertProcessed(test, tile, line);
-                }
+                assertProcessed(test, tile, tile.lineCount());
                 test.assertTrue(tile.energy().getMaxEnergy() - tile.energy().getEnergy() == 3_200L * tile.lineCount(),
                         "Every successful batch must pay 3,200 J");
                 IFluidHandler light = port(test, tile, RelativeSide.LEFT);
@@ -277,7 +311,7 @@ public final class FractionatorIntegrationTest {
             var charger = machine.getInventorySlots(null).getFirst();
             charger.setStack(redstone.copy());
             test.runAfterDelay(85, () -> {
-                assertProcessed(test, machine, 0);
+                assertProcessed(test, machine, 1);
                 test.assertTrue(charger.isEmpty() && machine.energy().getEnergy() == 6_800,
                         "One redstone supplies 10,000 J through the stock charger; the batch costs 3,200 J");
                 drainBrineProducts(test, machine);
@@ -305,12 +339,10 @@ public final class FractionatorIntegrationTest {
                 "Survival installers must be spent and carry the active efficiency augment through each tier");
         test.assertTrue(port(test, factory, RelativeSide.BACK).fill(MekanismFluids.BRINE.asStack(1_000 * lines), FluidAction.EXECUTE) == 1_000 * lines,
                 "One input connection must feed the full factory load");
-        for (int line = 0; line < lines; line++) {
-            test.assertTrue(factory.tank(line, 0).getFluidAmount() == 1_000, "Automatic feed must fill each active line for this batch");
-        }
+        test.assertTrue(factory.fluidPort(0).getFluidAmount() == lines * 1_000, "Store the whole incoming load in the shared feed");
         factory.energy().setEnergy(2_560L * lines);
         test.runAfterDelay(85, () -> {
-            for (int line = 0; line < lines; line++) assertProcessed(test, factory, line);
+            assertProcessed(test, factory, lines);
             test.assertTrue(factory.energy().getEnergy() == 0, "Efficiency must preserve 2,560 J per batch at " + lines + " lines");
             drainBrineProducts(test, factory);
             if (lines == 9) {
@@ -350,26 +382,64 @@ public final class FractionatorIntegrationTest {
     }
 
     @GameTest(template = "phase2", timeoutTicks = 400)
-    public static void blockedBasicLaneDoesNotChargeOrBlockOthers(GameTestHelper test) {
+    public static void fullSharedHeavyTankStopsProcessingAndCharging(GameTestHelper test) {
         FractionatorTile tile = place(test, MACHINE, Variant.BASIC);
         test.assertTrue(tile.lineCount() == 3, "A basic factory must have three lines");
-        tile.tank(0, 2).setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(FractionatingRecipe.TANK_CAPACITY));
+        tile.fluidPort(2).setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(tile.fluidPort(2).getCapacity()));
         long start = tile.energy().getMaxEnergy();
         tile.energy().setEnergy(start);
         test.assertTrue(port(test, tile, RelativeSide.BACK).fill(MekanismFluids.BRINE.asStack(3_000), FluidAction.EXECUTE) == 3_000,
                 "Expected three feed batches through the input side");
         test.assertTrue(port(test, tile, RelativeSide.LEFT).fill(MekanismFluids.BRINE.asStack(1_000), FluidAction.EXECUTE) == 0,
                 "An output port must refuse input");
-        test.runAfterDelay(86, () -> {
-            test.assertTrue(tile.tank(0, 0).getFluidAmount() == 1_000 && tile.tank(0, 1).isEmpty() && tile.progress(0) == 0,
-                    "Blocked heavy tank must preserve the feed, light output and progress");
-            assertProcessed(test, tile, 1);
-            assertProcessed(test, tile, 2);
-            test.assertTrue(start - tile.energy().getEnergy() == 6_400, "The blocked line must use zero energy");
-            tile.tank(0, 2).setStack(FluidStack.EMPTY);
+        test.runAfterDelay(8, () -> {
+            test.assertTrue(tile.fluidPort(0).getFluidAmount() == 3_000 && tile.fluidPort(1).isEmpty()
+                            && tile.progress(0) == 0 && tile.progress(1) == 0 && tile.progress(2) == 0 && tile.energy().getEnergy() == start,
+                    "The blocked shared outlet must preserve feed, light output, progress and the energy balance");
+            tile.fluidPort(2).setStack(FluidStack.EMPTY);
             test.runAfterDelay(86, () -> {
-                assertProcessed(test, tile, 0);
-                test.assertTrue(start - tile.energy().getEnergy() == 9_600, "Unblocked line must pay for exactly one batch");
+                assertProcessed(test, tile, 3);
+                test.assertTrue(start - tile.energy().getEnergy() == 9_600, "Unblocking the common outlet must complete three paid batches");
+                test.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "phase2", timeoutTicks = 125)
+    public static void oneFeedBatchIsReservedOnceAndAnOldPaidLineResumes(GameTestHelper test) {
+        FractionatorTile tile = place(test, MACHINE, Variant.BASIC);
+        // A pre-port save could have this entire input stored on its third line.
+        tile.tank(2, 0).setStack(MekanismFluids.BRINE.asStack(1_000));
+        test.assertTrue(port(test, tile, RelativeSide.BACK).fill(EnthalpyFluids.CRUDE_OIL.asStack(1_000), FluidAction.EXECUTE) == 0,
+                "Another liquid must wait until the current shared feed has cleared");
+        tile.energy().setEnergy(160);
+        test.runAfterDelay(8, () -> {
+            int running = 0;
+            for (int line = 0; line < tile.lineCount(); line++) {
+                running += tile.progress(line) > 0 ? 1 : 0;
+            }
+            test.assertTrue(running == 1 && tile.energy().getEnergy() == 0 && tile.fluidPort(0).getFluidAmount() == 1_000,
+                    "Only one line may reserve and pay for the same 1,000 mB");
+
+            var level = test.getLevel();
+            var registries = level.registryAccess();
+            var tag = tile.saveWithFullMetadata(registries);
+            var works = tag.getList("mekenthalpy_fractionation_lines", Tag.TAG_COMPOUND);
+            var paid = works.stream().map(CompoundTag.class::cast).filter(work -> !work.isEmpty()).findFirst().orElseThrow();
+            test.assertTrue(paid.getInt("ticks") == 4, "The sole reservation must get all four paid ticks");
+            paid.remove("feed");
+            for (int line = 0; line < tile.lineCount(); line++) {
+                works.set(line, line == 2 ? paid : new CompoundTag());
+            }
+            var restored = (FractionatorTile) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), tag, registries);
+            restored.setLevel(level);
+            level.setBlockEntity(restored);
+            test.assertTrue(restored.progress(2) == 4 && restored.fluidPort(0).getFluidAmount() == 1_000,
+                    "Read back the input and paid progress from the original lane");
+            restored.energy().setEnergy(6_240);
+            test.runAfterDelay(86, () -> {
+                assertProcessed(test, restored, 1);
+                test.assertTrue(restored.energy().getEnergy() == 3_200, "Only the remaining 76 ticks may draw energy after migration");
                 test.succeed();
             });
         });
@@ -386,6 +456,15 @@ public final class FractionatorIntegrationTest {
                 == MachineUpgrades.InstallResult.INSTALLED, "Efficiency augment should fit the new machine");
         var fluidConfig = base.getConfig().getConfig(TransmissionType.FLUID);
         fluidConfig.setDataType(DataType.OUTPUT_2, RelativeSide.TOP);
+        fluidConfig.setDataType(DataType.NONE, RelativeSide.LEFT);
+        fluidConfig.setDataType(DataType.OUTPUT_1, RelativeSide.BOTTOM);
+        var itemConfig = base.getConfig().getConfig(TransmissionType.ITEM);
+        itemConfig.setDataType(DataType.NONE, RelativeSide.FRONT);
+        itemConfig.setDataType(DataType.OUTPUT, RelativeSide.TOP);
+        var energyConfig = base.getConfig().getConfig(TransmissionType.ENERGY);
+        for (RelativeSide side : RelativeSide.values()) {
+            energyConfig.setDataType(side == RelativeSide.LEFT ? DataType.INPUT : DataType.NONE, side);
+        }
         base.tank(0, 1).setStack(new FluidStack(Fluids.WATER, 125));
         base.tank(0, 2).setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(75));
         test.assertTrue(port(test, base, RelativeSide.BACK).fill(MekanismFluids.BRINE.asStack(1_000), FluidAction.EXECUTE) == 1_000,
@@ -422,6 +501,7 @@ public final class FractionatorIntegrationTest {
                     }
                     test.assertTrue(machine.tank(2, 0).getFluidAmount() == 500 && machine.tank(expected - 1, 1).isEmpty(),
                             "Existing higher lane input must survive later tier upgrades");
+                    assertCustomSides(test, machine, "Tier upgrade");
                 }
                 assertRegionReadback(test, machine, stored, paidTicks);
                 assertDismantleAndPlace(test, player, machine, stored);
@@ -506,12 +586,13 @@ public final class FractionatorIntegrationTest {
         return cap;
     }
 
-    private static void assertProcessed(GameTestHelper test, FractionatorTile tile, int line) {
-        test.assertTrue(tile.tank(line, 0).isEmpty() && tile.tank(line, 1).getFluid().getFluid() == Fluids.WATER
-                        && tile.tank(line, 1).getFluidAmount() == 750
-                        && tile.tank(line, 2).getFluid().getFluid() == EnthalpyFluids.CONCENTRATED_BRINE.get()
-                        && tile.tank(line, 2).getFluidAmount() == 250 && tile.progress(line) == 0,
-                "Lane " + line + " must consume 1,000 mB and produce exactly 750 mB water and 250 mB concentrate");
+    private static void assertProcessed(GameTestHelper test, FractionatorTile tile, int batches) {
+        test.assertTrue(tile.fluidPort(0).isEmpty() && FluidStack.matches(tile.fluidPort(1).getFluid(), new FluidStack(Fluids.WATER, 750 * batches))
+                        && FluidStack.matches(tile.fluidPort(2).getFluid(), EnthalpyFluids.CONCENTRATED_BRINE.asStack(250 * batches)),
+                "The shared tanks must account for every complete batch");
+        for (int line = 0; line < tile.lineCount(); line++) {
+            test.assertTrue(tile.progress(line) == 0, "Each completed line must reset its own progress");
+        }
     }
 
     @SuppressWarnings("removal")
@@ -547,6 +628,7 @@ public final class FractionatorIntegrationTest {
                         && copy.tank(0, 1).getFluidAmount() == 125 && copy.tank(2, 0).getFluidAmount() == 500
                         && MachineUpgrades.stats(copy).activeAugmentMask() == 1,
                 "Region readback must preserve the factory layout and process state");
+        assertCustomSides(test, copy, "Region readback");
     }
 
     private static void assertDismantleAndPlace(GameTestHelper test, ServerPlayer player, FractionatorTile tile, long stored) {
@@ -569,5 +651,35 @@ public final class FractionatorIntegrationTest {
                         && placed.tank(0, 2).getFluidAmount() == 75 && placed.tank(2, 0).getFluidAmount() == 500
                         && placed.energy().getEnergy() == stored && MachineUpgrades.stats(placed).activeAugmentMask() == 1,
                 "Factory item must return its fluids, energy and installed parts without duplicates");
+        assertCustomSides(test, placed, "Dismantling and placing");
+        var front = RelativeSide.FRONT.getDirection(placed.getDirection());
+        var closedOutput = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, front);
+        test.assertTrue(closedOutput == null || closedOutput.getSlots() == 0, "The closed front face must not expose the residue slots");
+        var top = RelativeSide.TOP.getDirection(placed.getDirection());
+        var residuePort = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, top);
+        test.assertTrue(residuePort != null && residuePort.getSlots() == 9, "The top face must own all nine residue outputs after placement");
+        var left = RelativeSide.LEFT.getDirection(placed.getDirection());
+        var closedFluid = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, left);
+        test.assertTrue(closedFluid == null || closedFluid.getTanks() == 0, "The closed left face must not expose the light fraction");
+        test.assertTrue(FluidStack.matches(port(test, placed, RelativeSide.BOTTOM).drain(125, FluidAction.SIMULATE),
+                        new FluidStack(Fluids.WATER, 125)),
+                "The bottom face must expose exactly the saved light fraction");
+        LogUtils.getLogger().info("MKE_SIDE_CONFIG_ROUND_TRIP_OK disabled and redirected item, fluid and energy faces");
+    }
+
+    private static void assertCustomSides(GameTestHelper test, FractionatorTile tile, String operation) {
+        var items = tile.getConfig().getConfig(TransmissionType.ITEM);
+        test.assertTrue(items.getDataType(RelativeSide.FRONT) == DataType.NONE && items.getDataType(RelativeSide.TOP) == DataType.OUTPUT,
+                operation + " must keep the front item port closed and the top item port as output");
+        var fluids = tile.getConfig().getConfig(TransmissionType.FLUID);
+        test.assertTrue(fluids.getDataType(RelativeSide.LEFT) == DataType.NONE
+                        && fluids.getDataType(RelativeSide.BOTTOM) == DataType.OUTPUT_1
+                        && fluids.getDataType(RelativeSide.TOP) == DataType.OUTPUT_2,
+                operation + " must keep the left fluid port closed and both custom product outlets");
+        var energy = tile.getConfig().getConfig(TransmissionType.ENERGY);
+        for (RelativeSide side : RelativeSide.values()) {
+            test.assertTrue(energy.getDataType(side) == (side == RelativeSide.LEFT ? DataType.INPUT : DataType.NONE),
+                    operation + " must keep the saved power configuration on " + side);
+        }
     }
 }

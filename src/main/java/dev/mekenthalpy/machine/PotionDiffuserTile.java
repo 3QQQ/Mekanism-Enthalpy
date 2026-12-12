@@ -25,7 +25,6 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
-import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -68,10 +67,10 @@ public final class PotionDiffuserTile extends EnthalpyConfigurableTile implement
 
     PotionDiffuserTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
-        var items = configComponent.getConfig(TransmissionType.ITEM);
-        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, reagent));
-        items.setDataType(DataType.INPUT, RelativeSide.LEFT);
+        configComponent.setupInputConfig(TransmissionType.ITEM, reagent).setDataType(DataType.INPUT, RelativeSide.LEFT);
         var fluids = configComponent.getConfig(TransmissionType.FLUID);
+        fluids.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, potion));
+        fluids.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, potion));
         fluids.addSlotInfo(DataType.INPUT_OUTPUT, new FluidSlotInfo(true, true, potion));
         fluids.setDataType(DataType.INPUT_OUTPUT, RelativeSide.BACK);
         fluids.setCanEject(false);

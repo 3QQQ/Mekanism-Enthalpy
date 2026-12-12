@@ -86,7 +86,7 @@ public final class RailCargoTest {
                 augment.set(DataComponents.CUSTOM_NAME, Component.literal(electric ? "Rail coil" : "Rail tank augment"));
                 fit(test, player, cart, augment);
                 int cargo = electric ? 7_000_000 : 420_000;
-                int capacity = electric ? 8_000_000 : 512_000;
+                int capacity = electric ? 12_000_000 : 576_000;
                 if (electric) {
                     chargeBuffer(cart.energy(), cargo - 490_000);
                 } else {

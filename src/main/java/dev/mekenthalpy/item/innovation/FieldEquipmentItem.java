@@ -116,7 +116,7 @@ public abstract class FieldEquipmentItem extends Item implements AugmentableEqui
     @Override
     public boolean canRemoveHardening(ItemStack stack) {
         return !stack.has(InnovationItems.ENERGY_COIL) && !stack.has(InnovationItems.ADDITIONAL_AUGMENTS)
-                && remainingEnergy(stack) <= Holding.capacity(stack, baseEnergy, baseEnergy);
+                && remainingEnergy(stack) <= Holding.capacity(stack, baseEnergy);
     }
 
     @Override
@@ -188,13 +188,13 @@ public abstract class FieldEquipmentItem extends Item implements AugmentableEqui
 
     protected boolean canRemoveAugment(ItemStack stack, EquipmentAugment augment) {
         return augment.fluidStorage() || augment.capacityMultiplier() == 1
-                || remainingEnergy(stack) <= Holding.capacity(stack, baseEnergy, baseEnergy * integralProfile(stack).capacityMultiplier());
+                || remainingEnergy(stack) <= Holding.capacity(stack, baseEnergy * integralProfile(stack).capacityMultiplier());
     }
 
     private int energyCapacity(ItemStack stack) {
         int upgraded = EquipmentAugment.capacity(baseEnergy, integralProfile(stack).capacityMultiplier(),
                 activePart(stack, part -> !part.fluidStorage() && part.capacityMultiplier() > 1));
-        return Holding.capacity(stack, baseEnergy, upgraded);
+        return Holding.capacity(stack, upgraded);
     }
 
     @Override

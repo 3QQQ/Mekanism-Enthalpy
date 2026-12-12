@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "ae2additions:disk_item_1024k", "required": false},
+    {"id": "ae2additions:disk_item_4096k", "required": false},
+    {"id": "ae2additions:disk_item_16384k", "required": false},
+    {"id": "ae2additions:disk_item_65536k", "required": false},
+    {"id": "ae2additions:disk_fluid_1k", "required": false},
+    {"id": "ae2additions:disk_fluid_4k", "required": false},
+    {"id": "ae2additions:disk_fluid_16k", "required": false},
+    {"id": "ae2additions:disk_fluid_64k", "required": false},
+    {"id": "ae2additions:disk_fluid_256k", "required": false},
+    {"id": "ae2additions:disk_fluid_1024k", "required": false},
+    {"id": "ae2additions:disk_fluid_4096k", "required": false},
+    {"id": "ae2additions:disk_fluid_16384k", "required": false},
+    {"id": "ae2additions:disk_fluid_65536k", "required": false}
+  ]
+}

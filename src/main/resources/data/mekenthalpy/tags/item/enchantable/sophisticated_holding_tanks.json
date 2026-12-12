@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "sophisticatedstorage:tank", "required": false},
+    {"id": "sophisticatedstorage:copper_tank", "required": false},
+    {"id": "sophisticatedstorage:iron_tank", "required": false},
+    {"id": "sophisticatedstorage:gold_tank", "required": false},
+    {"id": "sophisticatedstorage:diamond_tank", "required": false},
+    {"id": "sophisticatedstorage:netherite_tank", "required": false}
+  ]
+}

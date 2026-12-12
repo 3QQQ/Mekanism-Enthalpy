@@ -27,7 +27,6 @@ import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -63,8 +62,7 @@ public final class CombustionDynamoTile extends EnthalpyConfigurableTile impleme
         super(state.getBlockHolder(), pos, state);
         var items = configComponent.getConfig(TransmissionType.ITEM);
         if (usesFluid()) {
-            var fluids = configComponent.getConfig(TransmissionType.FLUID);
-            fluids.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, fuelTank));
+            var fluids = configComponent.setupInputConfig(TransmissionType.FLUID, fuelTank);
             for (var side : RelativeSide.values()) {
                 if (side != RelativeSide.BACK) {
                     fluids.setDataType(DataType.INPUT, side);
@@ -82,6 +80,7 @@ public final class CombustionDynamoTile extends EnthalpyConfigurableTile impleme
             items.setDataType(DataType.INPUT_2, RelativeSide.RIGHT);
         }
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, battery));
+        items.setCanEject(containerReturn != null);
         if (containerReturn != null) {
             items.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, containerReturn));
             items.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, containerReturn, fuel));

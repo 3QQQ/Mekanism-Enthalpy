@@ -1,0 +1,17 @@
+{
+  "block.sophisticatedstorage.copper_tank": "铜储液罐",
+  "block.sophisticatedstorage.diamond_tank": "钻石储液罐",
+  "block.sophisticatedstorage.gold_tank": "金储液罐",
+  "block.sophisticatedstorage.iron_tank": "铁储液罐",
+  "block.sophisticatedstorage.netherite_tank": "下界合金储液罐",
+  "block.sophisticatedstorage.tank": "储液罐",
+  "gui.sophisticatedstorage.tank.amount": "%s / %s mB",
+  "gui.sophisticatedstorage.narrate.global_tab_button": "全局设置",
+  "gui.sophisticatedstorage.tank.empty": "空",
+  "gui.sophisticatedstorage.tank.xp_amount": "%s / %s 级经验",
+  "item.sophisticatedstorage.tank.mode": "模式：%s",
+  "item.sophisticatedstorage.tank.mode.collect_fluid": "收集流体",
+  "item.sophisticatedstorage.tank.mode.dispense_fluid": "排出流体",
+  "item.sophisticatedstorage.tank.mode.place_tank": "放置储液罐",
+  "item.sophisticatedstorage.tank.tooltip.capacity": "容量：%s mB"
+}

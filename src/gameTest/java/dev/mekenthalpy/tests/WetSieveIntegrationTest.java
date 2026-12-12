@@ -7,6 +7,7 @@ import dev.mekenthalpy.machine.WetSieveBlocks.Variant;
 import dev.mekenthalpy.machine.WetSieveTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
 import java.util.stream.IntStream;
@@ -16,7 +17,6 @@ import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.security.SecurityMode;
-import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismDataComponents;
@@ -25,7 +25,6 @@ import mekanism.common.registries.MekanismContainerTypes;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tier.FactoryTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -296,38 +295,55 @@ public final class WetSieveIntegrationTest {
     }
 
     @GameTest(template = "phase2", timeoutTicks = 50)
-    public static void wetSievingKeepsNativeSlotPositionsAndSpaceBetweenSingleMachineOutputs(GameTestHelper test) {
+    public static void wetSievingAlignsFactorySlotsBesideTheFluidGauge(GameTestHelper test) {
         var reference = new BlockPos(1, 1, 0);
         var player = test.makeMockServerPlayerInLevel();
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
         try {
+            test.setBlock(reference, MekanismBlocks.PRECISION_SAWMILL.get());
+            TileEntityMekanism mek = test.getBlockEntity(reference);
+            var mekMenu = MekanismContainerTypes.PRECISION_SAWMILL.getProvider(mek.getDisplayName(), mek, false)
+                    .createMenu(2, player.getInventory(), player);
             for (Variant variant : Variant.values()) {
                 var wet = place(test, variant);
                 boolean single = variant == Variant.MACHINE;
-                test.setBlock(reference, single ? MekanismBlocks.PRECISION_SAWMILL.get()
-                        : MekanismBlocks.getFactory(FactoryTier.values()[variant.ordinal() - 1], FactoryType.SAWING).get());
-                TileEntityMekanism mek = test.getBlockEntity(reference);
                 var wetType = single ? WetSieveBlocks.MENU : WetSieveBlocks.FACTORY_MENU;
-                var mekType = single ? MekanismContainerTypes.PRECISION_SAWMILL : MekanismContainerTypes.FACTORY;
                 var wetMenu = wetType.getProvider(wet.getDisplayName(), wet, false).createMenu(1, player.getInventory(), player);
-                var mekMenu = mekType.getProvider(mek.getDisplayName(), mek, false).createMenu(2, player.getInventory(), player);
-                var expected = slotPositions(mekMenu, mek, player);
+                List<SlotPosition> expected;
                 if (single) {
                     // Allow a full 18-pixel slot border between the fine and coarse outputs.
-                    expected = expected.stream().map(position -> position.equals(new SlotPosition(132, 35))
+                    expected = slotPositions(mekMenu, mek, player).stream().map(position -> position.equals(new SlotPosition(132, 35))
                             ? new SlotPosition(134, 35) : position).toList();
                 } else {
-                    expected = expected.stream().map(position -> new SlotPosition(position.x(), position.y() + FactoryGridLayout.HEADER_INSET)).toList();
+                    expected = factorySlotPositions(mekMenu, player, variant.lines());
                 }
                 test.assertTrue(slotPositions(wetMenu, wet, player).equals(expected),
-                        variant + " must preserve the native work, charger and inventory layout plus the single machine's output spacing");
+                        variant + " must align its production slots and inventory around the right-side fluid gauge");
                 wetMenu.removed(player);
-                mekMenu.removed(player);
             }
+            mekMenu.removed(player);
         } finally {
             test.getLevel().getServer().getPlayerList().remove(player);
         }
         test.succeed();
+    }
+
+    private static List<SlotPosition> factorySlotPositions(AbstractContainerMenu reference, ServerPlayer player, int lines) {
+        var layout = FactoryGridLayout.SAWING;
+        var expected = new ArrayList<SlotPosition>();
+        for (var slot : reference.slots) {
+            if (slot.container == player.getInventory()) {
+                expected.add(new SlotPosition(slot.x + layout.playerInventoryOffset(lines), slot.y + layout.inventoryOffset));
+            }
+        }
+        expected.add(new SlotPosition(FactoryGridLayout.FLUID_POWER_X, FactoryGridLayout.FLUID_POWER_Y));
+        for (int lane = 0; lane < lines; lane++) {
+            int x = layout.laneX(lane, lines);
+            expected.add(new SlotPosition(x, FactoryGridLayout.FLUID_INPUT_Y));
+            expected.add(new SlotPosition(x, layout.outputY()));
+            expected.add(new SlotPosition(x, layout.secondaryOutputY()));
+        }
+        return expected.stream().sorted(Comparator.comparingInt(SlotPosition::x).thenComparingInt(SlotPosition::y)).toList();
     }
 
     private static List<SlotPosition> slotPositions(AbstractContainerMenu menu, TileEntityMekanism tile, ServerPlayer player) {

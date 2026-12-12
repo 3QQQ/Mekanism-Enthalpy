@@ -33,19 +33,25 @@ import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
 import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import dev.mekenthalpy.recipe.ReclaimingSawingRecipe;
+import dev.mekenthalpy.recipe.RockMeltingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe;
 import dev.mekenthalpy.recipe.WetSievingRecipe;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tier.FactoryTier;
+import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -56,6 +62,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
@@ -154,7 +161,15 @@ enum RecipeCatalog {
         switch (this) {
             case INDUCTION, PULVERIZER -> AdaptiveProcessingRecipes.recipes(level.getRecipeManager(), this == PULVERIZER)
                     .forEach(holder -> reclaiming(holder, pages));
-            case ORGANIC -> holders(level, OrganicInfusingRecipe.TYPE.get()).forEach(holder -> infusing(holder, pages));
+            case ORGANIC -> {
+                var catalysts = holders(level, OrganicCatalystRecipe.TYPE.get()).stream().map(RecipeHolder::value).toList();
+                var samples = ItemStackLinkedSet.createTypeAndComponentsSet();
+                for (var catalyst : catalysts) {
+                    Arrays.stream(catalyst.ingredient().getItems()).filter(stack -> !stack.isEmpty()).forEach(samples::add);
+                }
+                var options = List.copyOf(samples);
+                holders(level, OrganicInfusingRecipe.TYPE.get()).forEach(holder -> infusing(holder, pages, catalysts, options));
+            }
             case WET_SIEVE -> holders(level, WetSievingRecipe.TYPE.get()).forEach(holder -> {
                 var recipe = holder.value();
                 new RecipePage.Builder(holder.id()).input(recipe.input()).input(recipe.liquid())
@@ -180,16 +195,7 @@ enum RecipeCatalog {
                 });
                 page.output(recipe.output()).work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
             });
-            case ROCK_MELTER -> AdaptiveMetalworkingRecipes.melting(level.getRecipeManager()).forEach(holder -> {
-                var recipe = holder.value();
-                var page = new RecipePage.Builder(holder.id()).input(recipe.input()).output(recipe.output());
-                long eachTick = Math.max(recipe.energyPerTick(), Math.ceilDiv(recipe.minimumEnergy(), recipe.ticks()));
-                page.workTotal(recipe.ticks(), eachTick * recipe.ticks());
-                if (ForgeboundMeltingBridge.isGenerated(holder.id())) {
-                    page.line("forgebound_recycling");
-                }
-                page.addTo(pages);
-            });
+            case ROCK_MELTER -> rockMelting(level, pages);
             case PRESS -> AdaptivePressingRecipes.recipes(level.getRecipeManager()).forEach(holder -> solid(holder, pages));
             case CENTRIFUGE, PYROLYZER, CRYSTALLIZER -> holders(level, processor.type()).forEach(holder -> solid(holder, pages));
             case BREWER -> {
@@ -215,6 +221,47 @@ enum RecipeCatalog {
             case RECLAIMING_SAW -> sawing(level, pages);
         }
         return List.copyOf(pages);
+    }
+
+    private static void rockMelting(Level level, List<RecipePage> pages) {
+        var manager = level.getRecipeManager();
+        var recipes = AdaptiveMetalworkingRecipes.melting(manager);
+        Set<Item> sharedInputs = Set.of();
+        if (AdaptiveMetalworkingRecipes.canChooseMeltingSource(manager)) {
+            sharedInputs = ordinaryMeltingInputs(recipes, ForgeboundMeltingBridge::isAuthored);
+            sharedInputs.retainAll(ordinaryMeltingInputs(recipes, AdaptiveMetalworkingRecipes::isMetalworksMelting));
+        }
+
+        for (var holder : recipes) {
+            var id = holder.id();
+            var recipe = holder.value();
+            var page = new RecipePage.Builder(id).input(recipe.input()).output(recipe.output());
+            long eachTick = Math.max(recipe.energyPerTick(), Math.ceilDiv(recipe.minimumEnergy(), recipe.ticks()));
+            page.workTotal(recipe.ticks(), eachTick * recipe.ticks());
+            if (ForgeboundMeltingBridge.isPartRecycling(id)) {
+                page.line("forgebound_recycling");
+            } else {
+                boolean forgebound = ForgeboundMeltingBridge.isAuthored(id);
+                if ((forgebound || AdaptiveMetalworkingRecipes.isMetalworksMelting(id)) && hasSharedMeltingInput(recipe, sharedInputs)) {
+                    var source = Component.translatable(forgebound
+                            ? "menu.mekenthalpy.melting_source_forgebound" : "menu.mekenthalpy.melting_source_metalworks");
+                    page.line("select_melting_source", source);
+                }
+            }
+            page.addTo(pages);
+        }
+    }
+
+    private static Set<Item> ordinaryMeltingInputs(List<RecipeHolder<RockMeltingRecipe>> recipes, Predicate<ResourceLocation> source) {
+        return recipes.stream().filter(holder -> source.test(holder.id()))
+                .flatMap(holder -> Arrays.stream(holder.value().input().getItems()))
+                .filter(stack -> stack.getComponentsPatch().isEmpty()).map(ItemStack::getItem)
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private static boolean hasSharedMeltingInput(RockMeltingRecipe recipe, Set<Item> sharedInputs) {
+        return !sharedInputs.isEmpty() && Arrays.stream(recipe.input().getItems())
+                .anyMatch(stack -> stack.getComponentsPatch().isEmpty() && sharedInputs.contains(stack.getItem()));
     }
 
     private static void sawing(Level level, List<RecipePage> pages) {
@@ -261,7 +308,8 @@ enum RecipeCatalog {
         page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
     }
 
-    private static void infusing(RecipeHolder<OrganicInfusingRecipe> holder, List<RecipePage> pages) {
+    private static void infusing(RecipeHolder<OrganicInfusingRecipe> holder, List<RecipePage> pages,
+                                 List<OrganicCatalystRecipe> catalysts, List<ItemStack> options) {
         var recipe = holder.value();
         if (recipe.resumeOnly()) {
             return;
@@ -273,13 +321,47 @@ enum RecipeCatalog {
             page.input(recipe.seed());
         }
         var yields = recipe.yields(OrganicCatalystRecipe.NEUTRAL);
-        recipe.nutrient().ifPresent(page::input);
+        recipe.nutrient().ifPresent(ingredient -> page.input(ingredient, Component.translatable("mekenthalpy.jei.organic_nutrient_required")));
         page.input(recipe.liquid());
+        if (recipe.nutrient().isEmpty()) {
+            page.optionalCatalyst(options, stack -> catalystPreview(recipe, catalysts, stack));
+        }
         outputUnits(page, recipe.harvest(), yields.harvest());
         recipe.cultivation().flatMap(OrganicInfusingRecipe.Cultivation::seedReturn)
                 .ifPresent(seed -> outputUnits(page, seed.stack(), yields.seedReturn()));
         outputUnits(page, recipe.byproduct(), yields.byproduct());
         page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+    }
+
+    private static List<Component> catalystPreview(OrganicInfusingRecipe recipe, List<OrganicCatalystRecipe> catalysts, ItemStack stack) {
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_optional"));
+        catalysts.stream().filter(catalyst -> catalyst.ingredient().test(stack)).findFirst().ifPresent(catalyst -> {
+            var yields = recipe.yields(catalyst);
+            previewYield(lines, recipe.harvest(), yields.harvest());
+            previewYield(lines, recipe.seedReturn(), yields.seedReturn());
+            previewYield(lines, recipe.byproduct(), yields.byproduct());
+            long energy = (long) recipe.ticks() * catalyst.energyPerTick(recipe.energyPerTick());
+            lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_cost", EnergyDisplay.of(energy).getTextComponent()));
+            lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_use", percentOfUnits(catalyst.useChance())));
+        });
+        return lines;
+    }
+
+    private static void previewYield(List<Component> lines, ItemStack stack, int weight) {
+        if (weight <= 0) {
+            return;
+        }
+        int guaranteed = weight / OrganicCatalystRecipe.UNIT;
+        int extra = weight % OrganicCatalystRecipe.UNIT;
+        var name = stack.getHoverName();
+        var output = extra == 0 ? Component.translatable("mekenthalpy.jei.organic_preview_fixed", name, guaranteed)
+                : Component.translatable("mekenthalpy.jei.organic_preview_roll", name, guaranteed, percentOfUnits(extra));
+        lines.add(output);
+    }
+
+    private static String percentOfUnits(int weight) {
+        return BigDecimal.valueOf(weight, 2).stripTrailingZeros().toPlainString();
     }
 
     private static void transposing(Level level, RecipeHolder<FluidTransposingRecipe> holder, List<RecipePage> pages) {
@@ -307,7 +389,12 @@ enum RecipeCatalog {
         if (recipe.resumeOnly()) {
             return;
         }
-        var page = new RecipePage.Builder(holder.id()).input(recipe.input());
+        var page = new RecipePage.Builder(holder.id());
+        if (recipe.kind() == SolidProcessingRecipe.Kind.BREWING) {
+            page.input(recipe.input(), Component.translatable("mekenthalpy.jei.brew_bottle"));
+        } else {
+            page.input(recipe.input());
+        }
         recipe.fluidInput().ifPresent(page::input);
         recipe.mold().ifPresent(page::catalyst);
         recipe.reagent().ifPresent(page::input);
@@ -323,7 +410,8 @@ enum RecipeCatalog {
         var recipe = holder.value();
         if (recipe.transformation().isPresent()) {
             var rule = recipe.transformation().orElseThrow();
-            new RecipePage.Builder(holder.id()).input(rule.input()).input(rule.reagent()).output(rule.output())
+            new RecipePage.Builder(holder.id()).input(rule.input(), Component.translatable("mekenthalpy.jei.brew_bulk"))
+                    .input(rule.reagent()).output(rule.output())
                     .work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
             return;
         }
@@ -337,7 +425,8 @@ enum RecipeCatalog {
                 if (!output.isEmpty()) {
                     var reagentId = BuiltInRegistries.ITEM.getKey(reagent.getItem());
                     var id = holder.id().withSuffix("/" + potionKey(potion) + "/" + path(reagentId));
-                    new RecipePage.Builder(id).input(dose).input(List.of(reagent)).output(output)
+                    new RecipePage.Builder(id).input(dose, Component.translatable("mekenthalpy.jei.brew_bulk"))
+                            .input(List.of(reagent)).output(output)
                             .work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
                 }
             }

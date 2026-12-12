@@ -115,9 +115,9 @@ public final class PortableAugmentTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, infuser);
         infuser.getItem().use(level, player, InteractionHand.MAIN_HAND);
         var injected = player.getEffect(MobEffects.MOVEMENT_SPEED);
-        test.assertTrue(injected != null && injected.getAmplifier() == 1 && injected.getDuration() == baseDuration
+        test.assertTrue(injected != null && injected.getAmplifier() == 1 && injected.getDuration() == 3 * baseDuration / 4
                         && InnovationEquipmentTest.energy(infuser) == 0 && unbottle(player, infuser).equals(raw),
-                "The actual injection must pay one dose for Speed II while the other bottle remains unchanged");
+                "The actual injection must pay one dose for shortened Speed II while the other bottle remains unchanged");
 
         var quiver = equip(test, InnovationItems.QUIVER.toStack(), EnthalpyItems.ALCHEMICAL_EXTENDER_AUGMENT.toStack());
         player.setItemInHand(InteractionHand.MAIN_HAND, quiver);

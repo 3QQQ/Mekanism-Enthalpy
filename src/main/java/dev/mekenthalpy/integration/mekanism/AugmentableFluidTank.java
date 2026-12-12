@@ -1,27 +1,34 @@
 package dev.mekenthalpy.integration.mekanism;
 
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import java.util.function.BiPredicate;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.functions.ConstantPredicates;
-import mekanism.common.capabilities.fluid.BasicFluidTank;
+import mekanism.common.capabilities.fluid.VariableCapacityFluidTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-public final class AugmentableFluidTank extends BasicFluidTank {
+public final class AugmentableFluidTank extends VariableCapacityFluidTank {
     private final TileEntityMekanism host;
-    private int clientCapacity;
+    private int clientCapacity = -1;
 
-    private AugmentableFluidTank(TileEntityMekanism host, int base, boolean input, Predicate<FluidStack> canInsert,
+    private AugmentableFluidTank(TileEntityMekanism host, IntSupplier base, boolean input, Predicate<FluidStack> canInsert,
                                  Predicate<FluidStack> validator, IContentsListener listener) {
-        super(base, input ? ConstantPredicates.notExternal() : ConstantPredicates.alwaysTrueBi(),
+        this(host, base, input ? ConstantPredicates.notExternal() : ConstantPredicates.alwaysTrueBi(),
                 input ? (stack, automation) -> canInsert.test(stack) : ConstantPredicates.internalOnly(), validator, listener);
+    }
+
+    public AugmentableFluidTank(TileEntityMekanism host, IntSupplier base, BiPredicate<FluidStack, AutomationType> canExtract,
+            BiPredicate<FluidStack, AutomationType> canInsert, Predicate<FluidStack> validator, IContentsListener listener) {
+        super(base, canExtract, canInsert, validator, listener);
         this.host = host;
-        clientCapacity = base;
     }
 
     public static AugmentableFluidTank input(TileEntityMekanism host, int base, Predicate<FluidStack> validator,
@@ -31,19 +38,34 @@ public final class AugmentableFluidTank extends BasicFluidTank {
 
     public static AugmentableFluidTank input(TileEntityMekanism host, int base, Predicate<FluidStack> canInsert,
                                            Predicate<FluidStack> validator, IContentsListener listener) {
-        return new AugmentableFluidTank(host, base, true, canInsert, validator, listener);
+        return new AugmentableFluidTank(host, () -> base, true, canInsert, validator, listener);
+    }
+
+    public static AugmentableFluidTank input(TileEntityMekanism host, IntSupplier base, Predicate<FluidStack> validator,
+                                           IContentsListener listener) {
+        return new AugmentableFluidTank(host, base, true, ConstantPredicates.alwaysTrue(), validator, listener);
     }
 
     public static AugmentableFluidTank output(TileEntityMekanism host, int base, IContentsListener listener) {
-        return new AugmentableFluidTank(host, base, false, ConstantPredicates.alwaysTrue(), ConstantPredicates.alwaysTrue(), listener);
+        return output(host, () -> base, ConstantPredicates.alwaysTrue(), listener);
+    }
+
+    public static AugmentableFluidTank output(TileEntityMekanism host, IntSupplier base, Predicate<FluidStack> validator,
+                                            IContentsListener listener) {
+        return new AugmentableFluidTank(host, base, false, ConstantPredicates.alwaysTrue(), validator, listener);
     }
 
     @Override
     public int getCapacity() {
+        int capacity = nativeCapacity();
         if (host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()) {
-            return MachineUpgrades.stats(host).processingFluidCapacity(super.getCapacity());
+            return MachineUpgrades.stats(host).processingFluidCapacity(capacity);
         }
-        return clientCapacity;
+        return clientCapacity >= 0 ? clientCapacity : capacity;
+    }
+
+    public int nativeCapacity() {
+        return super.getCapacity();
     }
 
     @Override

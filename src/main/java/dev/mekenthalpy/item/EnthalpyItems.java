@@ -106,6 +106,10 @@ public final class EnthalpyItems {
             ITEMS.registerSimpleItem("generator_fuel_recovery_augment");
     public static final DeferredItem<Item> GENERATOR_OUTPUT_AUGMENT =
             ITEMS.registerSimpleItem("generator_output_augment");
+    public static final DeferredItem<Item> GAS_BURN_RATE_AUGMENT = ITEMS.registerSimpleItem("gas_burn_rate_augment");
+    public static final DeferredItem<Item> GENERATOR_EFFICIENCY_AUGMENT = ITEMS.registerSimpleItem("generator_efficiency_augment");
+    public static final DeferredItem<Item> RENEWABLE_GENERATION_AUGMENT = ITEMS.registerSimpleItem("renewable_generation_augment");
+    public static final DeferredItem<Item> MOONLIGHT_GENERATION_AUGMENT = ITEMS.registerSimpleItem("moonlight_generation_augment");
     public static final DeferredItem<Item> REACTION_CHAMBER_AUGMENT = ITEMS.register("reaction_chamber_augment",
             () -> new Item(new Item.Properties()) {
                 @Override

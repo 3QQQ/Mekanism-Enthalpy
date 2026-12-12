@@ -1,0 +1,5 @@
+{
+  "description.mekanism.energy_storage_casing": "Forms the shell of the energy storage multiblock.",
+  "description.mekanism.energy_storage_cell": "Adds capacity and transfer rate to the energy storage multiblock.",
+  "description.mekanism.energy_storage_port": "Connects the energy storage multiblock to lasers and energy cables."
+}

@@ -2,6 +2,8 @@
 
 `alpha.140` 起，83 条对应热力本体的配方及咖啡、啤酒花、茶三条扩展路线都可以空着催化剂槽运行。骨粉、堆肥和植育一号继续应用各自的产量、能耗和消耗概率。工厂逐线保存所用催化剂与抽样。省略 `nutrient` 表示可选催化模式，保留该字段可定义需要特定营养剂的整合包配方。旧内置配方用 `resume_only` 保留已付加工。 [对齐与验收](thermal-style-expansion.md#alpha140-本体加工配方对齐)
 
+神秘农业、超多生物群系、农夫乐事、沉浸工程和夸克的 160 条内置联动定义也允许留空肥料槽。加入骨粉时，每批默认有 50% 的概率扣去一份，产量和能耗按催化规则计算。每条联动定义记录旧版的肥料条件，存档里已经付费的批次继续按原来选定的配方、抽样和肥料扣量结算。 [热力 1.20.1 植生器输入逻辑](https://github.com/CoFH/ThermalExpansion/blob/1.20.x/src/main/java/cofh/thermal/expansion/common/block/entity/machine/MachineInsolatorBlockEntity.java#L119)
+
 ## alpha.139 及之前的配方
 
 Thermal Expansion `11.0.1.29` 的植生目录有 63 条加工定义和 3 条催化定义。有机灌注器现提供其中 43 条固定产量路线、20 条抽样路线及三种催化剂。固定路线沿用先前配方。 [固定产量验收](organic-catalogue.md) · [热力膨胀发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)

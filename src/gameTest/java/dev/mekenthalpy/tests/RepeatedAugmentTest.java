@@ -3,6 +3,7 @@ package dev.mekenthalpy.tests;
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.item.EquipmentAugment;
 import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.machine.CombustionDynamoBlocks;
 import dev.mekenthalpy.machine.CombustionDynamoTile;
@@ -18,6 +19,8 @@ import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -105,7 +108,8 @@ public final class RepeatedAugmentTest {
             fit(test, dynamo, slot + 2, EnthalpyItems.GENERATOR_FUEL_RECOVERY_AUGMENT.toStack());
         }
         var processing = MachineUpgrades.stats(infuser);
-        test.assertTrue(processing.enrichmentChanceBonus() == 5000 && processing.catalystUseChance(5000) == 3200
+        test.assertTrue(processing.enrichmentChance().apply(5_000) == 6_500 && processing.enrichmentEnergyMultiplier() == 15_625
+                        && processing.catalystUseChance(5000) == 3200
                         && processing.catalystEnergyMultiplier() == 15625, "Both probability and charge must apply separately for every copy");
         var fuel = MachineUpgrades.stats(dynamo);
         test.assertTrue(fuel.generatorPower(40) == 120 && fuel.generatorBurnTicks(200) == 312
@@ -133,6 +137,12 @@ public final class RepeatedAugmentTest {
     @GameTest(template = "phase2", batch = "repeatedAugments")
     public static void portablePotionAugmentsMixAndSurviveItemReadback(GameTestHelper test) {
         var level = test.getLevel();
+        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var legacy = (CompoundTag) EquipmentAugment.CODEC.encodeStart(ops,
+                new EquipmentAugment(EnthalpyItems.ALCHEMICAL_AMPLIFIER_AUGMENT.toStack(), 1, 1, false, 0, 1, 1)).getOrThrow();
+        legacy.remove("potion_duration_multiplier");
+        test.assertTrue(EquipmentAugment.CODEC.parse(ops, legacy).getOrThrow().potionDurationMultiplier() == 0.75,
+                "A fitted amplifier saved before the duration penalty existed must acquire the complete default effect");
         var bottle = InnovationItems.INFUSER.toStack();
         var tool = InnovationItems.INFUSER.get();
         test.assertTrue(tool.installIntegral(level, bottle, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED,
@@ -157,13 +167,14 @@ public final class RepeatedAugmentTest {
             var recipient = test.makeMockPlayer(GameType.SURVIVAL);
             test.assertTrue(tool.interactLivingEntity(loaded, player, recipient, InteractionHand.MAIN_HAND).consumesAction(), "Inject one full dose");
             var effect = recipient.getEffect(MobEffects.MOVEMENT_SPEED);
-            test.assertTrue(effect != null && effect.getAmplifier() == 2 && effect.getDuration() == 2 * Potions.SWIFTNESS.value().getEffects().getFirst().getDuration()
+            int baseDuration = Potions.SWIFTNESS.value().getEffects().getFirst().getDuration();
+            test.assertTrue(effect != null && effect.getAmplifier() == 2 && effect.getDuration() == 3 * baseDuration / 2
                             && tank.getFluidInTank(0).isEmpty() && InnovationEquipmentTest.energy(loaded) == 0,
                     "Both amplifiers and the extender must apply to the one paid dose");
             test.assertTrue(tool.removeAugment(loaded, 1) && tool.augmentPart(loaded, 1).isEmpty()
                             && !tool.augmentPart(loaded, 0).isEmpty() && !tool.augmentPart(loaded, 2).isEmpty(),
                     "Removing a middle socket must leave the other saved parts installed");
-            LogUtils.getLogger().info("MKE_REPEATED_PORTABLE_OK speed III, doubled duration, 250 mB and 250 FE");
+            LogUtils.getLogger().info("MKE_REPEATED_PORTABLE_OK speed III, 1.5x duration, 250 mB and 250 FE");
             test.succeed();
         } finally {
             level.getServer().getPlayerList().remove(player);

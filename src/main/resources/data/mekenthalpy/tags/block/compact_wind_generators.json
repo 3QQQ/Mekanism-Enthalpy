@@ -1,0 +1,14 @@
+{
+  "values": [
+    {"id": "compactmekanismmachines:compressed_wind_generator_x2", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x8", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x32", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x128", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x512", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x2048", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x8192", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x32768", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x131072", "required": false},
+    {"id": "compactmekanismmachines:compressed_wind_generator_x532480", "required": false}
+  ]
+}

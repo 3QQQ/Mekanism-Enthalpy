@@ -4,6 +4,7 @@ import dev.mekenthalpy.integration.mekanism.EnthalpyEnergyDisplay;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -20,7 +21,7 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         return lines.get(index).get();
     }
 
-    record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Component tooltip) {
+    record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip) {
     }
 
     static final class Builder {
@@ -34,7 +35,11 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         Builder input(SizedIngredient input) {
-            return items(RecipeIngredientRole.INPUT, List.of(input.getItems()), null);
+            return input(input, null);
+        }
+
+        Builder input(SizedIngredient input, Component tooltip) {
+            return items(RecipeIngredientRole.INPUT, List.of(input.getItems()), tooltip);
         }
 
         Builder input(List<ItemStack> input) {
@@ -46,17 +51,25 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         Builder input(SizedFluidIngredient input) {
-            return fluids(RecipeIngredientRole.INPUT, List.of(input.getFluids()), null);
+            return input(input, null);
+        }
+
+        Builder input(SizedFluidIngredient input, Component tooltip) {
+            return fluids(RecipeIngredientRole.INPUT, List.of(input.getFluids()), tooltip);
         }
 
         Builder input(FluidStack input) {
-            return fluids(RecipeIngredientRole.INPUT, List.of(input), null);
+            return input(input, null);
+        }
+
+        Builder input(FluidStack input, Component tooltip) {
+            return fluids(RecipeIngredientRole.INPUT, List.of(input), tooltip);
         }
 
         private Builder fluids(RecipeIngredientRole role, List<FluidStack> input, Component tooltip) {
             var visible = input.stream().filter(stack -> !stack.isEmpty()).map(FluidStack::copy).toList();
             missingInput |= role != RecipeIngredientRole.OUTPUT && visible.isEmpty();
-            slots.add(new Slot(role, List.of(), visible, tooltip));
+            slots.add(new Slot(role, List.of(), visible, fixedTooltip(tooltip)));
             return this;
         }
 
@@ -66,6 +79,10 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
 
         Builder condition(FluidStack fluid, Component tooltip) {
             return fluids(RecipeIngredientRole.CATALYST, List.of(fluid), tooltip);
+        }
+
+        Builder optionalCatalyst(List<ItemStack> options, Function<ItemStack, List<Component>> tooltip) {
+            return options.isEmpty() ? this : itemsWithTooltip(RecipeIngredientRole.CATALYST, options, tooltip);
         }
 
         Builder catalyst(Ingredient catalyst) {
@@ -105,10 +122,18 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         private Builder items(RecipeIngredientRole role, List<ItemStack> options, Component tooltip) {
+            return itemsWithTooltip(role, options, fixedTooltip(tooltip));
+        }
+
+        private Builder itemsWithTooltip(RecipeIngredientRole role, List<ItemStack> options, Function<ItemStack, List<Component>> tooltip) {
             var items = options.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
             missingInput |= role != RecipeIngredientRole.OUTPUT && items.isEmpty();
             slots.add(new Slot(role, items, List.of(), tooltip));
             return this;
+        }
+
+        private static Function<ItemStack, List<Component>> fixedTooltip(Component tooltip) {
+            return tooltip == null ? null : ignored -> List.of(tooltip);
         }
 
         Builder line(String key, Object... args) {

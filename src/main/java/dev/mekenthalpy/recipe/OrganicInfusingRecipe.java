@@ -91,15 +91,15 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
     }
 
     public Counts yields(OrganicCatalystRecipe catalyst) {
-        return yields(catalyst, 0);
+        return yields(catalyst, ByproductChance.NONE);
     }
 
-    public Counts yields(OrganicCatalystRecipe catalyst, int bonus) {
+    public Counts yields(OrganicCatalystRecipe catalyst, ByproductChance chance) {
         var culture = cultivation.orElse(Cultivation.FIXED);
         return new Counts(
                 weighted(harvest, culture.harvestWeight(), catalyst.harvestMultiplier(), catalyst.minimumChance()),
                 weighted(culture.seedReturn(), catalyst),
-                ByproductChance.addBonus(weighted(culture.byproduct(), catalyst), bonus));
+                chance.apply(weighted(culture.byproduct(), catalyst)));
     }
 
     private static int weighted(Optional<Product> product, OrganicCatalystRecipe catalyst) {
@@ -211,12 +211,13 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
     }
 
     private static final class Serializer implements RecipeSerializer<OrganicInfusingRecipe> {
+        private static final MapCodec<OrganicInfusingRecipe> SAVED_INPUTS_CODEC = MaterialRecipeHistory.readWith(CODEC);
         private static final StreamCodec<RegistryFriendlyByteBuf, OrganicInfusingRecipe> STREAM_CODEC =
                 ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
         @Override
         public MapCodec<OrganicInfusingRecipe> codec() {
-            return CODEC;
+            return SAVED_INPUTS_CODEC;
         }
 
         @Override

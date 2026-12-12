@@ -4,10 +4,14 @@
     "item": "biomesoplenty:flowering_oak_sapling",
     "count": 1
   },
-  "nutrient": {
-    "tag": "mekenthalpy:organic_nutrients",
-    "count": 1
-  },
+  "mekenthalpy:previous_material_fields": [
+    {
+      "nutrient": {
+        "tag": "mekenthalpy:organic_nutrients",
+        "count": 1
+      }
+    }
+  ],
   "liquid": {
     "tag": "minecraft:water",
     "amount": 750

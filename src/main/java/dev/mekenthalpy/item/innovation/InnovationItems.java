@@ -28,7 +28,7 @@ public final class InnovationItems {
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Enthalpy.MOD_ID);
 
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ENERGY = number("field_energy", 8_000_000);
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ENERGY = number("field_energy", Integer.MAX_VALUE);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<EquipmentAugment>> ENERGY_COIL =
             COMPONENTS.registerComponentType("field_energy_coil", builder -> builder.persistent(EquipmentAugment.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(EquipmentAugment.CODEC)));
@@ -42,10 +42,10 @@ public final class InnovationItems {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CHARGING_PAUSED = flag("field_charging_paused");
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FILTER_MODE = number("field_filter_mode", 2);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ARROWS =
-            number("field_arrows", PotionQuiverItem.BASE_ARROWS * EquipmentIntegral.Profile.MAX_CAPACITY_MULTIPLIER);
+            number("field_arrows", Integer.MAX_VALUE);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> DOSES = number("field_doses", 64 * 16);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> POTION_VOLUME =
-            number("field_potion_volume", PotionEquipmentItem.MAX_VOLUME);
+            number("field_potion_volume", Integer.MAX_VALUE);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HARDENED = flag("field_hardened");
     static final DeferredHolder<DataComponentType<?>, DataComponentType<EquipmentIntegral>> INTEGRAL =
             COMPONENTS.registerComponentType("field_integral", builder -> builder.persistent(EquipmentIntegral.CODEC)

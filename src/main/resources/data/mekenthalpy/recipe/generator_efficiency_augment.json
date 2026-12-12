@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mekanismgenerators" }
+  ],
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "ARA",
+    "ICI"
+  ],
+  "key": {
+    "I": { "tag": "c:ingots/invar" },
+    "C": { "tag": "c:plates/copper" },
+    "A": { "item": "mekanism:alloy_infused" },
+    "R": { "item": "mekanism:advanced_control_circuit" }
+  },
+  "result": { "id": "mekenthalpy:generator_efficiency_augment" }
+}

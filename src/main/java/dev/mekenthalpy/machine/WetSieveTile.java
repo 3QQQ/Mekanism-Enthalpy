@@ -66,10 +66,9 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
     public WetSieveTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
         var items = configComponent.getConfig(TransmissionType.ITEM);
-        items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, lines.stream().<IInventorySlot>map(line -> line.input).toList()));
         items.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.fine).toList()));
         items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, lines.stream().<IInventorySlot>map(line -> line.coarse).toList()));
-        MachinePortRoles.items(items);
+        MachinePortRoles.groupedItems(items, lines.stream().<IInventorySlot>map(line -> line.input).toList());
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, charger));
         items.setDataType(DataType.INPUT, RelativeSide.LEFT);
         items.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
@@ -81,9 +80,7 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
         fluids.setCanEject(false);
         fluids.setDataType(DataType.INPUT, RelativeSide.BACK);
 
-        var power = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        power.setDataType(DataType.INPUT, RelativeSide.TOP);
-        power.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
@@ -116,12 +113,12 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
         boolean factory = lineCount() > 1;
         var layout = FactoryGridLayout.SAWING;
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.POWER_SLOT_X : 56, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : 56, factory ? FactoryGridLayout.FLUID_POWER_Y : 53);
         for (int i = 0; i < lineCount(); i++) {
             var line = lines.get(i);
-            int x = FactoryGridLayout.processX(i, lineCount());
+            int x = layout.laneX(i, lineCount());
             line.input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : 56,
-                    factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 17);
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
             line.fine = OutputInventorySlot.at(listener, factory ? x : 116, factory ? layout.outputY() : 35);
             line.coarse = OutputInventorySlot.at(listener, factory ? x : 134, factory ? layout.secondaryOutputY() : 35);
             holder.addSlot(line.input);

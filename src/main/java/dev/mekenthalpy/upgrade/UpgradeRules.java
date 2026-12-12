@@ -254,6 +254,10 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         GENERATOR_FUEL_RECOVERY("generator_fuel_recovery"),
         GENERATOR_OUTPUT("generator_output"),
         GENERATOR_REACTION_CHAMBER("generator_reaction_chamber"),
+        GAS_BURN_RATE("gas_burn_rate"),
+        GENERATOR_EFFICIENCY("generator_efficiency"),
+        RENEWABLE_GENERATION("renewable_generation"),
+        MOONLIGHT_GENERATION("moonlight_generation"),
         GENERATOR_THROTTLE("generator_throttle"),
         RADIAL_ENHANCEMENT("radial_enhancement"),
         KNOWLEDGE_CONCENTRATOR("knowledge_concentrator"),
@@ -315,12 +319,36 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         ).apply(builder, GeneratorReaction::new));
     }
 
+    record NativeGeneration(Optional<BigDecimal> gasBurnRateMultiplier, Optional<BigDecimal> renewableGenerationMultiplier,
+                            Optional<BigDecimal> moonlightGenerationMultiplier, Optional<BigDecimal> generatorEfficiencyMultiplier) {
+        private static final MapCodec<NativeGeneration> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+                Codec.doubleRange(1, 4).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .optionalFieldOf("gas_burn_rate_multiplier").forGetter(NativeGeneration::gasBurnRateMultiplier),
+                Codec.doubleRange(1, 2).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .optionalFieldOf("renewable_generation_multiplier").forGetter(NativeGeneration::renewableGenerationMultiplier),
+                Codec.doubleRange(0, 1).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .optionalFieldOf("moonlight_generation_multiplier").forGetter(NativeGeneration::moonlightGenerationMultiplier),
+                Codec.doubleRange(1, 1.5).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .optionalFieldOf("generator_efficiency_multiplier").forGetter(NativeGeneration::generatorEfficiencyMultiplier)
+        ).apply(builder, NativeGeneration::new));
+    }
+
+    record ByproductEnrichment(BigDecimal chanceMultiplier, BigDecimal energyMultiplier) {
+        private static final Codec<ByproductEnrichment> CODEC = RecordCodecBuilder.create(builder -> builder.group(
+                Codec.doubleRange(1, 2).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .fieldOf("chance_multiplier").forGetter(ByproductEnrichment::chanceMultiplier),
+                Codec.doubleRange(1, 2).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .fieldOf("energy_multiplier").forGetter(ByproductEnrichment::energyMultiplier)
+        ).apply(builder, ByproductEnrichment::new));
+    }
+
     record InstallRules(Optional<Scope> scope, Set<ResourceLocation> requires, Set<ResourceLocation> conflicts,
                         Optional<BigDecimal> energyCapacityMultiplier, Optional<Double> throttleMinimumRate,
                         Optional<BigDecimal> energyTransferMultiplier, Set<ResourceLocation> equipmentTypes, Set<TagKey<Block>> machineTags,
                         Optional<CatalystReclamation> catalystReclamation, Optional<GeneratorReaction> generatorReaction,
                         Optional<MachineUpgrades.ProcessingBoost> processingBoost, Optional<BigDecimal> repeatProcessingPowerMultiplier,
-                        Optional<MachineUpgrades.BulkEjection> bulkEjection, Set<MachineKind> machineKinds) {
+                        Optional<MachineUpgrades.BulkEjection> bulkEjection, Set<MachineKind> machineKinds,
+                        NativeGeneration nativeGeneration, Optional<ByproductEnrichment> byproductEnrichment) {
         private static final MapCodec<InstallRules> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
                 StringRepresentable.fromEnum(Scope::values).optionalFieldOf("scope").forGetter(InstallRules::scope),
                 AUGMENT_IDS.optionalFieldOf("requires_augments", Set.of()).forGetter(InstallRules::requires),
@@ -338,7 +366,9 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 Codec.doubleRange(1, 16).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("repeat_processing_power_multiplier").forGetter(InstallRules::repeatProcessingPowerMultiplier),
                 MachineUpgrades.BulkEjection.CODEC.optionalFieldOf("bulk_ejection").forGetter(InstallRules::bulkEjection),
-                MACHINE_KINDS.optionalFieldOf("machine_kinds", Set.of()).forGetter(InstallRules::machineKinds)
+                MACHINE_KINDS.optionalFieldOf("machine_kinds", Set.of()).forGetter(InstallRules::machineKinds),
+                NativeGeneration.CODEC.forGetter(InstallRules::nativeGeneration),
+                ByproductEnrichment.CODEC.optionalFieldOf("byproduct_enrichment").forGetter(InstallRules::byproductEnrichment)
         ).apply(builder, InstallRules::new));
     }
 
@@ -369,7 +399,7 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                         .optionalFieldOf("energy_export_multiplier").forGetter(Augment::exportMultiplier),
                 wholeNumber(1, 3).optionalFieldOf("area_radius_bonus").forGetter(Augment::areaRadiusBonus),
                 wholeNumber(1, 3).optionalFieldOf("potion_amplifier_bonus").forGetter(Augment::potionAmplifierBonus),
-                Codec.doubleRange(1, 4).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                Codec.doubleRange(0.25, 4).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("potion_duration_multiplier").forGetter(Augment::potionDurationMultiplier),
                 Codec.doubleRange(1, 4).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("fluid_capacity_multiplier").forGetter(Augment::fluidCapacityMultiplier),
@@ -410,9 +440,10 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             if (scalesFluid != augment.fluidUsageMultiplier.isPresent()) {
                 return DataResult.error(() -> "fluid_usage_multiplier is required only for metered_infusion or wash_water_recovery");
             }
-            boolean chanceBonus = effect == Specialization.SLAG_SORTING || effect == Specialization.BYPRODUCT_ENRICHMENT;
-            if (chanceBonus != augment.byproductChanceBonus.isPresent()) {
-                return DataResult.error(() -> "byproduct_chance_bonus is required only for slag_sorting or byproduct_enrichment");
+            boolean enrichment = augment.installRules.byproductEnrichment().isPresent();
+            boolean usesFlatBonus = effect == Specialization.SLAG_SORTING || effect == Specialization.BYPRODUCT_ENRICHMENT && !enrichment;
+            if (usesFlatBonus != augment.byproductChanceBonus.isPresent() || enrichment && effect != Specialization.BYPRODUCT_ENRICHMENT) {
+                return DataResult.error(() -> "byproduct_enrichment requires a multiplier pair or a legacy chance bonus; slag_sorting requires a chance bonus");
             }
             boolean heatRecovery = effect == Specialization.HEAT_RECOVERY;
             if (heatRecovery != augment.warmEnergyMultiplier.isPresent()) {
@@ -430,6 +461,19 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             if ((effect == Specialization.GENERATOR_REACTION_CHAMBER) != augment.installRules.generatorReaction().isPresent()) {
                 return DataResult.error(() -> "generator_reaction settings are required only for generator_reaction_chamber");
             }
+            var nativeGeneration = augment.installRules.nativeGeneration();
+            if ((effect == Specialization.GAS_BURN_RATE) != nativeGeneration.gasBurnRateMultiplier().isPresent()) {
+                return DataResult.error(() -> "gas_burn_rate_multiplier is required only for gas_burn_rate");
+            }
+            if ((effect == Specialization.GENERATOR_EFFICIENCY) != nativeGeneration.generatorEfficiencyMultiplier().isPresent()) {
+                return DataResult.error(() -> "generator_efficiency_multiplier is required only for generator_efficiency");
+            }
+            if ((effect == Specialization.RENEWABLE_GENERATION) != nativeGeneration.renewableGenerationMultiplier().isPresent()) {
+                return DataResult.error(() -> "renewable_generation_multiplier is required only for renewable_generation");
+            }
+            if ((effect == Specialization.MOONLIGHT_GENERATION) != nativeGeneration.moonlightGenerationMultiplier().isPresent()) {
+                return DataResult.error(() -> "moonlight_generation_multiplier is required only for moonlight_generation");
+            }
             if ((effect == Specialization.GENERATOR_THROTTLE) != augment.installRules.throttleMinimumRate().isPresent()) {
                 return DataResult.error(() -> "throttle_minimum_rate is required only for generator_throttle");
             }
@@ -439,8 +483,14 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             if ((effect == Specialization.ALCHEMICAL_AMPLIFIER) != augment.potionAmplifierBonus.isPresent()) {
                 return DataResult.error(() -> "potion_amplifier_bonus is required only for alchemical_amplifier");
             }
-            if ((effect == Specialization.ALCHEMICAL_EXTENDER) != augment.potionDurationMultiplier.isPresent()) {
-                return DataResult.error(() -> "potion_duration_multiplier is required only for alchemical_extender");
+            var potionDuration = augment.potionDurationMultiplier;
+            if (effect == Specialization.ALCHEMICAL_EXTENDER) {
+                if (potionDuration.isEmpty() || potionDuration.orElseThrow().compareTo(BigDecimal.ONE) < 0) {
+                    return DataResult.error(() -> "alchemical_extender requires potion_duration_multiplier of at least one");
+                }
+            } else if (potionDuration.isPresent() && (effect != Specialization.ALCHEMICAL_AMPLIFIER
+                    || potionDuration.orElseThrow().compareTo(BigDecimal.ONE) > 0)) {
+                return DataResult.error(() -> "only alchemical_amplifier accepts a potion_duration_multiplier at or below one");
             }
             if ((effect == Specialization.FLUID_CAPACITY) != augment.fluidCapacityMultiplier.isPresent()) {
                 return DataResult.error(() -> "fluid_capacity_multiplier is required only for fluid_capacity");

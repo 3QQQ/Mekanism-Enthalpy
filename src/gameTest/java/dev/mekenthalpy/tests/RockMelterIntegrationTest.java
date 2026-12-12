@@ -1,5 +1,6 @@
 package dev.mekenthalpy.tests;
 
+import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.RockMelterBlocks.Variant;
 import dev.mekenthalpy.machine.RockMelterTile;
@@ -81,35 +82,60 @@ public final class RockMelterIntegrationTest {
     }
 
     @GameTest(template = "phase2", timeoutTicks = 245)
-    public static void factoryLanesKeepIndependentHeatAndTanksWhenOneIsBlocked(GameTestHelper test) {
+    public static void factoryLanesKeepIndependentHeatAndPauseAtTheSharedTankLimit(GameTestHelper test) {
         var tile = place(test, Variant.BASIC);
         installRecovery(test, tile);
         feed(test, tile, 0, Items.NETHERRACK, 2);
         feed(test, tile, 1, Items.COBBLESTONE, 1);
         feed(test, tile, 2, Items.COBBLESTONE, 1);
-        tile.outputTank(2).setStack(new FluidStack(Fluids.LAVA, 7_950));
+        int capacity = tile.outputPort().getCapacity();
+        tile.outputPort().setStack(new FluidStack(Fluids.LAVA, capacity - 375));
         power(test, tile, 132_500);
         test.runAfterDelay(71, () -> {
             test.assertTrue(tile.lineCount() == 3 && tile.recoveredHeat(0) && !tile.recoveredHeat(1)
-                            && tile.energyUsed() == 875 && tile.progressTicks(2) == 0,
-                    "Only the hot lane may use recovery, and the blocked lane spends nothing");
-            assertLava(test, tile, 2, 7_950);
+                            && tile.energyUsed() == 1_375 && tile.progressTicks(2) > 0,
+                    "Only the hot lane may use recovery while all three lanes can reach the shared tank");
             test.runAfterDelay(55, () -> {
-                assertLava(test, tile, 0, 250);
-                assertLava(test, tile, 1, 125);
-                test.assertTrue(tile.energy().getEnergy() == 40_000 && tile.getInventorySlots(null).get(3).getCount() == 1,
-                        "The blocked lane must keep its feed and share of energy");
-                tile.outputTank(2).setStack(FluidStack.EMPTY);
+                int paid = tile.progressTicks(0);
+                var bucket = tile.getInventorySlots(null).get(RockMelterTile.outputContainerIndex(tile.lineCount()));
+                test.assertTrue(tile.outputPort().getFluidAmount() == capacity && paid > 0 && paid < 60 && tile.energyUsed() == 0
+                                && tile.energy().getEnergy() == 22_500 - 375L * paid,
+                        "A full shared outlet must pause the paid batch with no further fee");
+                bucket.setStack(new ItemStack(Items.BUCKET));
                 test.runAfterDelay(85, () -> {
-                    assertLava(test, tile, 0, 250);
-                    assertLava(test, tile, 1, 125);
-                    assertLava(test, tile, 2, 125);
-                    test.assertTrue(tile.energy().getEnergy() == 0 && tile.getInventorySlots(null).get(3).isEmpty(),
-                            "Unblocking must finish one cold batch without touching the others");
+                    test.assertTrue(bucket.getStack().is(Items.LAVA_BUCKET) && tile.outputPort().getFluidAmount() == capacity - 875
+                                    && tile.energy().getEnergy() == 0 && tile.getInventorySlots(null).get(1).isEmpty(),
+                            "The bucket must drain exactly 1,000 mB and release the one warm batch");
                     test.succeed();
                 });
             });
         });
+    }
+
+    @GameTest(template = "phase2")
+    public static void oldMixedOutputSurvivesReadbackAndDrainsOneFluidAtATime(GameTestHelper test) {
+        var tile = place(test, Variant.BASIC);
+        tile.outputTank(0).setStack(new FluidStack(Fluids.LAVA, 600));
+        tile.outputTank(1).setStack(EnthalpyFluids.GLOWSTONE.asStack(1_200));
+        tile.outputTank(2).setStack(new FluidStack(Fluids.LAVA, 800));
+        var level = test.getLevel();
+        var registries = level.registryAccess();
+        var copy = (RockMelterTile) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), tile.saveWithFullMetadata(registries), registries);
+        copy.setLevel(level);
+        level.setBlockEntity(copy);
+
+        var side = RelativeSide.RIGHT.getDirection(copy.getDirection());
+        var port = level.getCapability(Capabilities.FluidHandler.BLOCK, copy.getBlockPos(), side);
+        test.assertTrue(port != null && port.getTanks() == 1 && port.getTankCapacity(0) == 3 * tile.outputTank(0).getCapacity(),
+                "Expose one outlet with the factory's full capacity");
+        test.assertTrue(FluidStack.matches(port.drain(2_000, FluidAction.SIMULATE), new FluidStack(Fluids.LAVA, 1_400))
+                        && port.getFluidInTank(0).getAmount() == 1_400,
+                "Simulation must combine matching liquid across old tanks without moving it");
+        test.assertTrue(FluidStack.matches(port.drain(2_000, FluidAction.EXECUTE), new FluidStack(Fluids.LAVA, 1_400))
+                        && FluidStack.matches(port.drain(2_000, FluidAction.EXECUTE), EnthalpyFluids.GLOWSTONE.asStack(1_200))
+                        && port.getFluidInTank(0).isEmpty(),
+                "Both original fluids must drain completely without mixing");
+        test.succeed();
     }
 
     @GameTest(template = "phase2", timeoutTicks = 170)
@@ -143,6 +169,12 @@ public final class RockMelterIntegrationTest {
                     var upgraded = (RockMelterTile) level.getBlockEntity(pos);
                     test.assertTrue(upgraded.lineCount() == tier.lines(), "The upgraded tier must have the MEK line count");
                     assertSnapshot(test, upgraded, expected, stored);
+                    var bucket = upgraded.getInventorySlots(null).get(RockMelterTile.outputContainerIndex(tier.lines()));
+                    if (i == 0) {
+                        bucket.setStack(new ItemStack(Items.LAVA_BUCKET));
+                    } else {
+                        test.assertTrue(bucket.getStack().is(Items.LAVA_BUCKET), "The bucket must follow the shared outlet through upgrades");
+                    }
                 }
             } finally {
                 level.getServer().getPlayerList().remove(owner);
@@ -156,6 +188,8 @@ public final class RockMelterIntegrationTest {
             var readback = (RockMelterTile) BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess());
             readback.setLevel(level);
             assertSnapshot(test, readback, expected, stored);
+            test.assertTrue(readback.getInventorySlots(null).getLast().getStack().is(Items.LAVA_BUCKET),
+                    "The shared container must read back with the factory");
             level.setBlockEntity(readback);
             test.assertTrue(MachineUpgrades.removeAugment(readback, 0).is(EnthalpyItems.HEAT_RECOVERY_AUGMENT.get()),
                     "The recovered augment must remain removable after migration");

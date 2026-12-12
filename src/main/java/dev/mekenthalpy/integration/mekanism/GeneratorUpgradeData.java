@@ -4,6 +4,7 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -16,12 +17,18 @@ public record GeneratorUpgradeData(@Nullable IUpgradeData original, ItemStack ca
 
     public static boolean isTieredFamily(BlockState state) {
         var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return (id.getNamespace().equals("evolvedmekanism") || id.getNamespace().equals("mekanismgenerators"))
+        return isAdvancedSolar(id) || (id.getNamespace().equals("evolvedmekanism") || id.getNamespace().equals("mekanismgenerators"))
                 && (id.getPath().endsWith("solar_generator") || id.getPath().endsWith("lunar_generator") || id.getPath().endsWith("wind_generator"));
     }
 
+    public static boolean isAdvancedSolar(ResourceLocation id) {
+        return id.getNamespace().equals("mekanismadvancedgenerators")
+                && (id.getPath().endsWith("_solar_panel") || id.getPath().startsWith("big_") && id.getPath().endsWith("_solar_generator"));
+    }
+
     public static boolean isCreative(BlockState state) {
-        return isTieredFamily(state) && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().startsWith("creative_");
+        var path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return isTieredFamily(state) && (path.startsWith("creative_") || path.startsWith("big_creative_"));
     }
 
     public static GeneratorUpgradeData capture(TileEntityMekanism source, @Nullable IUpgradeData original) {

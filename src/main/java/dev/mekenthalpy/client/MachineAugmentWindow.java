@@ -13,6 +13,7 @@ import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiInsetElement;
+import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.window.GuiWindow;
@@ -28,25 +29,71 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class MachineAugmentWindow extends GuiWindow {
     private static final Component TITLE = Component.translatable("menu.mekenthalpy.machine_components");
+    private static final Component COMPATIBILITY_TITLE = Component.translatable("menu.mekenthalpy.compatible_augments");
     private static final int SLOT_SIZE = 18;
     private static final int SLOT_MARGIN = 7;
     private static final int WIDTH = 2 * SLOT_MARGIN + MachineUpgrades.AUGMENT_SLOT_COUNT * SLOT_SIZE;
     private static final int HEIGHT = 68;
+    private final int menuId;
+    private final MachineAugmentControl.View parts;
+    private final List<GuiSlot> sockets = new ArrayList<>();
+    private final GuiSlot experience;
+    private final GuiAugmentCatalogue catalogue;
+    private final MekanismButton compatibilityButton;
+    private boolean showingCompatibility;
 
     private MachineAugmentWindow(IGuiWrapper gui, MekanismTileContainer<?> menu, MachineAugmentControl.View parts) {
         super(gui, windowLeft(gui, menu), 0, WIDTH, HEIGHT, SelectedWindowData.UNSPECIFIED);
+        menuId = menu.containerId;
+        this.parts = parts;
         interactionStrategy = InteractionStrategy.ALL;
-        addChild(createSocket(menu, parts, 0, SLOT_MARGIN, 23, SlotType.EXTRA));
+        sockets.add(addChild(createSocket(menu, parts, 0, SLOT_MARGIN, 23, SlotType.EXTRA)));
         for (int index = 1; index < MachineAugmentControl.PARTS; index++) {
             SlotType type = index == MachineAugmentControl.EJECTION_PART ? SlotType.OUTPUT : SlotType.NORMAL;
-            addChild(createSocket(menu, parts, index, SLOT_MARGIN + (index - 1) * SLOT_SIZE, 46, type));
+            sockets.add(addChild(createSocket(menu, parts, index, SLOT_MARGIN + (index - 1) * SLOT_SIZE, 46, type)));
         }
-        addChild(experienceSlot(menu, parts));
+        experience = addChild(experienceSlot(menu, parts));
+        catalogue = addChild(new GuiAugmentCatalogue(gui, relativeX + SLOT_MARGIN, relativeY + 23, parts));
+        compatibilityButton = addChild(new MekanismButton(gui, relativeX + WIDTH - 19, relativeY + 4, 14, 13,
+                Component.literal("?"), (element, mouseX, mouseY) -> {
+                    ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
+                    showCompatibility(!showingCompatibility);
+                    return true;
+                }, null));
+        compatibilityButton.setTooltip(Tooltip.create(COMPATIBILITY_TITLE));
+    }
+
+    private void showCompatibility(boolean show) {
+        showingCompatibility = show;
+        parts.clearCompatibility();
+        sockets.forEach(socket -> socket.visible = !show);
+        experience.visible = !show && parts.preview().experience() > 0;
+        catalogue.setOpen(show);
+        compatibilityButton.setMessage(Component.literal(show ? "<" : "?"));
+        compatibilityButton.setTooltip(Tooltip.create(show ? TITLE : COMPATIBILITY_TITLE));
+        PacketDistributor.sendToServer(new MachineAugmentControl.CompatibilityPage(menuId, show));
+    }
+
+    @Override
+    public void close() {
+        if (showingCompatibility) {
+            showCompatibility(false);
+        }
+        super.close();
+    }
+
+    @Override
+    protected int getTitlePadEnd() {
+        return 22;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return super.mouseClicked(mouseX, mouseY, button) || isMouseOver(mouseX, mouseY);
+        boolean inside = isMouseOver(mouseX, mouseY);
+        if (inside && showingCompatibility && (button == 0 || button == 1)) {
+            ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
+        }
+        return super.mouseClicked(mouseX, mouseY, button) || inside;
     }
 
     private static int windowLeft(IGuiWrapper gui, MekanismTileContainer<?> menu) {
@@ -152,7 +199,7 @@ public final class MachineAugmentWindow extends GuiWindow {
             @Override
             public void tick() {
                 super.tick();
-                visible = parts.preview().experience() > 0;
+                visible = !showingCompatibility && parts.preview().experience() > 0;
             }
         }.stored(() -> icon).hover(slot -> List.of(Component.translatable("menu.mekenthalpy.reclaimer_experience",
                 parts.preview().experience()))).click((slot, mouseX, mouseY) -> {
@@ -199,6 +246,8 @@ public final class MachineAugmentWindow extends GuiWindow {
             case WORKBENCH -> addMetrics(lines, preview, "device_rate", "capacity");
             case RATE_ONLY -> lines.add(metric("device_rate", preview.capacity()));
             case TANK_ONLY -> lines.add(metric("device_tank", preview.usage()));
+            case GENERATOR_STORAGE -> lines.add(metric("capacity", preview.capacity()));
+            case REACTOR_COOLANT -> addMetrics(lines, preview, "device_tank", "chemical_capacity");
             case GENERATOR -> {
                 lines.add(metric("fuel_duration", preview.fuelDuration()));
                 lines.add(metric("generator_export", preview.export()));
@@ -237,8 +286,10 @@ public final class MachineAugmentWindow extends GuiWindow {
     @Override
     public void renderForeground(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderForeground(graphics, mouseX, mouseY);
-        drawTitleText(graphics, TITLE, 5);
-        graphics.drawString(font(), Component.translatable("menu.mekenthalpy.integral_component"),
-                relativeX + 30, relativeY + 28, 0xFF404040, false);
+        drawTitleText(graphics, showingCompatibility ? COMPATIBILITY_TITLE : TITLE, 5);
+        if (!showingCompatibility) {
+            graphics.drawString(font(), Component.translatable("menu.mekenthalpy.integral_component"),
+                    relativeX + 30, relativeY + 28, 0xFF404040, false);
+        }
     }
 }

@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["custom_machine"],
-  "machine_tags": ["mekenthalpy:fluid_storage_tanks"],
+  "machine_tags": ["mekenthalpy:fluid_storage_tanks", "mekenthalpy:addon_generators_with_fluid_tanks", "mekenthalpy:multiblock_generators"],
   "equipment_types": [
     "mekenthalpy:fluid_minecart",
     "mekenthalpy:fluid_reservoir",
@@ -9,6 +9,10 @@
     "mekenthalpy:watering_can"
   ],
   "machine_types": [
+    "mekanismgenerators:bio_generator",
+    "mekanismgenerators:heat_generator",
+    "mekmm:large_heat_generator",
+    "mekmm:solar_heat_generator",
     "evolvedmekanism:fluid_alloyer",
     "mekmm:fluid_replicator",
     "mekenthalpy:centrifuge",

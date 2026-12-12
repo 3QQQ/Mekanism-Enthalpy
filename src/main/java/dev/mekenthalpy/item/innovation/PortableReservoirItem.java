@@ -38,7 +38,7 @@ public final class PortableReservoirItem extends FieldEquipmentItem {
     static FluidHandlerItemStack tank(ItemStack stack) {
         int upgraded = EquipmentAugment.capacity(CAPACITY, integralProfile(stack).capacityMultiplier(),
                 activePart(stack, EquipmentAugment::fluidStorage));
-        int capacity = Holding.capacity(stack, CAPACITY, upgraded);
+        int capacity = Holding.capacity(stack, upgraded);
         return new EquipmentFluidTank(InnovationItems.FLUID, stack, capacity, () -> EquipmentAugment.filter(rating(stack) > 1,
                 activePart(stack, part -> part.part().getItem() instanceof IngressFilterItem), IngressFilter.Kind.FLUID));
     }
@@ -56,13 +56,13 @@ public final class PortableReservoirItem extends FieldEquipmentItem {
     @Override
     protected boolean canRemoveAugment(ItemStack stack, EquipmentAugment augment) {
         int base = CAPACITY * integralProfile(stack).capacityMultiplier();
-        return (!augment.fluidStorage() || tank(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY, base))
+        return (!augment.fluidStorage() || tank(stack).getFluid().getAmount() <= Holding.capacity(stack, base))
                 && super.canRemoveAugment(stack, augment);
     }
 
     @Override
     public boolean canRemoveHardening(ItemStack stack) {
-        return super.canRemoveHardening(stack) && tank(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY, CAPACITY);
+        return super.canRemoveHardening(stack) && tank(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY);
     }
 
     @Override

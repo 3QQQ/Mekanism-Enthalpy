@@ -1,5 +1,6 @@
 {
   "machine_types": [
+    "mekanismgenerators:bio_generator",
     "mekenthalpy:combustion_dynamo",
     "mekenthalpy:lava_dynamo",
     "mekenthalpy:liquid_fuel_dynamo",

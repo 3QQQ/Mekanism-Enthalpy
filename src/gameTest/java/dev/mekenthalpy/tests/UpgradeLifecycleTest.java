@@ -135,6 +135,8 @@ public final class UpgradeLifecycleTest {
         expect(test, MachineUpgrades.installAugment(host, 0, augment), InstallResult.WRONG_MACHINE);
         test.assertTrue(!MachineUpgrades.canInstall(host), "The host has no applicable integral rules for the side tab");
         test.assertTrue(component.getCount() == 2 && augment.getCount() == 2, "Rejected installs must preserve source stacks");
+        var catalogue = new MachineUpgrades.AugmentCatalogue(host);
+        test.assertTrue(catalogue.entries().isEmpty(), "Unsupported hosts have no compatible augment entries");
 
         Path pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK);
         Path rules = pack.resolve("data/mekenthalpy/mekenthalpy");
@@ -151,9 +153,13 @@ public final class UpgradeLifecycleTest {
         try {
             server.reloadResources(overrides).join();
             test.assertTrue(MachineUpgrades.canInstall(host), "A newly applicable integral rule must make the host eligible before installation");
+            test.assertTrue(catalogue.entries().size() == 1
+                            && catalogue.entries().getFirst().availability() == InstallResult.COMPONENT_REQUIRED,
+                    "The same compatibility view must pick up a newly applicable augment rule");
             install(test, host, component, augment);
             assertChunkRoundTrip(test, host, augment);
             assertReloads(test, host, server, overrides, pack, componentRule, augmentRule);
+            test.assertTrue(catalogue.entries().isEmpty(), "Removing a rule on reload must remove its compatibility entry");
         } finally {
             server.reloadResources(originalPacks).join();
         }

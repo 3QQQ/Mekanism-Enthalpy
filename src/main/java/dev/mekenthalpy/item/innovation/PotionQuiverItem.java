@@ -2,6 +2,7 @@ package dev.mekenthalpy.item.innovation;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.curios.CuriosEquipment;
+import dev.mekenthalpy.item.Holding;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
@@ -24,23 +25,23 @@ import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
 public final class PotionQuiverItem extends PotionEquipmentItem {
     public static final int TIPPING_COST = 125;
     public static final int TIPPING_VOLUME = 50;
-    static final int BASE_ARROWS = 80;
+    private static final int BASE_ARROWS = 80;
 
     PotionQuiverItem() {
         super("ammunition", "tipped", "off");
     }
 
     private static int arrowCapacity(ItemStack stack) {
-        return BASE_ARROWS * integralProfile(stack).capacityMultiplier();
+        return Holding.capacity(stack, BASE_ARROWS * integralProfile(stack).capacityMultiplier());
     }
 
     private static int arrows(ItemStack stack) {
-        return Math.min(arrowCapacity(stack), stack.getOrDefault(InnovationItems.ARROWS, 0));
+        return stack.getOrDefault(InnovationItems.ARROWS, 0);
     }
 
     @Override
     public boolean canRemoveHardening(ItemStack stack) {
-        return super.canRemoveHardening(stack) && stack.getOrDefault(InnovationItems.ARROWS, 0) <= BASE_ARROWS;
+        return super.canRemoveHardening(stack) && arrows(stack) <= Holding.capacity(stack, BASE_ARROWS);
     }
 
     @Override

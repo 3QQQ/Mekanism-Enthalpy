@@ -1,11 +1,13 @@
 package dev.mekenthalpy.upgrade;
 
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.GeneratorUpgradeData;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.common.attachments.containers.energy.AttachedEnergy;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.BlockPos;
@@ -30,8 +32,9 @@ public final class GeneratorCrafting {
         if (!(output.getItem() instanceof BlockItem product) || !(product.getBlock() instanceof BlockTile<?, ?> block)) return output;
         var id = BuiltInRegistries.BLOCK.getKey(block);
         // The registered addon families can retain dormant parts even when a pack removes their eligibility tag.
-        if (!block.defaultBlockState().is(GENERATORS) && !(id.getPath().endsWith("_generator") &&
-                (id.getNamespace().equals("evolvedmekanism") || id.getNamespace().equals("mekmm") || id.getNamespace().equals("mekanismgenerators")))) return output;
+        if (!block.defaultBlockState().is(GENERATORS) && !GeneratorUpgradeData.isTieredFamily(block.defaultBlockState())
+                && !isCompressedWind(id)
+                && !(id.getPath().endsWith("_generator") && id.getNamespace().equals("mekmm"))) return output;
         var productState = MachineUpgrades.carriedState(output);
         var preset = productState == null ? InstalledUpgrades.EMPTY : productState.installed();
         var component = preset.component();
@@ -78,7 +81,7 @@ public final class GeneratorCrafting {
         var installed = new InstalledUpgrades(component, sockets);
         if (installed.isEmpty() && incoming == 0 && reserve == 0) return output;
         if (output.getCount() != 1) return ItemStack.EMPTY;
-        if (id.getNamespace().equals("evolvedmekanism") && id.getPath().startsWith("creative_")) {
+        if (GeneratorUpgradeData.isCreative(block.defaultBlockState())) {
             return installed.isEmpty() && reserve == 0 ? output : ItemStack.EMPTY;
         }
         var host = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
@@ -97,5 +100,53 @@ public final class GeneratorCrafting {
         if (nativeCharge > 0) output.set(MekanismDataComponents.ATTACHED_ENERGY, new AttachedEnergy(List.of(nativeCharge)));
         MachineUpgrades.updateCarried(output, installed, total - nativeCharge, BigDecimal.ONE);
         return output;
+    }
+
+    public static ItemStack protectSolarRecycling(CraftingInput input, ItemStack output) {
+        if (output.getCount() > 1 && output.getItem() instanceof BlockItem product
+                && GeneratorUpgradeData.isAdvancedSolar(BuiltInRegistries.BLOCK.getKey(product.getBlock()))) {
+            for (int slot = 0; slot < input.size(); slot++) {
+                var source = input.getItem(slot);
+                var carried = MachineUpgrades.carriedState(source);
+                if (source.getItem() instanceof BlockItem donor
+                        && GeneratorUpgradeData.isAdvancedSolar(BuiltInRegistries.BLOCK.getKey(donor.getBlock()))
+                        && carried != null && (!carried.installed().isEmpty() || carried.energyReserve() > 0)) {
+                    // A stack of recycled panels cannot carry a single copy of the original panel's parts or reserve.
+                    return ItemStack.EMPTY;
+                }
+            }
+        }
+        return output;
+    }
+
+    public static ItemStack preserveWindCompression(CraftingInput input, ItemStack output) {
+        if (!(output.getItem() instanceof BlockItem item) || !isCompressedWind(BuiltInRegistries.BLOCK.getKey(item.getBlock()))) {
+            return output;
+        }
+        ItemStack battery = ItemStack.EMPTY;
+        for (int slot = 0; slot < input.size(); slot++) {
+            var source = input.getItem(slot);
+            if (!(source.getItem() instanceof BlockItem donor)) continue;
+            var donorId = BuiltInRegistries.BLOCK.getKey(donor.getBlock());
+            if (!isCompressedWind(donorId) && !donorId.equals(ResourceLocation.parse("mekanismgenerators:wind_generator"))) continue;
+            var inventory = source.get(MekanismDataComponents.ATTACHED_ITEMS);
+            if (inventory == null) continue;
+            for (var stack : inventory.containers()) {
+                if (!stack.isEmpty()) {
+                    // A compressed wind generator has one battery slot.
+                    if (!battery.isEmpty()) return ItemStack.EMPTY;
+                    battery = stack;
+                }
+            }
+        }
+        var preserved = preserve(input, output);
+        if (!preserved.isEmpty() && !battery.isEmpty()) {
+            preserved.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(List.of(battery.copy())));
+        }
+        return preserved;
+    }
+
+    private static boolean isCompressedWind(ResourceLocation id) {
+        return id.getNamespace().equals("compactmekanismmachines") && id.getPath().startsWith("compressed_wind_generator_x");
     }
 }

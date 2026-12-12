@@ -49,7 +49,7 @@ public final class WateringCanItem extends FieldEquipmentItem {
     static FluidHandlerItemStack contents(ItemStack stack) {
         int upgraded = EquipmentAugment.capacity(CAPACITY, integralProfile(stack).capacityMultiplier(),
                 activePart(stack, EquipmentAugment::fluidStorage));
-        return new FluidHandlerItemStack(CultivationItems.CAN_FLUID, stack, Holding.capacity(stack, CAPACITY, upgraded)) {
+        return new FluidHandlerItemStack(CultivationItems.CAN_FLUID, stack, Holding.capacity(stack, upgraded)) {
             @Override
             public boolean isFluidValid(int tank, FluidStack fluid) {
                 return fluid.is(FluidTags.WATER);
@@ -75,13 +75,13 @@ public final class WateringCanItem extends FieldEquipmentItem {
     @Override
     protected boolean canRemoveAugment(ItemStack stack, EquipmentAugment augment) {
         int integralCapacity = CAPACITY * integralProfile(stack).capacityMultiplier();
-        return (!augment.fluidStorage() || contents(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY, integralCapacity))
+        return (!augment.fluidStorage() || contents(stack).getFluid().getAmount() <= Holding.capacity(stack, integralCapacity))
                 && super.canRemoveAugment(stack, augment);
     }
 
     @Override
     public boolean canRemoveHardening(ItemStack stack) {
-        return super.canRemoveHardening(stack) && contents(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY, CAPACITY);
+        return super.canRemoveHardening(stack) && contents(stack).getFluid().getAmount() <= Holding.capacity(stack, CAPACITY);
     }
 
     @Override

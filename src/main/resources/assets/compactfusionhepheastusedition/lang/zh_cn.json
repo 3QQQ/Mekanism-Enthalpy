@@ -1,0 +1,10 @@
+{
+  "block.compactfusionhepheastusedition.compact_apt": "紧凑型反物质原分子嬗变器",
+  "block.compactfusionhepheastusedition.compact_naquadah_reactor": "紧凑型硅岩反应堆",
+  "block.compactfusionhepheastusedition.simulated_advanced_chemical_pump": "模拟高级化学泵",
+  "description.compactfusionhepheastusedition.compact_apt": "支持侧面配置的紧凑型反物质原分子嬗变器，可快速处理嬗变配方。",
+  "description.compactfusionhepheastusedition.compact_naquadah_reactor": "紧凑型硅岩反应堆，支持配置端口和安全停机。",
+  "description.compactfusionhepheastusedition.simulated_advanced_chemical_pump": "将六氟化铀或六氟化硅岩按 1:1 转换为富集燃料。",
+  "gui.compactfusionhepheastusedition.naquadah_reactor_active": "反应运行中",
+  "gui.compactfusionhepheastusedition.naquadah_reactor_standby": "安全待机"
+}

@@ -76,17 +76,16 @@ public final class BiomesOPlentyIntegrationTest {
             boolean tree = !FLOWERS.contains(name);
             boolean mushroom = name.equals("glowshroom") || name.equals("toadstool");
             int water = tree ? 750 : mushroom ? 375 : 250;
-            int cost = tree ? 72 : mushroom ? 15 : 30;
+            int cost = tree ? 90 : mushroom ? 15 : 30;
             var seed = stack(own(tree ? name + "_sapling" : name), 1);
-            var harvest = stack(tree ? log(name) : own(name), tree ? 9 : 2);
+            var harvest = stack(tree ? log(name) : own(name), tree ? 6 : 2);
             var pos = origin.offset(i % 7, 0, i / 7);
             level.setBlockAndUpdate(pos, OrganicInfuserBlocks.Variant.MACHINE.block().defaultBlockState());
             var tile = (OrganicInfuserTile) level.getBlockEntity(pos);
             var fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, pos,
                     RelativeSide.BACK.getDirection(tile.getDirection()));
             test.assertTrue(fluid != null && fluid.fill(new FluidStack(Fluids.WATER, water), FluidAction.EXECUTE) == water
-                            && port(test, tile, RelativeSide.LEFT).insertItem(0, seed, false).isEmpty()
-                            && port(test, tile, RelativeSide.RIGHT).insertItem(0, new ItemStack(Items.BONE_MEAL), false).isEmpty(),
+                            && port(test, tile, RelativeSide.LEFT).insertItem(0, seed, false).isEmpty(),
                     "Unable to load the actual culture " + name);
             tile.energy().setEnergy(8L * cost);
             runs.add(new Culture(name, tree, pos, harvest, seed, cost));
@@ -103,7 +102,7 @@ public final class BiomesOPlentyIntegrationTest {
                     var work = saved.getCompound(key);
                     var sample = work.getCompound("sample");
                     test.assertTrue(work.getString("recipe").equals(id("cultivation", run.name()).toString())
-                                    && sample.getInt("harvest") == 9 && sample.getInt("seed_return") >= 1
+                                    && sample.getInt("harvest") == 6 && sample.getInt("seed_return") >= 1
                                     && sample.getInt("seed_return") <= 2, "Invalid paid tree sample for " + run.name());
                     tile = (OrganicInfuserTile) BlockEntity.loadStatic(run.pos(), tile.getBlockState(), saved, level.registryAccess());
                     level.setBlockEntity(tile);
@@ -124,10 +123,11 @@ public final class BiomesOPlentyIntegrationTest {
                 test.assertTrue(ItemStack.matches(outputs.getStackInSlot(0), run.harvest())
                                 && ItemStack.matches(outputs.getStackInSlot(1), run.seed().copyWithCount(samples.get(i)))
                                 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
+                                && port(test, tile, RelativeSide.RIGHT).getStackInSlot(0).isEmpty()
                                 && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0,
                         "Incorrect final crop, seed or resources for " + run.name());
             }
-            LogUtils.getLogger().info("MKE_BOP_QA: settled {} actual cultures and restored all 20 paid tree samples", runs.size());
+            LogUtils.getLogger().info("MKE_BOP_QA: settled {} cultures without fertilizer and restored all 20 paid tree samples", runs.size());
             test.succeed();
         });
     }

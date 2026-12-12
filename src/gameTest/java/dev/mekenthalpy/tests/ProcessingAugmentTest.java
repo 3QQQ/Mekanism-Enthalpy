@@ -226,7 +226,11 @@ public final class ProcessingAugmentTest {
                         && MachineUpgrades.installAugment(centrifuge, 0, bonus.toStack()) == InstallResult.INSTALLED,
                 "A higher component must satisfy the strengthened requirement");
         centrifuge.getInventorySlots(null).getFirst().setStack(stack("mekenthalpy:oil_sand", 1));
-        centrifuge.energy().setEnergy(2_000);
+        centrifuge.energy().setEnergy(2_500);
+        var enrichment = MachineUpgrades.stats(centrifuge).enrichmentChance();
+        test.assertTrue(enrichment.apply(7_500) == 8_625 && enrichment.apply(1_000) == 1_150
+                        && enrichment.apply(0) == 0 && enrichment.apply(10_000) == 10_000,
+                "The sieve scales existing chances without activating a disabled or multiplying a fixed output");
 
         var plantPos = MACHINE.east(2);
         test.setBlock(plantPos, OrganicInfuserBlocks.Variant.MACHINE.block());
@@ -240,33 +244,35 @@ public final class ProcessingAugmentTest {
         slots.get(1).setStack(new ItemStack(Items.BONE_MEAL));
         slots.get(5).setStack(new ItemStack(Items.HANGING_ROOTS, 63));
         infuser.liquid().setStack(new FluidStack(Fluids.WATER, 750));
-        infuser.energy().setEnergy(790);
+        infuser.energy().setEnergy(990);
         test.runAfterDelay(15, () -> {
             var work = centrifuge.saveWithoutMetadata(level.registryAccess()).getCompound(SOLID_WORK);
             var counts = work.getList("lines", Tag.TAG_COMPOUND).getCompound(0).getIntArray("item_sample");
-            var culture = infuser.saveWithoutMetadata(level.registryAccess()).getCompound("mekenthalpy_organic_infusing_work").getCompound("sample");
-            test.assertTrue(centrifuge.progressTicks(0) == 10 && counts.length == 3 && counts[1] == 1 && counts[2] == 1
-                            && infuser.progressTicks() == 10 && culture.getInt("byproduct") == 2 && culture.getInt("harvest") == 9,
-                    "The chance bonus must guarantee the optional sand and roots without multiplying fixed tar or primary harvest");
+            var plantWork = infuser.saveWithoutMetadata(level.registryAccess()).getCompound("mekenthalpy_organic_infusing_work");
+            var culture = plantWork.getCompound("sample");
+            test.assertTrue(centrifuge.progressTicks(0) == 10 && counts.length == 3 && counts[1] == 1 && counts[2] <= 1
+                            && infuser.progressTicks() == 10 && culture.getInt("byproduct") >= 1 && culture.getInt("byproduct") <= 2
+                            && culture.getInt("harvest") == 9 && plantWork.getInt("enrichment_energy") == 12_500,
+                    "Save the sampled sand and roots and its power surcharge while keeping fixed tar and primary harvest intact");
             var restored = restore(test, centrifuge, SolidProcessorTile.class);
             test.assertTrue(restored.saveWithoutMetadata(level.registryAccess()).getCompound(SOLID_WORK).equals(work),
                     "The first paid sample must load unchanged");
             MachineUpgrades.removeAugment(restored, 0);
             MachineUpgrades.removeAugment(infuser, 0);
-            restored.energy().setEnergy(18_000);
-            infuser.energy().setEnergy(5_530);
+            restored.energy().setEnergy(22_500);
+            infuser.energy().setEnergy(6_930);
             test.runAfterDelay(96, () -> {
                 var outputs = restored.getInventorySlots(null);
                 test.assertTrue(ItemStack.matches(outputs.get(1).getStack(), stack("mekenthalpy:bitumen", counts[0]))
                                 && ItemStack.matches(outputs.get(2).getStack(), stack("mekenthalpy:tar", 1))
-                                && ItemStack.matches(outputs.getLast().getStack(), new ItemStack(Items.SAND))
+                                && ItemStack.matches(outputs.getLast().getStack(), new ItemStack(Items.SAND, counts[2]))
                                 && restored.energy().getEnergy() == 0,
                         "Removing the augment must not reroll or invalidate earned residues");
                 test.assertTrue(slots.get(5).getStack().is(Items.HANGING_ROOTS) && slots.get(5).getStack().getCount() == 64
                                 && slots.get(4).getStack().getCount() == culture.getInt("seed_return")
                                 && ItemStack.matches(slots.get(2).getStack(), new ItemStack(Items.OAK_LOG, 9))
                                 && infuser.energy().getEnergy() == 0 && infuser.liquid().isEmpty(),
-                        "One of two paid roots must fill the last available space, with only the other root discarded");
+                        "One paid root must fill the last available space, with any excess discarded");
                 test.succeed();
             });
         });

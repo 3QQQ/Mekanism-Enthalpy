@@ -85,7 +85,7 @@ public final class ForgeboundMeltingBridge {
     }
 
     private static int priority(RecipeHolder<RockMeltingRecipe> holder) {
-        return isGenerated(holder.id()) ? (holder.id().getPath().startsWith(DATA_RECYCLING) ? 2 : 1) : 0;
+        return isGenerated(holder.id()) ? (isPartRecycling(holder.id()) ? 2 : 1) : 0;
     }
 
     public static List<RecipeHolder<RockMeltingRecipe>> orderedRecipes(RecipeManager manager) {
@@ -95,6 +95,14 @@ public final class ForgeboundMeltingBridge {
 
     public static boolean isGenerated(ResourceLocation id) {
         return id.getNamespace().equals(Enthalpy.MOD_ID) && id.getPath().startsWith(PREFIX);
+    }
+
+    public static boolean isAuthored(ResourceLocation id) {
+        return id.getNamespace().equals(Enthalpy.MOD_ID) && id.getPath().startsWith(NATIVE_MELTING);
+    }
+
+    public static boolean isPartRecycling(ResourceLocation id) {
+        return id.getNamespace().equals(Enthalpy.MOD_ID) && id.getPath().startsWith(DATA_RECYCLING);
     }
 
     public static FluidStack output(ServerLevel level, RecipeHolder<RockMeltingRecipe> recipe, ItemStack item) {
@@ -107,7 +115,7 @@ public final class ForgeboundMeltingBridge {
             return FluidStack.EMPTY;
         }
         try {
-            if (recipe.id().getPath().startsWith(DATA_RECYCLING)) {
+            if (isPartRecycling(recipe.id())) {
                 var nativeRecipe = provider.recyclingFor(level, new SingleRecipeInput(item));
                 if (nativeRecipe.isEmpty() || !bridgedId(nativeRecipe.orElseThrow().id(), true).equals(recipe.id())) {
                     return FluidStack.EMPTY;

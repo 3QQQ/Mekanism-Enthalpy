@@ -25,7 +25,13 @@
 
 箱柜使用方块标签 `mekenthalpy:storage_bins`。整合组件 JSON 的 `item_storage_multiplier` 决定箱柜容量倍率，省略时为 1。五档默认值依次为 1.5、2、3、4、6，扩容附魔在组件之后计算。批量弹出组件的 `requests_per_cycle` 包含箱柜的第一笔原生弹出，默认每轮最多 8 笔。`blocked_ticks` 指出口堵塞后的重试间隔，默认 12 刻。
 
-发电机的 `mekenthalpy:mekanism_generators` 方块标签涵盖 MEK Generators、Evolved 和 MoreMachine 对应的原生供电设备。`mekenthalpy:mekanism_renewable_generators` 是其中适用激发场限制器的风力、太阳能和月能机组。太阳能热力发电机需要工作液与冷却剂，使用前一个标签。默认输出线圈的 `energy_export_multiplier` 为 2。
+发电机的 `mekenthalpy:mekanism_generators` 方块标签涵盖 MEK Generators、Evolved、MoreMachine 和 Advanced Generators 的供电设备。`mekenthalpy:mekanism_renewable_generators` 包含其中的风力、太阳能与月能机组，并引用 `mekenthalpy:advanced_solar_generators`。燃气增压、发电效率和月光增幅在匹配标签后还会校验机组是否具有对应的发电结算能力。默认输出线圈的 `energy_export_multiplier` 为 2。 [附属机组清单](buffers-generator-augments.md#附属发电机)
+
+燃气增压增幅的 `gas_burn_rate_multiplier` 默认是 2，接受 1 至 4。可在 `data/mekenthalpy/mekenthalpy/augments/gas_burn_rate_augment.json` 覆盖。MEK 按原有燃料数据和储能空位结算。热力发电机、生物能发电机的燃料罐使用通用流体扩容规则。 [装配与实测](buffers-generator-augments.md#mek-原版燃气与液体发电机)
+
+风光发电增幅的 `renewable_generation_multiplier` 默认 1.25，范围 1 至 2。月光发电增幅的 `moonlight_generation_multiplier` 默认 0.25，范围 0 至 1。它们分别在同目录的 `renewable_generation_augment.json` 与 `moonlight_generation_augment.json` 中配置。多环泵注器已有的 `fuel_duration_multiplier` 也作为生物能发电机每毫桶产电倍率。 [装配与实测](buffers-generator-augments.md#风光月光与生物能发电)
+
+发电效率增幅的 `generator_efficiency_multiplier` 位于 `data/mekenthalpy/mekenthalpy/augments/generator_efficiency_augment.json`，默认 1.25，范围 1 至 1.5。热力发电仍受实际释放热量限制。燃气发电的增益只作用于 `mekanism:ethene`。 [装配与实测](buffers-generator-augments.md#热转电与乙烯增效)
 
 ## 样例
 
@@ -48,8 +54,12 @@
 ## 本地发布检查
 
 - `gradlew.bat build packAuthoringExample` 构建正式 JAR 和独立的样例包。JAR 清单保留原硬依赖及许可，测试用的世界、源码和运行配置留在开发环境。
-- `gradlew.bat runPhase2GameTestServer` 验证默认行为和服务端约束。测试存档与玩家存档独立。
+- `gradlew.bat runPhase2GameTestServer` 运行基础回归。旧耗能和进度用例使用兼容数据，部分有机灌注配方会在测试资源中切换为旧规则。测试存档与玩家存档独立。
+- `gradlew.bat -PprocessingBoostChecks=true runPhase2GameTestServer` 使用正式配方与组件数据，验证放大器、机器加工、原生工厂和分组进出料。附属机组与弹出专项需要对应的依赖与测试命名空间。
+- `gradlew.bat -PholdingChecks=backpacks runPhase2GameTestServer` 验证精妙背包。AE2、附属盘及神化附魔可通过同一入口分组运行。 [扩容测试所需依赖](holding-enchantment.md#运行扩容专项)
 - 保留最终构件的 SHA-256 与验收记录，方便核对整合包中安装的版本。
+
+### 0.1.0-alpha.13 历史验收
 
 | 实测环境 | 结果 |
 | --- | --- |
@@ -66,7 +76,9 @@
 
 ## 0.1.0-alpha.14 增幅管理
 
-双手空着潜行右键打开机器的增幅页。空槽会标明是否解锁，已安装的增幅会标明是否生效。倍率使用服务端当前规则，拿起部件点击对应槽位可安装，空手点击已装部件可取回。装入不适用的物品时，面板显示服务端给出的具体原因。
+普通右键打开机器，从右侧页签进入组件与增幅窗口。空槽会标明是否解锁，已安装的增幅会标明是否生效。倍率使用服务端当前规则，拿起部件点击对应槽位可安装，空手点击已装部件可取回。装入不适用的物品时，面板显示服务端给出的具体原因。
+
+右上角的 `?` 打开这台机器的适用增幅页。服务器在打开期间按实际机型、前置整合组件、已有部件和配置核算状态。悬停图标可查看当前条件，数据包或服务端配置重载、装卸组件或增幅都会刷新列表。
 
 使用 NeoForge `21.1.267` 和 Mekanism `10.7.19` 的独立服务端测试了电力熔炼炉的中文界面和终极助熔回收工厂的英文界面。两台机器都用界面点击完成装卸，确认增幅使每刻能耗降至 80%，整体组件使储能上限升至 150%。错误物品留在鼠标上。运行中停用 MEK 原生机器的 MKE 增幅后，打开的界面切换到仅取回状态，两个部件均能取出。
 

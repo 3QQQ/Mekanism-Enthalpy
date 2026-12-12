@@ -154,22 +154,22 @@ public final class NativeStorageHoldingTest {
                             && MachineUpgrades.installAugment(cube, 0, EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED,
                     "Install real existing parts before the tier migration");
-            test.assertTrue(cube.getEnergyContainer().getMaxEnergy() == 64_000_000
+            test.assertTrue(cube.getEnergyContainer().getMaxEnergy() == 108_000_000
                             && cube.getEnergyContainer().extract(40_000, Action.SIMULATE, AutomationType.INTERNAL) == 8_000,
-                    "The combined limit caps the stack at sixteen times native capacity and leaves the coil rate intact");
+                    "Holding must triple the nine-fold capacity produced by the integral and coil");
             cube.getEnergyContainer().setEnergy(61_000_000);
             var installers = installers();
             for (int i = 0; i < installers.size(); i++) {
                 cube = (TileEntityEnergyCube) upgrade(test, player, pos, installers.get(i));
                 long base = cube.getTier().getMaxEnergy();
-                test.assertTrue(cube.getEnergyContainer().getEnergy() == 61_000_000 && cube.getEnergyContainer().getMaxEnergy() == base * 16,
-                        "Every native tier installer must preserve charge, the Holding cap, and fitted parts");
+                test.assertTrue(cube.getEnergyContainer().getEnergy() == 61_000_000 && cube.getEnergyContainer().getMaxEnergy() == base * 27,
+                        "Every native tier installer must preserve charge, Holding and the fitted parts");
             }
             cube.getEnergyContainer().setEnergy(3_000_000_000L);
             var saved = cube.saveWithFullMetadata(level.registryAccess());
             var persisted = (TileEntityEnergyCube) BlockEntity.loadStatic(pos, cube.getBlockState(), saved, level.registryAccess());
             level.setBlockEntity(persisted);
-            test.assertTrue(persisted.getEnergyContainer().getMaxEnergy() == 4_096_000_000L
+            test.assertTrue(persisted.getEnergyContainer().getMaxEnergy() == 6_912_000_000L
                             && persisted.getEnergyContainer().getEnergy() == 3_000_000_000L,
                     "Chunk data must retain amounts and capacity above Integer.MAX_VALUE");
 

@@ -102,24 +102,52 @@ public final class AdaptivePressingRecipes {
     private static List<RecipeHolder<SolidProcessingRecipe>> explicitRecipes(RecipeManager manager) {
         var sorted = manager.getAllRecipesFor(SolidProcessingRecipe.Kind.PRESSING.type()).stream()
                 .sorted(Comparator.comparing(RecipeHolder::id)).toList();
+        var nativePacking = new HashMap<Packing, ClaimedRecipeInputs>();
+        for (var holder : sorted) {
+            var path = holder.id().getPath();
+            var recipe = holder.value();
+            var operation = operation(recipe);
+            if (operation != null && holder.id().getNamespace().equals(Enthalpy.MOD_ID) && path.startsWith("integration/")
+                    && (path.contains("/press/pack/") || path.contains("/press/unpack/"))) {
+                nativePacking.computeIfAbsent(new Packing(operation.mold(), operation.inputCount()), ignored -> new ClaimedRecipeInputs())
+                        .add(recipe.input().ingredient());
+            }
+        }
         var coverage = new HashMap<Operation, ClaimedRecipeInputs>();
         var catalog = new ArrayList<RecipeHolder<SolidProcessingRecipe>>(sorted.size());
         for (var holder : sorted) {
             var recipe = holder.value();
             var operation = operation(recipe);
+            if (operation != null && holder.id().getNamespace().equals(Enthalpy.MOD_ID)
+                    && holder.id().getPath().startsWith("pressing/foundation_packing/")) {
+                var claimed = nativePacking.get(new Packing(operation.mold(), operation.inputCount()));
+                if (claimed != null) {
+                    var input = recipe.input();
+                    var remaining = claimed.remaining(input.ingredient());
+                    if (remaining == null) {
+                        recipe = recipe.withResumeOnly(true);
+                    } else if (remaining != input.ingredient()) {
+                        recipe = recipe.withInput(new SizedIngredient(remaining, input.count()));
+                    }
+                    operation = operation(recipe);
+                }
+            }
             if (operation != null) {
                 var covered = coverage.computeIfAbsent(operation, ignored -> new ClaimedRecipeInputs());
                 var input = recipe.input().ingredient();
                 if (covered.remaining(input) == null) {
-                    // Keep the ID and processing definition for a batch that already paid for this entry.
-                    var continuation = recipe.withResumeOnly(true);
-                    MaterialRecipeHistory.carryOver(recipe, continuation);
-                    catalog.add(new RecipeHolder<>(holder.id(), continuation));
-                    continue;
+                    recipe = recipe.withResumeOnly(true);
+                } else {
+                    covered.add(input);
                 }
-                covered.add(input);
             }
-            catalog.add(holder);
+            if (recipe == holder.value()) {
+                catalog.add(holder);
+            } else {
+                // Batches paid before a native route claimed their input can still finish under the original definition.
+                MaterialRecipeHistory.keepDefinition(holder.value(), recipe);
+                catalog.add(new RecipeHolder<>(holder.id(), recipe));
+            }
         }
         return List.copyOf(catalog);
     }
@@ -185,6 +213,8 @@ public final class AdaptivePressingRecipes {
 
     private record Operation(Ingredient mold, int inputCount, Item output, DataComponentMap components,
                              int outputCount, int ticks, int energyPerTick, int experience) {}
+
+    private record Packing(Ingredient mold, int inputCount) {}
 
     private record Route(Item item, int count, Item die) {}
 

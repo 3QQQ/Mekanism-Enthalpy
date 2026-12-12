@@ -33,7 +33,7 @@ public final class FluidTransposerBlocks {
             MENUS.register("fluid_transposer", FluidTransposerTile.class);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<FluidTransposerTile>> FACTORY_MENU =
             MENUS.register("fluid_transposing_factory", FluidTransposerTile.class,
-                    (id, inventory, tile) -> FactoryGridLayout.SINGLE_INPUT.createMenu(FluidTransposerBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));
+                    (id, inventory, tile) -> FactoryGridLayout.FLUID_TRANSPOSING.createMenu(FluidTransposerBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));
     public static final BlockRegistryObject<TransposerBlock, BlockItem> BLOCK = Variant.MACHINE.block;
 
     private FluidTransposerBlocks() {

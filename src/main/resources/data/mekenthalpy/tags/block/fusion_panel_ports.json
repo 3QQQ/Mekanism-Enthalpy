@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "mekanismgenerators:fusion_reactor_port", "required": false},
+    {"id": "mekanism_extras:naquadah_reactor_port", "required": false},
+    {"id": "bfr:fusion_reactor_port", "required": false}
+  ]
+}

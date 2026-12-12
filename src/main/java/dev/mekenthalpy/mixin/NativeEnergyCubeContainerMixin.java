@@ -50,7 +50,7 @@ abstract class NativeEnergyCubeContainerMixin extends BasicEnergyContainer imple
         long nativeCapacity = nativeCapacity();
         if (mekenthalpy$onServer()) {
             long upgraded = MachineUpgrades.stats(mekenthalpy$cube).energyCapacity(nativeCapacity);
-            return Holding.capacity(NativeStorageHolding.enchantments(mekenthalpy$cube), nativeCapacity, upgraded);
+            return Holding.capacity(NativeStorageHolding.enchantments(mekenthalpy$cube), upgraded);
         }
         return mekenthalpy$onClient() && mekenthalpy$clientCapacity > 0 ? mekenthalpy$clientCapacity : nativeCapacity;
     }

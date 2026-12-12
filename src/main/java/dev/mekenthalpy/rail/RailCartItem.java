@@ -79,7 +79,7 @@ public final class RailCartItem extends Item implements AugmentableEquipment {
     }
 
     private static int cargoCapacity(ItemStack stack, int base) {
-        return Holding.capacity(stack, base, EquipmentAugment.capacity(base, profile(stack).capacityMultiplier(), stack.get(RailTransport.AUGMENT)));
+        return Holding.capacity(stack, EquipmentAugment.capacity(base, profile(stack).capacityMultiplier(), stack.get(RailTransport.AUGMENT)));
     }
 
     @Override
@@ -179,10 +179,9 @@ public final class RailCartItem extends Item implements AugmentableEquipment {
 
     private boolean fitsWithoutAugment(ItemStack stack, int multiplier) {
         return switch (kind) {
-            case ENERGY -> stack.getOrDefault(RailTransport.ENERGY, 0) <= Holding.capacity(stack, RailTransport.ENERGY_CAPACITY,
-                    multiplier * RailTransport.ENERGY_CAPACITY);
+            case ENERGY -> stack.getOrDefault(RailTransport.ENERGY, 0) <= Holding.capacity(stack, multiplier * RailTransport.ENERGY_CAPACITY);
             case FLUID -> stack.getOrDefault(RailTransport.FLUID, SimpleFluidContent.EMPTY).copy().getAmount()
-                    <= Holding.capacity(stack, RailTransport.FLUID_CAPACITY, multiplier * RailTransport.FLUID_CAPACITY);
+                    <= Holding.capacity(stack, multiplier * RailTransport.FLUID_CAPACITY);
             case UNDERWATER -> true;
         };
     }

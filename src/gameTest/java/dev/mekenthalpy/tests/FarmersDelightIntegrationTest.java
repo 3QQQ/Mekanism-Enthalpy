@@ -41,7 +41,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 
-@GameTestHolder("mekenthalpytest")
+@GameTestHolder("mekenthalpycreateqa")
 @PrefixGameTestTemplate(false)
 public final class FarmersDelightIntegrationTest {
     private static final String MOD = "farmersdelight";
@@ -86,12 +86,14 @@ public final class FarmersDelightIntegrationTest {
                         "The normal upgrade mechanism must accept seed recovery");
             }
             seed(test, tile, seed);
-            tile.energy().setEnergy(240);
+            tile.energy().setEnergy(300);
             tiles.add(tile);
             seeds.add(seed);
         }
         var nativeMke = placeInfuser(test, area.south(2));
         seed(test, nativeMke, stack("mekenthalpy:tomato_seeds", 1));
+        test.assertTrue(port(test, nativeMke, RelativeSide.RIGHT).insertItem(0, new ItemStack(Items.BONE_MEAL), false).isEmpty(),
+                "The legacy native tomato fixture must accept its required bone meal");
         nativeMke.energy().setEnergy(2_400);
 
         test.runAfterDelay(13, () -> {
@@ -104,9 +106,10 @@ public final class FarmersDelightIntegrationTest {
                 int harvest = sample.getInt("harvest");
                 test.assertTrue(work.getString("recipe").equals(id("organic_infusing/" + crop.name()).toString())
                                 && work.getInt("ticks") == 10 && tile.energy().getEnergy() == 0
-                                && (harvest == 3 || crop.name().equals("onion") && harvest == 4)
+                                && work.getString("catalyst").isEmpty()
+                                && (harvest == 2 || crop.name().equals("onion") && harvest == 3)
                                 && (!crop.returnSeed() || sample.getInt("seed_return") >= 1),
-                        "The saved first ten ticks must use the optional crop and real bone meal catalyst for " + crop.name());
+                        "The sample and ten paid ticks must come from an unfertilized crop: " + crop.name());
                 var restored = (OrganicInfuserTile) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), saved,
                         level.registryAccess());
                 level.setBlockEntity(restored);
@@ -114,7 +117,7 @@ public final class FarmersDelightIntegrationTest {
                         "Reading the save must keep the exact harvest, seed, byproduct and nutrient decisions");
                 tiles.set(i, restored);
                 samples.add(sample);
-                restored.energy().setEnergy(1_680);
+                restored.energy().setEnergy(2_100);
             }
         });
 
@@ -129,8 +132,7 @@ public final class FarmersDelightIntegrationTest {
                                 && ItemStack.matches(outputs.getStackInSlot(1), item(crop.seed(), sample.getInt("seed_return")))
                                 && ItemStack.matches(outputs.getStackInSlot(2), item("rotten_tomato", sample.getInt("byproduct")))
                                 && ItemStack.matches(port(test, tile, RelativeSide.LEFT).getStackInSlot(0), seedRemainder)
-                                && port(test, tile, RelativeSide.RIGHT).getStackInSlot(0).getCount()
-                                    == (sample.getBoolean("consume_nutrient") ? 0 : 1)
+                                && port(test, tile, RelativeSide.RIGHT).getStackInSlot(0).isEmpty()
                                 && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0
                                 && tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths") == 15,
                         "The original IDs and exact saved results must settle once for " + crop.name());
@@ -138,7 +140,7 @@ public final class FarmersDelightIntegrationTest {
             test.assertTrue(ItemStack.matches(port(test, nativeMke, RelativeSide.FRONT).getStackInSlot(0), stack("mekenthalpy:tomato", 1))
                             && nativeMke.energy().getEnergy() == 0,
                     "The original MKE seed must still produce the original tomato with the old cost");
-            LogUtils.getLogger().info("MKE_FD_QA: all four actual crops completed with their saved results");
+            LogUtils.getLogger().info("MKE_FD_QA: all four cultures settled saved samples without fertilizer");
             test.succeed();
         });
     }
@@ -209,9 +211,8 @@ public final class FarmersDelightIntegrationTest {
         var water = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, tile.getBlockPos(),
                 RelativeSide.BACK.getDirection(tile.getDirection()));
         test.assertTrue(port(test, tile, RelativeSide.LEFT).insertItem(0, input.copy(), false).isEmpty()
-                        && port(test, tile, RelativeSide.RIGHT).insertItem(0, new ItemStack(Items.BONE_MEAL), false).isEmpty()
                         && water != null && water.fill(new FluidStack(Fluids.WATER, 250), FluidAction.EXECUTE) == 250,
-                "The real crop, catalyst and water must enter through the native ports");
+                "The real crop and water must enter through native ports");
     }
 
     private static IItemHandler port(GameTestHelper test, TileEntityMekanism tile, RelativeSide side) {

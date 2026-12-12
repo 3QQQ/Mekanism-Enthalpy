@@ -49,7 +49,7 @@ public final class NativeTankCapacity {
             var stats = MachineUpgrades.stats(tile);
             upgraded = kind == NativeStorageHolding.Kind.FLUID ? stats.processingFluidCapacity((int) base) : stats.processingChemicalCapacity(base);
         }
-        long result = Holding.capacity(NativeStorageHolding.enchantments(tile), base, upgraded);
+        long result = Holding.capacity(NativeStorageHolding.enchantments(tile), upgraded);
         return kind == NativeStorageHolding.Kind.FLUID ? Math.min(Integer.MAX_VALUE, result) : result;
     }
 
@@ -63,7 +63,7 @@ public final class NativeTankCapacity {
 
     public static long carried(ItemStack stack, long base) {
         long upgraded = MachineUpgrades.carriedTankCapacity(stack, base);
-        return Holding.capacity(stack, base, upgraded);
+        return Holding.capacity(stack, upgraded);
     }
 
     public static int carried(ItemStack stack, int base) {

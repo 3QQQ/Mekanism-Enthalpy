@@ -7,6 +7,7 @@ import dev.mekenthalpy.machine.CombustionDynamoBlocks;
 import dev.mekenthalpy.machine.CombustionDynamoTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks.Variant;
 import dev.mekenthalpy.machine.SolidProcessorTile;
+import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
 import java.util.ArrayList;
@@ -297,7 +298,7 @@ public final class PressCatalogTest {
     static void verifyNativePacking(GameTestHelper test, String folder, int pairsExpected, int height) {
         var level = test.getLevel();
         var manager = level.getRecipeManager();
-        var allPressRules = manager.getAllRecipesFor(Kind.PRESSING.type());
+        var allPressRules = AdaptivePressingRecipes.recipes(manager);
         var craftingRecipes = manager.getAllRecipesFor(RecipeType.CRAFTING);
         var pack = allPressRules.stream().filter(entry -> entry.id().getPath().startsWith(folder + "pack/")).toList();
         test.assertTrue(pack.size() == pairsExpected && allPressRules.stream()

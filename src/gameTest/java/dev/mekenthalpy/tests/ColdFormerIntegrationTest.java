@@ -73,6 +73,26 @@ public final class ColdFormerIntegrationTest {
         });
     }
 
+    @GameTest(template = "phase2", timeoutTicks = 70)
+    public static void factoryBucketWaitsForACompatibleTankAndReturnsTheContainer(GameTestHelper test) {
+        var tile = place(test, Variant.BASIC);
+        var slot = tile.getInventorySlots(null).get(ColdFormerTile.inletContainerIndex(tile.lineCount()));
+        slot.setStack(new ItemStack(Items.WATER_BUCKET));
+        tile.liquid().setStack(new FluidStack(Fluids.LAVA, 250));
+        test.runAfterDelay(4, () -> {
+            test.assertTrue(slot.getStack().is(Items.WATER_BUCKET) && tile.liquid().getFluid().getFluid() == Fluids.LAVA
+                            && tile.liquid().getFluidAmount() == 250,
+                    "An incompatible filled bucket and the existing lava must both stay intact");
+            tile.liquid().setEmpty();
+            test.runAfterDelay(4, () -> {
+                test.assertTrue(slot.getStack().is(Items.BUCKET) && slot.getCount() == 1
+                                && FluidStack.matches(tile.liquid().getFluid(), new FluidStack(Fluids.WATER, 1_000)),
+                        "The matching shared inlet must take exactly one bucket and return it to the same slot");
+                test.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "phase2", timeoutTicks = 166)
     public static void theSharedMoltenFeedAndBlockedOutputsAreSettledExactlyOnce(GameTestHelper test) {
         var tile = place(test, Variant.ULTIMATE);
@@ -149,6 +169,12 @@ public final class ColdFormerIntegrationTest {
                     assertStored(test, current, paid, remaining);
                     test.assertTrue(current.lineCount() == tiers.get(i).lines() && current.liquid().getCapacity() == 8_000 * current.lineCount(),
                             "A factory must get the new tier count and its shared capacity");
+                    var bucket = current.getInventorySlots(null).get(ColdFormerTile.inletContainerIndex(current.lineCount()));
+                    if (i == 0) {
+                        bucket.setStack(new ItemStack(Items.BUCKET));
+                    } else {
+                        test.assertTrue(bucket.getStack().is(Items.BUCKET), "Upgrade must move the inlet container past the new output lanes");
+                    }
                 }
                 upgraded = (ColdFormerTile) test.getLevel().getBlockEntity(pos);
             } finally {
@@ -157,6 +183,8 @@ public final class ColdFormerIntegrationTest {
 
             var restored = readRegion(test, upgraded);
             assertStored(test, restored, paid, remaining);
+            test.assertTrue(restored.getInventorySlots(null).get(ColdFormerTile.inletContainerIndex(restored.lineCount())).getStack().is(Items.BUCKET),
+                    "The inlet container must survive region readback alongside the pending batch");
             test.getLevel().setBlockEntity(restored);
             test.runAfterDelay(60, () -> {
                 assertBasalt(test, restored, 0);

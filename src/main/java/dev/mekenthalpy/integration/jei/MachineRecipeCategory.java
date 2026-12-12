@@ -13,6 +13,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -84,7 +85,8 @@ final class MachineRecipeCategory implements IRecipeCategory<RecipePage> {
                 slot.addItemStacks(entry.items());
             }
             if (entry.tooltip() != null) {
-                slot.addRichTooltipCallback((view, tips) -> tips.add(entry.tooltip()));
+                slot.addRichTooltipCallback((view, tips) -> entry.tooltip().apply(view.getDisplayedItemStack().orElse(ItemStack.EMPTY))
+                        .forEach(tips::add));
             }
         }
     }

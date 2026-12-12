@@ -10,10 +10,20 @@ import dev.mekenthalpy.rail.RailMinecart;
 import dev.mekenthalpy.rail.RailTransport;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.IMekanismChemicalHandler;
+import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.fluid.IMekanismFluidHandler;
+import mekanism.common.registries.MekanismChemicals;
+import mekanism.common.registries.MekanismFluids;
+import mekanism.common.registries.MekanismItems;
+import mekanism.common.util.StorageUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,6 +45,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -91,13 +102,170 @@ public final class HoldingTest {
             test.assertTrue(storage.getMaxEnergyStored() == 6_000_000 && storage.getEnergyStored() == 0
                             && storage.receiveEnergy(40_000, true) == 12_000 && storage.getEnergyStored() == 0,
                     "Holding IV must triple the coil-adjusted capacity without charging the item or changing the rate");
-            test.assertTrue(!holding.value().canEnchant(PortableEquipment.SATCHEL.toStack()),
-                    "Inventory-only satchels are outside the released enchantment's coverage");
+            test.assertTrue(!holding.value().canEnchant(new ItemStack(Items.CHEST)),
+                    "The vanilla chest has no compatible capacity implementation");
             test.succeed();
         } finally {
             player.closeContainer();
             level.getServer().getPlayerList().remove(player);
         }
+    }
+
+    @GameTest(template = "phase2", batch = "holdingNativeMenus")
+    public static void nativeGearEnchantsAndUsesItsActualStorageCapacities(GameTestHelper test) {
+        var level = test.getLevel();
+        var holding = enchantment(test);
+        var protection = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.PROTECTION);
+        var player = InnovationEquipmentTest.player(test);
+        try {
+            player.giveExperienceLevels(40);
+            test.setBlock(CENTER, Blocks.ANVIL);
+            var anvil = new AnvilMenu(44, player.getInventory(), ContainerLevelAccess.create(level, test.absolutePos(CENTER)));
+            player.containerMenu = anvil;
+            var gear = BuiltInRegistries.ITEM.getTag(Holding.NATIVE_EQUIPMENT).orElseThrow();
+            test.assertTrue(gear.size() == 19, "All nineteen native portable items must be registered in the Holding tag");
+            for (var entry : gear) {
+                var input = new ItemStack(entry.value());
+                String name = BuiltInRegistries.ITEM.getKey(entry.value()).toString();
+                test.assertTrue(input.isEnchantable() && input.getEnchantmentValue() > 0 && input.isPrimaryItemFor(holding),
+                        "The enchanting table must allow Holding on " + name);
+                anvil.getSlot(0).set(input);
+                anvil.getSlot(1).set(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(holding, 4)));
+                var result = anvil.getSlot(2).getItem().copy();
+                test.assertTrue(!result.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(holding, result) == 4,
+                        "The vanilla anvil must apply Holding IV to " + name);
+                boolean checked = false;
+                var energy = StorageUtils.getEnergyContainer(input, 0);
+                if (energy != null) {
+                    var expanded = StorageUtils.getEnergyContainer(result, 0);
+                    test.assertTrue(expanded.getMaxEnergy() == 3 * energy.getMaxEnergy(), "Actual stored energy capacity must triple: " + name);
+                    checked = true;
+                }
+                var chemical = input.getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item());
+                if (chemical != null) {
+                    var expanded = result.getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item());
+                    test.assertTrue(expanded.getChemicalTankCapacity(0) == 3 * chemical.getChemicalTankCapacity(0),
+                            "Actual chemical capacity must triple: " + name);
+                    checked = true;
+                }
+                var fluid = input.getCapability(Capabilities.FluidHandler.ITEM);
+                if (fluid != null) {
+                    var expanded = result.getCapability(Capabilities.FluidHandler.ITEM);
+                    test.assertTrue(expanded.getTankCapacity(0) == 3 * fluid.getTankCapacity(0), "Actual fluid capacity must triple: " + name);
+                    checked = true;
+                }
+                test.assertTrue(checked, "A supported item must expose a real capacity: " + name);
+            }
+            test.assertTrue(!MekanismItems.MEKASUIT_HELMET.asStack().supportsEnchantment(protection),
+                    "Expanding a MekaSuit's battery must not unlock vanilla protective enchantments");
+            test.succeed();
+        } finally {
+            player.closeContainer();
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    @GameTest(template = "phase2", batch = "holdingNativeMenus")
+    public static void removingHoldingKeepsExcessNativeEnergyGasAndFluidAccessible(GameTestHelper test) {
+        var level = test.getLevel();
+        var holding = enchantment(test);
+        var player = InnovationEquipmentTest.player(test);
+        try {
+            test.setBlock(CENTER, Blocks.GRINDSTONE);
+            var tablet = MekanismItems.ENERGY_TABLET.asStack();
+            long baseEnergy = StorageUtils.getEnergyContainer(tablet, 0).getMaxEnergy();
+            tablet.enchant(holding, 4);
+            StorageUtils.getEnergyContainer(tablet, 0).setEnergy(2 * baseEnergy);
+            var battery = StorageUtils.getEnergyContainer(disenchant(test, player, tablet), 0);
+            test.assertTrue(battery.getMaxEnergy() == baseEnergy && battery.getEnergy() == 2 * baseEnergy
+                            && battery.insert(1, Action.SIMULATE, AutomationType.MANUAL) == 1
+                            && battery.extract(1, Action.EXECUTE, AutomationType.MANUAL) == 1
+                            && battery.getEnergy() == 2 * baseEnergy - 1,
+                    "A plain tablet must retain its entire previous charge and discharge above its limit");
+
+            var jetpack = MekanismItems.JETPACK.asStack();
+            long baseGas = chemicalTank(jetpack).getCapacity();
+            jetpack.enchant(holding, 4);
+            var gas = chemicalTank(jetpack);
+            var hydrogen = MekanismChemicals.HYDROGEN.asStack(2 * baseGas);
+            test.assertTrue(gas.insert(MekanismChemicals.OXYGEN.asStack(1), Action.SIMULATE, AutomationType.MANUAL).getAmount() == 1
+                            && gas.insert(hydrogen, Action.EXECUTE, AutomationType.MANUAL).isEmpty(),
+                    "The original jetpack's hydrogen filter must govern its expanded input");
+            gas = chemicalTank(disenchant(test, player, jetpack));
+            test.assertTrue(gas.getCapacity() == baseGas && gas.getStack().getAmount() == 2 * baseGas
+                            && gas.insert(hydrogen.copyWithAmount(1), Action.SIMULATE, AutomationType.MANUAL).getAmount() == 1
+                            && gas.extract(1, Action.EXECUTE, AutomationType.MANUAL).getAmount() == 1
+                            && gas.getStack().getAmount() == 2 * baseGas - 1,
+                    "A plain jetpack must keep and use its excess hydrogen without accepting more");
+
+            var canteen = MekanismItems.CANTEEN.asStack();
+            int baseFluid = fluidTank(canteen).getCapacity();
+            canteen.enchant(holding, 4);
+            var fluid = fluidTank(canteen);
+            var paste = MekanismFluids.NUTRITIONAL_PASTE.asStack(2 * baseFluid);
+            test.assertTrue(fluid.insert(new FluidStack(Fluids.WATER, 1), Action.SIMULATE, AutomationType.MANUAL).getAmount() == 1
+                            && fluid.insert(paste, Action.EXECUTE, AutomationType.MANUAL).isEmpty(),
+                    "The original canteen must accept its expanded paste volume and still reject water");
+            fluid = fluidTank(disenchant(test, player, canteen));
+            test.assertTrue(fluid.getCapacity() == baseFluid && fluid.getFluidAmount() == 2 * baseFluid
+                            && fluid.insert(paste.copyWithAmount(1), Action.SIMULATE, AutomationType.MANUAL).getAmount() == 1
+                            && fluid.extract(1, Action.EXECUTE, AutomationType.MANUAL).getAmount() == 1
+                            && fluid.getFluidAmount() == 2 * baseFluid - 1,
+                    "A plain canteen must keep and use its excess paste without accepting more");
+            test.succeed();
+        } finally {
+            player.closeContainer();
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    @GameTest(template = "phase2", batch = "holdingNativeMenus")
+    public static void enchantedQuiverStoresAndRecoversMoreThanThePreviousArrowLimit(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = InnovationEquipmentTest.player(test);
+        try {
+            var quiver = InnovationItems.QUIVER.toStack();
+            var item = InnovationItems.QUIVER.get();
+            test.assertTrue(item.installIntegral(level, quiver, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack())
+                    == MachineUpgrades.InstallResult.INSTALLED, "A reinforced quiver must accept the real integral component");
+            quiver.enchant(enchantment(test), 4);
+            player.setItemInHand(InteractionHand.MAIN_HAND, quiver);
+            int loaded = 0;
+            for (int stack = 0; stack < 12; stack++) {
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW, 64));
+                item.use(level, player, InteractionHand.MAIN_HAND);
+                loaded += 64 - player.getOffhandItem().getCount();
+            }
+            test.assertTrue(loaded == 720, "Reinforced Holding IV must store exactly 720 ordinary arrows");
+            var loadedQuiver = ItemStack.parse(level.registryAccess(), quiver.save(level.registryAccess())).orElseThrow();
+            test.setBlock(CENTER, Blocks.GRINDSTONE);
+            var reduced = disenchant(test, player, loadedQuiver);
+            player.setItemInHand(InteractionHand.MAIN_HAND, reduced);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW));
+            item.use(level, player, InteractionHand.MAIN_HAND);
+            test.assertTrue(player.getOffhandItem().getCount() == 1, "An overfilled quiver must reject additional arrows");
+            int recovered = 0;
+            for (int stack = 0; stack < 12; stack++) {
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                item.use(level, player, InteractionHand.MAIN_HAND);
+                recovered += player.getOffhandItem().getCount();
+            }
+            test.assertTrue(recovered == loaded, "Readback and grindstone removal must preserve every arrow");
+            test.succeed();
+        } finally {
+            player.closeContainer();
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    private static IChemicalTank chemicalTank(ItemStack stack) {
+        var handler = (IMekanismChemicalHandler) stack.getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item());
+        return handler.getChemicalTank(0, null);
+    }
+
+    private static IExtendedFluidTank fluidTank(ItemStack stack) {
+        var handler = (IMekanismFluidHandler) stack.getCapability(Capabilities.FluidHandler.ITEM);
+        return handler.getFluidTank(0, null);
     }
 
     @GameTest(template = "phase2", batch = "holdingGrindstone")
@@ -121,16 +289,16 @@ public final class HoldingTest {
                     "Disenchanting must preserve over-capacity liquid, close the inlet, and permit discharge");
 
             var crystal = PortableEquipment.EXPERIENCE_CRYSTAL.toStack();
-            crystal.enchant(holding, 4);
-            var xp = new FluidStack(ExperienceFluid.SOURCE.get(), 600_000);
+            crystal.enchant(holding, 32);
+            var xp = new FluidStack(ExperienceFluid.SOURCE.get(), 3_400_000);
             var xpTank = crystal.getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(xpTank.getTankCapacity(0) == 600_000 && xpTank.fill(xp, FluidAction.EXECUTE) == 600_000,
-                    "Holding IV must allow exactly 30000 complete XP points in the crystal");
+            test.assertTrue(xpTank.getTankCapacity(0) == 3_400_000 && xpTank.fill(xp, FluidAction.EXECUTE) == 3_400_000,
+                    "Holding XXXII must allow exactly 170000 complete XP points in the crystal");
             var plainXp = InnovationEquipmentTest.reload(test, disenchant(test, player, crystal));
             var oldCapacity = plainXp.getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(oldCapacity.getTankCapacity(0) == 200_000 && oldCapacity.getFluidInTank(0).getAmount() == 600_000
+            test.assertTrue(oldCapacity.getTankCapacity(0) == 200_000 && oldCapacity.getFluidInTank(0).getAmount() == 3_400_000
                             && oldCapacity.fill(xp, FluidAction.SIMULATE) == 0 && oldCapacity.fill(xp, FluidAction.EXECUTE) == 0
-                            && oldCapacity.drain(400_000, FluidAction.EXECUTE).getAmount() == 400_000
+                            && oldCapacity.drain(3_200_000, FluidAction.EXECUTE).getAmount() == 3_200_000
                             && oldCapacity.getFluidInTank(0).getAmount() == 200_000,
                     "Excess XP must retain exactly its value on readback and be withdrawable in whole units");
             test.succeed();
@@ -182,10 +350,10 @@ public final class HoldingTest {
             kind.item().setHardened(item, true);
             test.assertTrue(MachineUpgrades.installEquipmentAugment(level, item, 0, EnthalpyItems.FLUID_CAPACITY_AUGMENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED, "Install the existing fluid expansion before enchantment");
-            item.enchant(holding, 4);
-            var water = new FluidStack(Fluids.WATER, 200_000);
+            item.enchant(holding, 32);
+            var water = new FluidStack(Fluids.WATER, 1_500_000);
             var tank = item.getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(tank.getTankCapacity(0) == 288_000 && tank.fill(water, FluidAction.EXECUTE) == 200_000,
+            test.assertTrue(tank.getTankCapacity(0) == 1_632_000 && tank.fill(water, FluidAction.EXECUTE) == 1_500_000,
                     "The cart item must store holding-adjusted fluid cargo");
             level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(pos, Blocks.RAIL.defaultBlockState());
@@ -199,13 +367,13 @@ public final class HoldingTest {
             var reloaded = kind.type().create(level);
             reloaded.load(nbt);
             level.addFreshEntity(reloaded);
-            test.assertTrue(FluidStack.matches(reloaded.tank().getFluid(), water) && reloaded.tank().getCapacity() == 288_000,
+            test.assertTrue(FluidStack.matches(reloaded.tank().getFluid(), water) && reloaded.tank().getCapacity() == 1_632_000,
                     "The entity must recover both capacity and all paid fluid from its saved form");
             reloaded.destroy(kind.item());
             var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1));
             test.assertTrue(drops.size() == 1, "Dismantling must drop exactly one cart with its cargo");
             var drop = InnovationEquipmentTest.reload(test, drops.getFirst().getItem());
-            test.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(holding, drop) == 4
+            test.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(holding, drop) == 32
                             && FluidStack.matches(drop.getCapability(Capabilities.FluidHandler.ITEM).getFluidInTank(0), water),
                     "The original enchantment and entire cargo must move back into the same item");
             var energyCart = new ItemStack(RailTransport.Cart.ENERGY.item());

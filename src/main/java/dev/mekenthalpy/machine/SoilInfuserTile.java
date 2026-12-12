@@ -41,11 +41,10 @@ public final class SoilInfuserTile extends EnthalpyConfigurableTile implements M
 
     SoilInfuserTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
-        var input = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
-        input.setDataType(DataType.INPUT, RelativeSide.BACK);
-        input.setDataType(DataType.INPUT, RelativeSide.BOTTOM);
+        setupEnergyInput(energy);
         var items = configComponent.getConfig(TransmissionType.ITEM);
         items.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, chargingSlot));
+        items.setCanEject(false);
         items.setDataType(DataType.ENERGY, RelativeSide.RIGHT);
         ejectorComponent = new TileComponentEjector(this);
     }

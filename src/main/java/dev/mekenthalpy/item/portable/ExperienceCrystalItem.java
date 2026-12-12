@@ -19,8 +19,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 
 public final class ExperienceCrystalItem extends Item {
     static final int CAPACITY = 10_000;
-    static final int MAX_STORED = CAPACITY * 16;
     private static final int FLUID_PER_POINT = ExperienceFluid.MILLIBUCKETS_PER_POINT;
+    static final int MAX_STORED = Integer.MAX_VALUE / FLUID_PER_POINT;
 
     ExperienceCrystalItem() {
         super(new Properties().stacksTo(1));
@@ -37,7 +37,7 @@ public final class ExperienceCrystalItem extends Item {
     }
 
     private static int capacity(ItemStack stack) {
-        return Holding.capacity(stack, CAPACITY, CAPACITY);
+        return Math.min(MAX_STORED, Holding.capacity(stack, CAPACITY));
     }
 
     private static int room(ItemStack stack, int stored) {

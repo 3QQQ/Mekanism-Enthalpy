@@ -12,6 +12,8 @@ import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.content.blocktype.FactoryType;
@@ -222,18 +224,20 @@ public final class ProcessingThroughputTest {
         int rounds = stats.processingOperations(tile, 80);
         long fee = stats.processingEnergyPerTick(tile, 80, MekanismUtils.getEnergyPerTick(tile, 40));
         test.assertTrue(rounds == 9 && fee == 4686, "The brine recipe must have nine paid batches and the expected rate");
-        int originalWater = tile.tank(0, 1).getCapacity() - 750;
-        tile.tank(0, 1).setStack(new FluidStack(Fluids.WATER, originalWater));
-        tile.tank(0, 0).setStack(MekanismFluids.BRINE.asStack(4_000));
-        tile.tank(1, 0).setStack(MekanismFluids.BRINE.asStack(10_000));
+        int capacity = tile.fluidPort(1).getCapacity();
+        tile.fluidPort(1).setStack(new FluidStack(Fluids.WATER, capacity - 750));
+        tile.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(14_000));
         tile.energy().setEnergy(12 * fee);
         tick(test, tile);
-        test.assertTrue(tile.tank(0, 0).getFluidAmount() == 3_000 && tile.tank(0, 1).getFluidAmount() == originalWater + 750
-                        && tile.tank(0, 2).getFluidAmount() == 250 && tile.tank(1, 0).getFluidAmount() == 1_000
-                        && tile.tank(1, 1).getFluidAmount() == 6_750 && tile.tank(1, 2).getFluidAmount() == 2_250
-                        && tile.energy().getEnergy() == 2 * fee,
-                "Only the ten output batches that fit should commit, independent of the blocked output");
-        LogUtils.getLogger().info("MKE_BATCH_FRACTIONATOR_OK 1+9 paid batches at {} J each, all three fluid quantities conserved", fee);
+        test.assertTrue(tile.fluidPort(0).getFluidAmount() == 13_000 && tile.fluidPort(1).getFluidAmount() == capacity
+                        && tile.fluidPort(2).getFluidAmount() == 250 && tile.energy().getEnergy() == 11 * fee,
+                "Only the single batch that fits the shared light output may pay or consume input");
+        tile.fluidPort(1).extract(6_750, Action.EXECUTE, AutomationType.INTERNAL);
+        tick(test, tile);
+        test.assertTrue(tile.fluidPort(0).getFluidAmount() == 4_000 && tile.fluidPort(1).getFluidAmount() == capacity
+                        && tile.fluidPort(2).getFluidAmount() == 2_500 && tile.energy().getEnergy() == 2 * fee,
+                "Releasing space must resume exactly nine further batches in the shared outlet");
+        LogUtils.getLogger().info("MKE_BATCH_FRACTIONATOR_OK 1+9 paid batches at {} J each across two ticks", fee);
         test.succeed();
     }
 

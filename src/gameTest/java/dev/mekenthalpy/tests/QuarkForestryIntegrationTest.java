@@ -14,7 +14,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
@@ -67,9 +66,8 @@ public final class QuarkForestryIntegrationTest {
             level.setBlockAndUpdate(pos, OrganicInfuserBlocks.Variant.MACHINE.block().defaultBlockState());
             var infuser = (OrganicInfuserTile) level.getBlockEntity(pos);
             infuser.getInventorySlots(null).get(0).setStack(stack(azalea ? "minecraft:" + tree : "quark:" + tree + "_sapling", 1));
-            infuser.getInventorySlots(null).get(1).setStack(new ItemStack(Items.BONE_MEAL));
             infuser.liquid().setStack(new FluidStack(Fluids.WATER, 750));
-            infuser.energy().setEnergy(80 * (azalea ? 79 : 72));
+            infuser.energy().setEnergy(80 * (azalea ? 98 : 90));
             crops.add(infuser);
         }
         test.runAfterDelay(95, () -> {
@@ -79,9 +77,10 @@ public final class QuarkForestryIntegrationTest {
                 String wood = azalea ? "azalea" : tree.equals("ancient") ? "ancient" : "blossom";
                 var machine = crops.get(i);
                 var slots = machine.getInventorySlots(null);
-                test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(2).getStack(), stack("quark:" + wood + "_log", 9))
+                test.assertTrue(slots.getFirst().isEmpty() && slots.get(1).isEmpty()
+                                && ItemStack.matches(slots.get(2).getStack(), stack("quark:" + wood + "_log", 6))
                                 && machine.liquid().isEmpty() && machine.energy().getEnergy() == 0,
-                        "Expected nine Quark logs from " + tree + ", got " + slots.get(2).getStack());
+                        "Expected six Quark logs without fertilizer from " + tree + ", got " + slots.get(2).getStack());
             }
         });
         test.runAfterDelay(225, () -> {
@@ -94,7 +93,7 @@ public final class QuarkForestryIntegrationTest {
                                 && slots.get(2).getStack().is(MekanismItems.SAWDUST.get()) && dust >= 1 && dust <= 2
                                 && saw.getEnergyContainer().getEnergy() == 0, "Incorrect Quark wood settlement for " + wood);
             }
-            LogUtils.getLogger().info("MKE_QUARK_QA: eight cultivation recipes and all three native sawmill families settled");
+            LogUtils.getLogger().info("MKE_QUARK_QA: eight cultivation recipes settled without fertilizer and all three sawmill families settled");
             test.succeed();
         });
     }
