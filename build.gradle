@@ -1,0 +1,211 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.143'
+    id 'idea'
+}
+
+group = 'dev.mekenthalpy'
+version = mod_version
+base.archivesName = 'mekenthalpy-forge-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+def profile = providers.gradleProperty('phase7Profile').getOrElse('')
+if (!(profile in ['', 'bare', 'foundation', 'thermal', 'addons', 'magic'])) {
+    throw new GradleException("Unknown phase7Profile '${profile}'. Use bare, foundation, thermal, addons or magic.")
+}
+def phase7Checks = !profile.empty || providers.gradleProperty('phase7Checks').getOrElse('false').toBoolean()
+def withExpansion = phase7Checks && !(profile in ['bare', 'foundation'])
+def soakTicks = providers.gradleProperty('phase7SoakTicks').orNull
+if (soakTicks != null && (!withExpansion || !soakTicks.isInteger() || !(soakTicks.toInteger() in 100..144000))) {
+    throw new GradleException('Use phase7SoakTicks=100..144000 with a thermal, addons or magic test profile.')
+}
+def addonChecks = profile in ['addons', 'magic']
+def dynamicsChecks = withExpansion && (!profile.empty || providers.gradleProperty('phase7DynamicsChecks').getOrElse('false').toBoolean())
+def generatorChecks = withExpansion && (!profile.empty || providers.gradleProperty('phase7GeneratorChecks').getOrElse('false').toBoolean())
+def testRoot = profile.empty ? file('run/phase7-tests') : file("run/phase7-qa/${profile}")
+if (soakTicks != null) {
+    testRoot = new File(testRoot, 'soak')
+}
+def clientFixture = 'phase7-upgrade-check'
+def clientRoot = new File(testRoot, 'client')
+def clientChecks = profile in ['thermal', 'magic']
+if (!profile.empty) {
+    layout.buildDirectory.set(file("build/phase7-qa/${profile}"))
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://modmaven.dev/' } }
+        filter { includeGroup('mekanism') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://nexus.covers1624.net/repository/cofh-releases/' } }
+        filter { includeGroup('com.teamcofh') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.blamejared.com' } }
+        filter { includeModule('mezz.jei', 'jei-1.20.1-common-api') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter {
+            includeModule('maven.modrinth', 't8bmWGI2')
+            includeModule('maven.modrinth', 'OFVYKsAk')
+            if (addonChecks) {
+                ['ZUDRV4lN', '6n6toXVb', 'BLOykUqo', 'HUZkxNTQ', 'qDJXZJTz',
+                 'sbJh4AZw', '692GClaE', 'vvuO3ImH', '8BmcQJ2H', 'PuyPazRT'].each { includeModule('maven.modrinth', it) }
+            }
+        }
+    }
+    if (addonChecks) {
+        exclusiveContent {
+            forRepository { maven { url = 'https://cursemaven.com' } }
+            filter { includeGroup('curse.maven') }
+        }
+    }
+}
+
+def mekanismArtifact = 'mekanism:Mekanism:1.20.1-10.4.16.80'
+def thermalCoreArtifact = 'com.teamcofh:thermal_core:1.20.1-11.0.6.24'
+def cofhArtifact = 'com.teamcofh:cofh_core:1.20.1-11.0.2.56'
+def dynamicsArtifact = 'maven.modrinth:t8bmWGI2:KaJ5ADIU'
+def mixinBootstrap = tasks.register('mixinBootstrap', Jar) {
+    archiveFileName = 'mke-forge-mixin-config.jar'
+    destinationDirectory = layout.buildDirectory.dir('mixin-bootstrap')
+    from('src/main/resources') { include 'mekenthalpy.forge.mixins.json' }
+}
+
+dependencies {
+    modCompileOnly(mekanismArtifact) { transitive = false }
+    modCompileOnly(thermalCoreArtifact) { transitive = false }
+    modCompileOnly(cofhArtifact) { transitive = false }
+    modCompileOnly(dynamicsArtifact) { transitive = false }
+    compileOnly('mezz.jei:jei-1.20.1-common-api:15.20.0.116') { transitive = false }
+    if (phase7Checks) {
+        runtimeOnly(files(mixinBootstrap))
+        modRuntimeOnly(mekanismArtifact) { transitive = false }
+    }
+    if (phase7Checks && profile != 'bare') {
+        modRuntimeOnly(cofhArtifact) { transitive = false }
+        modRuntimeOnly(thermalCoreArtifact) { transitive = false }
+        modRuntimeOnly('com.teamcofh:thermal_foundation:1.20.1-11.0.6.70') { transitive = false }
+    }
+    if (withExpansion) {
+        modRuntimeOnly('com.teamcofh:thermal_expansion:1.20.1-11.0.1.29') { transitive = false }
+        if (generatorChecks) {
+            modRuntimeOnly('maven.modrinth:OFVYKsAk:Th4Czz4N') { transitive = false }
+        }
+        if (dynamicsChecks) {
+            modRuntimeOnly(dynamicsArtifact) { transitive = false }
+        }
+    }
+    if (addonChecks) {
+        modRuntimeOnly('maven.modrinth:ZUDRV4lN:dsous8H5') { transitive = false } // Better Fusion
+        modRuntimeOnly('maven.modrinth:6n6toXVb:fVzB5eJ2') { transitive = false } // Iglee's Library
+        modRuntimeOnly('maven.modrinth:BLOykUqo:Yy9FqmOi') { transitive = false } // Evolved Mekanism
+        modRuntimeOnly('maven.modrinth:HUZkxNTQ:9T6CetkG') { transitive = false } // Mekanism Extras
+        modRuntimeOnly('maven.modrinth:qDJXZJTz:PQ3IlR98') { transitive = false } // More Machine
+        modRuntimeOnly('curse.maven:compact-mekanism-machines-1161015:7388773') { transitive = false }
+        modRuntimeOnly('curse.maven:compact-mekanism-machines-plus-1329766:7167376') { transitive = false }
+        modRuntimeOnly('curse.maven:mekanism-magic-1660500:8728751') { transitive = false }
+    }
+    if (profile == 'magic') {
+        modRuntimeOnly('maven.modrinth:sbJh4AZw:hs5pHmiU') { transitive = false } // Occultism
+        modRuntimeOnly('maven.modrinth:692GClaE:J0YtwRxM') { transitive = false } // Modonomicon
+        modRuntimeOnly('maven.modrinth:vvuO3ImH:IPQlZkz1') { transitive = false } // Curios
+        modRuntimeOnly('maven.modrinth:8BmcQJ2H:aC5KMoNg') { transitive = false } // GeckoLib
+        modRuntimeOnly('maven.modrinth:PuyPazRT:YkeJNm33') { transitive = false } // SmartBrainLib
+    }
+}
+
+legacyForge {
+    enable {
+        forgeVersion = project.forge_version
+    }
+    mods {
+        mekenthalpy { sourceSet(sourceSets.main) }
+    }
+    if (phase7Checks) {
+        runs {
+            phase7GameTestServer {
+                type = 'gameTestServer'
+                gameDirectory = testRoot
+                systemProperty 'forge.enabledGameTestNamespaces', 'mekenthalpy'
+                systemProperty 'mekenthalpy.testProfile', profile
+                if (soakTicks != null) {
+                    systemProperty 'mekenthalpy.soakTicks', soakTicks
+                }
+                jvmArguments.addAll '-XX:ActiveProcessorCount=5', '-Xmx2300M'
+                programArguments.addAll '--mixin', 'mekenthalpy.forge.mixins.json'
+            }
+            if (clientChecks && soakTicks == null) {
+                phase7ClientCheck {
+                    client()
+                    gameDirectory = clientRoot
+                    jvmArguments.addAll '-XX:ActiveProcessorCount=5', '-Xmx2300M'
+                    if (providers.gradleProperty('phase7Survival').getOrElse('false').toBoolean()) {
+                        systemProperty 'mekenthalpy.survivalFixture', clientFixture
+                    } else if (profile == 'thermal') {
+                        systemProperty 'mekenthalpy.upgradeFixture', clientFixture
+                        systemProperty 'mekenthalpy.allUpgradeWindows', providers.gradleProperty('phase7AllWindows').getOrElse('false')
+                    } else {
+                        systemProperty 'mekenthalpy.componentFixture', clientFixture
+                    }
+                    programArguments.addAll '--mixin', 'mekenthalpy.forge.mixins.json', '--username', 'EnthalpyQA',
+                            '--width', '1240', '--height', '720', '--quickPlaySingleplayer', clientFixture
+                }
+            }
+        }
+    }
+}
+
+if (phase7Checks) {
+    sourceSets.main.java.srcDir(soakTicks == null ? 'src/profileGameTest/java' : 'src/soakGameTest/java')
+    sourceSets.main.resources.srcDir('src/gameTest/resources')
+    if (!withExpansion) {
+        sourceSets.main.resources.exclude('data/mekenthalpy/recipes/qa_*.json')
+    }
+}
+
+if (withExpansion && soakTicks == null) {
+    sourceSets.main.java.srcDir('src/gameTest/java')
+}
+
+if (clientChecks && soakTicks == null) {
+    sourceSets.main.java.srcDir('src/clientGameTest/java')
+    def fixture = tasks.register('preparePhase7ClientFixture', Copy) {
+        def world = new File(testRoot, 'world')
+        if (!new File(world, 'level.dat').isFile()) {
+            dependsOn 'runPhase7GameTestServer'
+        }
+        from(world) { exclude 'session.lock', 'playerdata/**', 'stats/**', 'advancements/**' }
+        into new File(clientRoot, "saves/${clientFixture}")
+    }
+    tasks.named('runPhase7ClientCheck') { dependsOn fixture }
+}
+
+if (dynamicsChecks && soakTicks == null) {
+    sourceSets.main.java.srcDir('src/dynamicsGameTest/java')
+    sourceSets.main.resources.srcDir('src/dynamicsGameTest/resources')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property('mod_version', version)
+    filesMatching('META-INF/mods.toml') {
+        expand(mod_version: version)
+    }
+}
+
+tasks.named('jar', Jar) {
+    from('LICENSE')
+    from('LICENSE-MEKANISM.txt')
+    manifest.attributes('MixinConfigs': 'mekenthalpy.forge.mixins.json')
+}
+
+if (!phase7Checks) {
+    apply from: 'gradle/release.gradle'
+}

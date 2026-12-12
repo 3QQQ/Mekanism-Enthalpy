@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "tag": "forge:storage_blocks/raw_lead"
+      },
+      "subtracted": {
+        "tag": "mekenthalpy:thermal_recipe_inputs/storage_blocks/raw_lead"
+      }
+    }
+  ],
+  "result": {
+    "count": 9,
+    "item": "mekanism:raw_lead"
+  }
+}

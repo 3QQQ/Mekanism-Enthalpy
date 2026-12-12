@@ -1,0 +1,93 @@
+import groovy.json.JsonSlurper
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def releaseVersion = version.toString()
+def artifact = "${base.archivesName.get()}-${releaseVersion}"
+def binary = layout.buildDirectory.file("libs/${artifact}.jar")
+def audit = tasks.register('verifyReleaseJar') {
+    group = 'verification'
+    description = 'Check the final Forge binary, its client mappings and saved factory IDs.'
+    dependsOn 'reobfJar'
+    inputs.file(binary)
+    doLast {
+        new ZipFile(binary.get().asFile).withCloseable { zip ->
+            def names = zip.entries().findAll { !it.directory }*.name as Set
+            def read = { String path ->
+                if (!names.contains(path)) throw new GradleException("Missing release entry ${path}")
+                zip.getInputStream(zip.getEntry(path)).withCloseable { it.bytes }
+            }
+            def json = { String path -> new JsonSlurper().parse(read(path), 'UTF-8') }
+            def unexpected = names.findAll { path ->
+                path.endsWith('.jar') || path.contains('/tests/') || path.contains('/packagedqa/') ||
+                        path.contains('/recipes/qa_') || path.startsWith('data/mekenthalpy/structures/') ||
+                        (path.endsWith('.class') && !path.startsWith('dev/mekenthalpy/')) ||
+                        (path.startsWith('assets/') && !path.startsWith('assets/mekenthalpy/'))
+            }
+            if (!unexpected.empty) throw new GradleException("Unexpected entries in production JAR: ${unexpected}")
+            read('LICENSE')
+            read('LICENSE-MEKANISM.txt')
+            String meta = new String(read('META-INF/mods.toml'), StandardCharsets.UTF_8)
+            if (!meta.contains("version=\"${releaseVersion}\"")) throw new GradleException('Forge version metadata mismatch')
+            def config = json('mekenthalpy.forge.mixins.json')
+            def prefix = config.package.replace('.', '/') + '/'
+            for (def mixin : config.mixins + config.client) {
+                read(prefix + mixin + '.class')
+            }
+            // Mekanism widens these protected fields. A named shadow with an SRG alias crashes outside userdev.
+            String clickState = new String(read(prefix + 'MachineAugmentScreenMixin.class'), StandardCharsets.ISO_8859_1)
+            ['f_97709_', 'f_97723_', 'f_97719_'].each { field ->
+                if (!clickState.contains(field)) throw new GradleException("Missing remapped click field ${field}")
+            }
+            def states = names.findAll { it.startsWith('assets/mekenthalpy/blockstates/') && it.endsWith('_factory.json') }
+            if (states.size() != 56) throw new GradleException("Expected 56 saved factories, got ${states.size()}")
+            def languages = ['en_us', 'zh_cn'].collect { json("assets/mekenthalpy/lang/${it}.json") }
+            states.each { state ->
+                def id = state.tokenize('/').last().dropRight(5)
+                json(state)
+                json("assets/mekenthalpy/models/item/${id}.json")
+                json("data/mekenthalpy/loot_tables/blocks/${id}.json")
+                if (languages.any { !it["block.mekenthalpy.${id}"] }) throw new GradleException("Missing translation for ${id}")
+            }
+            logger.lifecycle("Verified Forge ${releaseVersion} release JAR and ${states.size()} factories")
+        }
+    }
+}
+tasks.named('check') { dependsOn audit }
+
+def sources = tasks.register('releaseSources', Zip) {
+    group = 'distribution'
+    description = 'Archive a buildable source tree without local runs, caches or saves.'
+    archiveFileName = "${artifact}-source.zip"
+    destinationDirectory = layout.buildDirectory.dir('release-sources')
+    from(projectDir) {
+        include 'src/**', 'gradle/**', 'docs/**', 'build.gradle',
+                'settings.gradle', 'gradle.properties', 'gradlew.bat', 'LICENSE', 'LICENSE-MEKANISM.txt', 'README.md', 'CHANGELOG.md'
+    }
+    // Ant's default excludes also hide explicit .gitignore and .gitattributes inputs.
+    // Stage their text under neutral names without changing the global excludes.
+    ['.gitattributes', '.gitignore'].each { path ->
+        def content = providers.fileContents(layout.projectDirectory.file(path)).asText.get()
+        from(resources.text.fromString(content).asFile('UTF-8')) { rename { path } }
+    }
+    from('gradlew') { filePermissions { unix('rwxr-xr-x') } }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('releaseFiles', Copy) {
+    group = 'distribution'
+    description = 'Collect the verified mod, buildable sources and SHA-256 checksums.'
+    dependsOn audit, sources
+    from(binary)
+    from(sources.flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir("release/${releaseVersion}"))
+    doLast {
+        def sums = ["${artifact}.jar", "${artifact}-source.zip"].collect { name ->
+            def hash = MessageDigest.getInstance('SHA-256').digest(new File(destinationDir, name).bytes)
+            hash.encodeHex().toString() + '  ' + name
+        }
+        new File(destinationDir, 'SHA256SUMS.txt').setText(sums.join('\n') + '\n', 'UTF-8')
+    }
+}

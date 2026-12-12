@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#mekenthalpy:addon_component_fluid_buffers",
+    {"id": "mekanismgenerators:heat_generator", "required": false},
+    {"id": "mekanismgenerators:bio_generator", "required": false}
+  ]
+}

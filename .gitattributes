@@ -1,0 +1,8 @@
+* text=auto eol=lf
+/gradlew text eol=lf
+/gradlew.bat text eol=crlf
+# Forge packs these files byte for byte. Do not rewrite them on Windows checkout.
+/src/main/resources/** -text
+*.png binary
+*.nbt binary
+*.jar binary

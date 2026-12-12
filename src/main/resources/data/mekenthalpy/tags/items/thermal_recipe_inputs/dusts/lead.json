@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:lead_dust",
+      "required": false
+    }
+  ]
+}

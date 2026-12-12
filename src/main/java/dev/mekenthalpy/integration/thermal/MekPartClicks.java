@@ -1,0 +1,74 @@
+package dev.mekenthalpy.integration.thermal;
+
+import dev.mekenthalpy.Enthalpy;
+import mekanism.common.inventory.container.SelectedWindowData;
+import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public final class MekPartClicks {
+    private static final String PROTOCOL = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(Enthalpy.MOD_ID, "machine_parts"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    private MekPartClicks() {
+    }
+
+    public static void register() {
+        CHANNEL.messageBuilder(SocketClick.class, 0, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((click, buffer) -> {
+                    buffer.writeVarInt(click.menuId());
+                    buffer.writeByte(click.socket());
+                })
+                .decoder(buffer -> new SocketClick(buffer.readVarInt(), buffer.readUnsignedByte()))
+                .consumerMainThread((click, context) -> handle(click, context.get().getSender()))
+                .add();
+    }
+
+    public static void send(int menuId, int socket) {
+        CHANNEL.sendToServer(new SocketClick(menuId, socket));
+    }
+
+    private static void handle(SocketClick click, ServerPlayer player) {
+        var part = MekThermalPart.forSocket(click.socket());
+        if (part == null || player == null || !(player.containerMenu instanceof MekanismTileContainer<?> menu)
+                || menu.containerId != click.menuId() || !menu.stillValid(player)
+                || !SelectedWindowData.UNSPECIFIED.equals(menu.getSelectedWindow(player.getUUID()))) {
+            return;
+        }
+        var parts = MachineParts.get(menu.getTileEntity());
+        if (parts == null || parts.kind() != MachineParts.Kind.MEKANISM || click.socket() >= parts.slots() || !parts.canEdit(player, menu.getTileEntity())) {
+            return;
+        }
+
+        ItemStack carried = menu.getCarried();
+        if (carried.isEmpty()) {
+            if (parts.copyAt(part.socket()).isEmpty()) {
+                return;
+            }
+            ItemStack removed = parts.remove(part.socket());
+            if (removed.isEmpty()) {
+                player.displayClientMessage(parts.removalBlocked(part.socket()), true);
+            } else {
+                menu.setCarried(removed);
+                menu.broadcastChanges();
+            }
+        } else if (MekThermalPart.forStack(carried) != part) {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_expected", part.stack().getHoverName()), true);
+        } else if (part == MekThermalPart.STORAGE_COIL && parts.copyAt(MekThermalPart.HARDENED.socket()).isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.component_required"), true);
+        } else if (parts.install(part.socket(), carried)) {
+            menu.broadcastChanges();
+        } else {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_slot_full"), true);
+        }
+    }
+
+    private record SocketClick(int menuId, int socket) {
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/thermal_factory_case",
+  "textures": {
+    "front": "mekenthalpy:block/thermal_factory/ultimate_redstone_factory_active"
+  }
+}

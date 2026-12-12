@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#front",
+    "north": "#front",
+    "east": "mekenthalpy:block/thermal_factory/side",
+    "west": "mekenthalpy:block/thermal_factory/side",
+    "south": "mekenthalpy:block/thermal_factory/rear",
+    "up": "mekenthalpy:block/thermal_factory/top",
+    "down": "mekenthalpy:block/thermal_factory/top"
+  }
+}

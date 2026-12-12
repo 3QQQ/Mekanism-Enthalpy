@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "tag": "forge:ingots/lead"
+      },
+      "subtracted": {
+        "tag": "mekenthalpy:thermal_recipe_inputs/ingots/lead"
+      }
+    }
+  ],
+  "result": {
+    "count": 9,
+    "item": "mekanism:nugget_lead"
+  }
+}

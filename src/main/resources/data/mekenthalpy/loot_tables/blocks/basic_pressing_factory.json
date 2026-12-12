@@ -1,0 +1,77 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mekenthalpy:basic_pressing_factory",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "items",
+                  "target": "BlockEntityTag.items",
+                  "op": "replace"
+                },
+                {
+                  "source": "energy",
+                  "target": "BlockEntityTag.energy",
+                  "op": "replace"
+                },
+                {
+                  "source": "charge_item",
+                  "target": "BlockEntityTag.charge_item",
+                  "op": "replace"
+                },
+                {
+                  "source": "xp",
+                  "target": "BlockEntityTag.xp",
+                  "op": "replace"
+                },
+                {
+                  "source": "thermal_augments",
+                  "target": "BlockEntityTag.thermal_augments",
+                  "op": "replace"
+                },
+                {
+                  "source": "controls",
+                  "target": "BlockEntityTag.controls",
+                  "op": "replace"
+                },
+                {
+                  "source": "paid_work",
+                  "target": "BlockEntityTag.paid_work",
+                  "op": "replace"
+                },
+                {
+                  "source": "owner",
+                  "target": "BlockEntityTag.owner",
+                  "op": "replace"
+                },
+                {
+                  "source": "ForgeCaps.\"mekenthalpy:cross_machine_parts\"",
+                  "target": "BlockEntityTag.ForgeCaps.\"mekenthalpy:cross_machine_parts\"",
+                  "op": "replace"
+                },
+                {
+                  "source": "fluids",
+                  "target": "BlockEntityTag.fluids",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

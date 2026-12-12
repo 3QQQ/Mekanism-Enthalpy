@@ -1,0 +1,81 @@
+package dev.mekenthalpy.integration.thermal;
+
+import cofh.core.util.helpers.AugmentDataHelper;
+import cofh.thermal.core.common.config.ThermalCoreConfig;
+import cofh.thermal.lib.util.ThermalAugmentRules;
+import cofh.thermal.lib.util.recipes.MachineProperties;
+import dev.mekenthalpy.factory.RedstoneFactoryBlock.Process;
+import dev.mekenthalpy.factory.RedstoneFactoryBlock.Variant;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+
+import static cofh.core.util.helpers.AugmentableHelper.*;
+import static cofh.lib.util.constants.NBTTags.*;
+
+public record FactoryThermalAugments(MachineProperties recipe, double storage, double transfer, double rate, double fluidStorage, boolean cyclesInputs) {
+    private static final List<String> SUPPORTED = List.of(TAG_AUGMENT_BASE_MOD, TAG_AUGMENT_RF_STORAGE,
+            TAG_AUGMENT_RF_XFER, TAG_AUGMENT_FLUID_STORAGE, TAG_AUGMENT_MACHINE_POWER, TAG_AUGMENT_MACHINE_SPEED, TAG_AUGMENT_MACHINE_ENERGY,
+            TAG_AUGMENT_MACHINE_PRIMARY, TAG_AUGMENT_MACHINE_SECONDARY, TAG_AUGMENT_MACHINE_MIN_OUTPUT,
+            TAG_AUGMENT_MACHINE_CATALYST, TAG_AUGMENT_MACHINE_XP, TAG_AUGMENT_FEATURE_RS_CONTROL,
+            TAG_AUGMENT_FEATURE_XP_STORAGE, TAG_AUGMENT_FEATURE_SIDE_CONFIG, TAG_AUGMENT_FEATURE_CYCLE_PROCESS);
+
+    public static int configuredSlots() {
+        return Math.max(0, Math.min(9, ThermalCoreConfig.machineAugments));
+    }
+
+    public static boolean accepts(Variant variant, ItemStack stack, List<ItemStack> otherSlots) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        ItemStack original = canonical(stack);
+        CompoundTag data = AugmentDataHelper.getAugmentData(original);
+        var validator = variant.hasFluidTanks() ? ThermalAugmentRules.MACHINE_VALIDATOR : ThermalAugmentRules.MACHINE_NO_FLUID_VALIDATOR;
+        return data != null && validator.test(original, otherSlots.stream().map(FactoryThermalAugments::canonical).toList())
+                && SUPPORTED.stream().anyMatch(data::contains)
+                && (variant.supportsCatalyst() || !data.contains(TAG_AUGMENT_MACHINE_CATALYST))
+                && getAttributeMod(data, TAG_AUGMENT_RF_CREATIVE) <= 0
+                && getAttributeMod(data, TAG_AUGMENT_FLUID_CREATIVE) <= 0
+                && (variant.process() == Process.INSOLATING || getAttributeMod(data, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) <= 0)
+                && getAttributeMod(data, TAG_AUGMENT_FEATURE_SECONDARY_NULL) <= 0
+                && getAttributeModString(data, TAG_FILTER_TYPE).isEmpty();
+    }
+
+    public static ItemStack canonical(ItemStack stack) {
+        return stack.isEmpty() ? ItemStack.EMPTY : stack.getItem().getDefaultInstance();
+    }
+
+    public static FactoryThermalAugments evaluate(List<ItemStack> items) {
+        var attributes = new CompoundTag();
+        setAttribute(attributes, TAG_AUGMENT_BASE_MOD, 1);
+        setAttribute(attributes, TAG_AUGMENT_RF_STORAGE, 1);
+        setAttribute(attributes, TAG_AUGMENT_RF_XFER, 1);
+        setAttribute(attributes, TAG_AUGMENT_FLUID_STORAGE, 1);
+        setAttribute(attributes, TAG_AUGMENT_MACHINE_POWER, 1);
+        setAttribute(attributes, TAG_AUGMENT_MACHINE_SPEED, 1);
+        var recipe = new MachineProperties();
+        recipe.resetAttributes();
+        for (ItemStack current : items) {
+            CompoundTag augment = AugmentDataHelper.getAugmentData(canonical(current));
+            if (augment == null) {
+                continue;
+            }
+            setAttributeFromAugmentMax(attributes, augment, TAG_AUGMENT_BASE_MOD);
+            setAttributeFromAugmentMax(attributes, augment, TAG_AUGMENT_RF_STORAGE);
+            setAttributeFromAugmentMax(attributes, augment, TAG_AUGMENT_RF_XFER);
+            setAttributeFromAugmentMax(attributes, augment, TAG_AUGMENT_FLUID_STORAGE);
+            setAttributeFromAugmentAdd(attributes, augment, TAG_AUGMENT_MACHINE_POWER);
+            setAttributeFromAugmentAdd(attributes, augment, TAG_AUGMENT_MACHINE_SPEED);
+            setAttributeFromAugmentMax(attributes, augment, TAG_AUGMENT_FEATURE_CYCLE_PROCESS);
+            recipe.setAttributesFromAugment(augment);
+        }
+        recipe.finalizeAttributes();
+        double base = getAttributeMod(attributes, TAG_AUGMENT_BASE_MOD);
+        double storage = base * getAttributeMod(attributes, TAG_AUGMENT_RF_STORAGE);
+        double transfer = base * getAttributeMod(attributes, TAG_AUGMENT_RF_XFER);
+        double rate = base * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_POWER) * getAttributeMod(attributes, TAG_AUGMENT_MACHINE_SPEED);
+        double fluidStorage = base * getAttributeMod(attributes, TAG_AUGMENT_FLUID_STORAGE);
+        return new FactoryThermalAugments(recipe, Math.max(1, storage), Math.max(1, transfer), Math.max(.01, rate),
+                Math.max(1, fluidStorage), getAttributeMod(attributes, TAG_AUGMENT_FEATURE_CYCLE_PROCESS) > 0);
+    }
+}

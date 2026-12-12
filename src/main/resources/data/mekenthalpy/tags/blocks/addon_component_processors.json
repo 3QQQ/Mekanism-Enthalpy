@@ -1,0 +1,1225 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "evolvedmekanism:alloyer",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_alloying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_combining_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_alloying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_combining_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:fluid_alloyer",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_alloying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_combining_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_alloying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_combining_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_alloying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_combining_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_combining_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:absolute_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_combining_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:cosmic_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_combining_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:infinite_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_combining_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_compressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_crushing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_enriching_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_infusing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_injecting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_purifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_sawing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_smelting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_extras:supreme_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:advanced_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:basic_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:cnc_lathe",
+      "required": false
+    },
+    {
+      "id": "mekmm:cnc_rolling_mill",
+      "required": false
+    },
+    {
+      "id": "mekmm:cnc_stamper",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:creative_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:dense_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:elite_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:fluid_replicator",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:multiversal_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:overclocked_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:quantum_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:recycler",
+      "required": false
+    },
+    {
+      "id": "mekmm:replicator",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekmm:ultimate_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:absolute_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:absolute_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:advanced_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:advanced_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:basic_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:basic_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:cosmic_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:cosmic_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:elite_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:elite_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:infinite_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:infinite_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:supreme_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:supreme_spirit_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:ultimate_imbuement_factory",
+      "required": false
+    },
+    {
+      "id": "mekanism_magic:ultimate_spirit_factory",
+      "required": false
+    }
+  ]
+}

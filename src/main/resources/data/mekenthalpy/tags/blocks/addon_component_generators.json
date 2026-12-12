@@ -1,0 +1,149 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "evolvedmekanism:advanced_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:advanced_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:advanced_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:basic_advanced_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:elite_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:elite_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:elite_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_wind_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:ultimate_lunar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:ultimate_solar_generator",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:ultimate_wind_generator",
+      "required": false
+    },
+    {
+      "id": "mekmm:large_gas_burning_generator",
+      "required": false
+    },
+    {
+      "id": "mekmm:large_heat_generator",
+      "required": false
+    },
+    {
+      "id": "mekmm:large_wind_generator",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x128",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x131072",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x2",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x2048",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x32",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x32768",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x512",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x532480",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x8",
+      "required": false
+    },
+    {
+      "id": "compactmekanismmachines:compressed_wind_generator_x8192",
+      "required": false
+    }
+  ]
+}

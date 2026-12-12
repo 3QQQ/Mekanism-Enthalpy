@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:silver_ore",
+      "required": false
+    },
+    {
+      "id": "thermal:deepslate_silver_ore",
+      "required": false
+    }
+  ]
+}

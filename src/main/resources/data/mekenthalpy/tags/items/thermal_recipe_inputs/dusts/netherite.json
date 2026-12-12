@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:netherite_dust",
+      "required": false
+    }
+  ]
+}

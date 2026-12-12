@@ -1,0 +1,57 @@
+package dev.mekenthalpy;
+
+import com.mojang.logging.LogUtils;
+import dev.mekenthalpy.factory.RedstoneFactoryBlock;
+import dev.mekenthalpy.integration.mekanism.AddonStorageUpgrades;
+import dev.mekenthalpy.integration.thermal.MachinePartDrops;
+import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.FactoryFluidSync;
+import dev.mekenthalpy.integration.thermal.FactoryRecipeTransferPackets;
+import dev.mekenthalpy.integration.thermal.MekPartClicks;
+import dev.mekenthalpy.integration.thermal.MekBinParts;
+import dev.mekenthalpy.integration.thermal.RedstoneFactoryThermal;
+import dev.mekenthalpy.integration.thermal.ThermalEndpoints;
+import dev.mekenthalpy.menu.RedstoneFactoryMenu;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+@Mod(Enthalpy.MOD_ID)
+public final class Enthalpy {
+    public static final String MOD_ID = "mekenthalpy";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public Enthalpy(FMLJavaModLoadingContext context) {
+        var bus = context.getModEventBus();
+        bus.addListener(this::commonSetup);
+        bus.addListener(MachineParts::register);
+        RedstoneFactoryMenu.REGISTRY.register(bus);
+        RedstoneFactoryBlock.BLOCKS.register(bus);
+        RedstoneFactoryBlock.ITEMS.register(bus);
+        RedstoneFactoryBlock.TILES.register(bus);
+        MachinePartDrops.REGISTRY.register(bus);
+        MekPartClicks.register();
+        FactoryFluidSync.register();
+        FactoryRecipeTransferPackets.register();
+        MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.level.block.entity.BlockEntity.class, MachineParts::attach);
+        MinecraftForge.EVENT_BUS.addListener(RedstoneFactoryBlock::protectBreak);
+        MinecraftForge.EVENT_BUS.addListener(MekBinParts::interact);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            AddonStorageUpgrades.configure();
+            if (!ModList.get().isLoaded("thermal_expansion")) {
+                LOGGER.info("MKE Forge started without Thermal Expansion");
+            } else if (ThermalEndpoints.available()) {
+                MinecraftForge.EVENT_BUS.addListener(RedstoneFactoryThermal::onInstaller);
+                LOGGER.info("MKE Forge enabled Thermal and Mekanism machine and factory integration");
+            } else {
+                LOGGER.warn("MKE Forge could not resolve the expected registry entry points for Thermal compatibility");
+            }
+        });
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:blasting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "occultism"
+    },
+    {
+      "type": "forge:item_exists",
+      "item": "occultism:silver_ingot"
+    }
+  ],
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.7,
+  "ingredient": {
+    "type": "forge:difference",
+    "base": {
+      "tag": "forge:raw_materials/silver"
+    },
+    "subtracted": {
+      "tag": "mekenthalpy:thermal_recipe_inputs/raw_materials/silver"
+    }
+  },
+  "result": "occultism:silver_ingot"
+}

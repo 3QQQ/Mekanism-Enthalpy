@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:deepslate_lead_ore",
+      "required": false
+    },
+    {
+      "id": "thermal:lead_ore",
+      "required": false
+    }
+  ]
+}

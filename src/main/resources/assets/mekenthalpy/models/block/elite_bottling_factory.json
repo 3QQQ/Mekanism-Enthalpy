@@ -1,0 +1,18 @@
+{
+  "loader": "forge:composite",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mekenthalpy:block/thermal_factory/bottler"
+  },
+  "children": {
+    "base": {
+      "parent": "mekenthalpy:block/thermal_factory_case",
+      "textures": {
+        "front": "mekenthalpy:block/thermal_factory/bottler"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/elite"
+    }
+  }
+}

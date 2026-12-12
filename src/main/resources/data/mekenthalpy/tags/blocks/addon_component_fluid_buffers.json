@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "evolvedmekanism:fluid_alloyer", "required": false},
+    {"id": "mekmm:fluid_replicator", "required": false},
+    {"id": "mekmm:large_heat_generator", "required": false}
+  ]
+}

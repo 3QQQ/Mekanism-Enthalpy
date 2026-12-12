@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:blasting",
+  "cookingtime": 100,
+  "experience": 0.6,
+  "ingredient": {
+    "type": "forge:difference",
+    "base": {
+      "tag": "forge:ores/lead"
+    },
+    "subtracted": {
+      "tag": "mekenthalpy:thermal_recipe_inputs/ores/lead"
+    }
+  },
+  "result": "mekanism:ingot_lead"
+}

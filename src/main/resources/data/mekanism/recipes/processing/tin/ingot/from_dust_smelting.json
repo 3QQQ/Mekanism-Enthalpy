@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.3,
+  "ingredient": {
+    "type": "forge:difference",
+    "base": {
+      "tag": "forge:dusts/tin"
+    },
+    "subtracted": {
+      "tag": "mekenthalpy:thermal_recipe_inputs/dusts/tin"
+    }
+  },
+  "result": "mekanism:ingot_tin"
+}

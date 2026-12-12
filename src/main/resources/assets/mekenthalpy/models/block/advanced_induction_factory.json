@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/thermal_factory_case",
+  "textures": {
+    "front": "mekenthalpy:block/thermal_factory/advanced_induction_factory"
+  }
+}

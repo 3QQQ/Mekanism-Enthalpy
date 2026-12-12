@@ -1,0 +1,497 @@
+package dev.mekenthalpy.integration.thermal;
+
+import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.factory.RedstoneFactoryTile;
+import java.util.ArrayList;
+import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.Upgrade;
+import mekanism.api.security.ISecurityUtils;
+import mekanism.common.config.MekanismConfig;
+import mekanism.common.registries.MekanismItems;
+import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class MachineParts implements ICapabilitySerializable<CompoundTag> {
+    private static final Capability<MachineParts> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
+    static final ResourceLocation KEY = new ResourceLocation(Enthalpy.MOD_ID, "cross_machine_parts");
+    private static final List<Upgrade> THERMAL_UPGRADES = List.of(Upgrade.SPEED, Upgrade.ENERGY, Upgrade.MUFFLING);
+    public static final int FACTORY_UPGRADES = THERMAL_UPGRADES.size();
+    private final LazyOptional<MachineParts> exposed = LazyOptional.of(() -> this);
+    private final BlockEntity tile;
+    private final Kind kind;
+    private final MekComponentHost mekHost;
+    private final MekStructureParts structure;
+    private ThermalUpgradeHost upgrades;
+    private ItemStack first = ItemStack.EMPTY;
+    private ItemStack second = ItemStack.EMPTY;
+    private ItemStack muffling = ItemStack.EMPTY;
+    private double storageMultiplier = 1;
+    private double contentCapacityMultiplier = 1;
+
+    private MachineParts(BlockEntity tile, Kind kind, MekComponentHost mekHost, MekStructureParts structure) {
+        this.tile = tile;
+        this.kind = kind;
+        this.mekHost = mekHost;
+        this.structure = structure;
+    }
+
+    public static void register(RegisterCapabilitiesEvent event) {
+        event.register(MachineParts.class);
+    }
+
+    public static void attach(AttachCapabilitiesEvent<BlockEntity> event) {
+        var tile = event.getObject();
+        if (tile instanceof ThermalUpgradeHost) {
+            return;
+        }
+        var id = ForgeRegistries.BLOCKS.getKey(tile.getBlockState().getBlock());
+        boolean ownFactory = tile instanceof RedstoneFactoryTile;
+        if (!ownFactory && !ThermalEndpoints.available()) {
+            return;
+        }
+        boolean thermalMachine = id != null && id.getNamespace().equals("thermal") && CofhParts.isProcessingMachine(tile);
+        var mekHost = MekComponentHost.find(tile, id);
+        Kind kind = ownFactory || thermalMachine ? Kind.THERMAL : mekHost != null ? Kind.MEKANISM : null;
+        if (kind != null) {
+            var parts = new MachineParts(tile, kind, mekHost, null);
+            event.addCapability(KEY, parts);
+            event.addListener(parts.exposed::invalidate);
+        }
+    }
+
+    static MachineParts forStructure(BlockEntity tile, MekComponentHost host, MekStructureParts structure) {
+        return new MachineParts(tile, Kind.MEKANISM, host, structure);
+    }
+
+    boolean carriesParts() {
+        if (structure != null || mekHost == null) {
+            return false;
+        }
+        // Ordinary processors drop loose parts unless doing so would leave the device over capacity.
+        return mekHost != MekComponentHost.PROCESSOR
+                || !mekHost.fitsWhenReduced((TileEntityMekanism) tile, storageMultiplier, 1);
+    }
+
+    boolean belongsToStructure() {
+        return structure != null;
+    }
+
+    public void readUpgradeSnapshot(CompoundTag snapshot) {
+        deserializeNBT(snapshot);
+        tile.setChanged();
+    }
+
+    public static MachineParts get(BlockEntity tile) {
+        if (tile == null) {
+            return null;
+        }
+        var attached = tile.getCapability(CAPABILITY).orElse(null);
+        return attached == null ? MekStructureParts.find(tile) : attached;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    public boolean canAccess(Player player) {
+        if (tile instanceof RedstoneFactoryTile factory) {
+            return factory.canAccess(player);
+        }
+        return kind == Kind.THERMAL ? CofhParts.canAccess(tile, player) : ISecurityUtils.INSTANCE.canAccess(player, tile);
+    }
+
+    public boolean canEdit(Player player) {
+        return canEdit(player, tile);
+    }
+
+    public boolean canEdit(Player player, BlockEntity accessedTile) {
+        if (structure != null && MekStructureParts.find(accessedTile) != this || structure == null && accessedTile != tile) {
+            return false;
+        }
+        var pos = accessedTile.getBlockPos();
+        var level = player.level();
+        return !player.isSpectator() && !accessedTile.isRemoved() && level == accessedTile.getLevel()
+                && player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64
+                && level.hasChunkAt(pos) && level.getBlockEntity(pos) == accessedTile
+                && (structure == null ? canAccess(player) : ISecurityUtils.INSTANCE.canAccess(player, accessedTile));
+    }
+
+    public static Upgrade thermalUpgrade(int index) {
+        return THERMAL_UPGRADES.get(index);
+    }
+
+    public static boolean isThermalUpgrade(int index, ItemStack stack) {
+        return stack.is(switch (index) {
+            case 0 -> MekanismItems.SPEED_UPGRADE.get();
+            case 1 -> MekanismItems.ENERGY_UPGRADE.get();
+            case 2 -> MekanismItems.MUFFLING_UPGRADE.get();
+            default -> throw new IndexOutOfBoundsException(index);
+        });
+    }
+
+    public int supportedThermalUpgrades() {
+        return kind == Kind.THERMAL ? slots() : 0;
+    }
+
+    public ThermalUpgradeHost upgradeHost() {
+        if (kind != Kind.THERMAL) {
+            throw new IllegalStateException("Only Thermal equipment hosts MEK upgrades");
+        }
+        if (upgrades == null) {
+            upgrades = new ThermalUpgradeHost(slots(), this, tile);
+            syncUpgradeCounts();
+        }
+        return upgrades;
+    }
+
+    private void syncUpgradeCounts() {
+        for (int index = 0; index < slots(); index++) {
+            upgrades.syncCount(index, stackAt(index).getCount());
+        }
+    }
+
+    void nativeUpgradeChanged(Upgrade type) {
+        int index = THERMAL_UPGRADES.indexOf(type);
+        if (index < 0 || index >= slots()) {
+            return;
+        }
+        var component = upgrades.getComponent();
+        var installed = stackAt(index);
+        var source = installed.isEmpty() ? component.getUpgradeSlot().getStack() : installed;
+        set(index, source.copyWithCount(component.getUpgrades(type)));
+    }
+
+    public static int thermalUpgradeIndex(ItemStack stack, int supported) {
+        for (int slot = 0; slot < supported; slot++) {
+            if (isThermalUpgrade(slot, stack)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    public void tickThermalUpgrades() {
+        if (upgrades == null) {
+            return;
+        }
+        var component = upgrades.getComponent();
+        ItemStack input = component.getUpgradeSlot().getStack();
+        if (input.isEmpty() && upgrades.progress() == 0) {
+            return;
+        }
+        int slot = thermalUpgradeIndex(input, supportedThermalUpgrades());
+        if (slot < 0 || !canInstall(slot, input)) {
+            upgrades.syncProgress(0);
+            return;
+        }
+        component.tickServer();
+    }
+
+    public boolean uninstallThermalUpgrade(int slot, boolean all) {
+        if (slot < 0 || slot >= supportedThermalUpgrades()) {
+            return false;
+        }
+        ItemStack installed = stackAt(slot);
+        if (installed.isEmpty()) {
+            return false;
+        }
+        var component = upgradeHost().getComponent();
+        var output = component.getUpgradeOutputSlot();
+        var requested = installed.copyWithCount(all ? installed.getCount() : 1);
+        int count = requested.getCount() - output.insertItem(requested, Action.SIMULATE, AutomationType.INTERNAL).getCount();
+        if (count == 0 || !canRemove(slot, count)) {
+            return false;
+        }
+        if (installed.hasTag()) {
+            // MEK creates fresh items on removal. Preserve custom names and tags from older saves.
+            output.insertItem(requested, Action.EXECUTE, AutomationType.INTERNAL);
+            set(slot, installed.copyWithCount(installed.getCount() - count));
+        } else {
+            component.removeUpgrade(thermalUpgrade(slot), all);
+        }
+        return stackAt(slot).getCount() == installed.getCount() - count;
+    }
+
+    public double storageMultiplier() {
+        return storageMultiplier;
+    }
+
+    public double contentCapacityMultiplier() {
+        return contentCapacityMultiplier;
+    }
+
+    public void syncStorageMultiplier(double multiplier) {
+        if (tile.getLevel() != null && tile.getLevel().isClientSide() && Double.isFinite(multiplier) && multiplier >= 1 && multiplier <= 256) {
+            storageMultiplier = multiplier;
+        }
+    }
+
+    public void syncSocket(int slot, ItemStack part) {
+        if (tile.getLevel() != null && tile.getLevel().isClientSide()) {
+            if (slot == 0) {
+                first = part.copy();
+                refreshContentCapacity();
+            } else if (slot == 1) {
+                second = part.copy();
+            }
+        }
+    }
+
+    public double speedMultiplier() {
+        return kind == Kind.THERMAL ? mekMultiplier(first, Upgrade.SPEED) : 1;
+    }
+
+    public double factoryEnergyMultiplier() {
+        return tile instanceof RedstoneFactoryTile ? mekMultiplier(second, Upgrade.ENERGY) : 1;
+    }
+
+    public boolean isMuffled() {
+        return muffling.getCount() >= Upgrade.MUFFLING.getMax();
+    }
+
+    private static double mekMultiplier(ItemStack stack, Upgrade upgrade) {
+        return mekMultiplier(stack.getCount(), upgrade);
+    }
+
+    private static double mekMultiplier(int count, Upgrade upgrade) {
+        return count == 0 ? 1 : Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
+                (double) count / upgrade.getMax());
+    }
+
+    public int slots() {
+        if (mekHost != null && !mekHost.supportsCoil()) {
+            return 1;
+        }
+        return tile instanceof RedstoneFactoryTile ? FACTORY_UPGRADES : kind.slots();
+    }
+
+    public ItemStack copyAt(int slot) {
+        return stackAt(slot).copy();
+    }
+
+    public Component describe(MekThermalPart part) {
+        if (part == MekThermalPart.HARDENED && mekHost != null) {
+            if (!mekHost.supportsCoil()) {
+                return Component.translatable("menu.mekenthalpy.hardened_content_storage");
+            }
+            if (mekHost.expandsWorkingTanks(tile)) {
+                return Component.translatable("menu.mekenthalpy.hardened_buffer_storage");
+            }
+        }
+        return part.description();
+    }
+
+    Component removalBlocked(int slot) {
+        if (slot == 0 && !second.isEmpty()) {
+            return Component.translatable("message.mekenthalpy.remove_coil_first");
+        }
+        if (slot == 0 && mekHost != null && (!mekHost.supportsCoil() || mekHost.expandsWorkingTanks(tile))) {
+            return Component.translatable("message.mekenthalpy.content_remove_blocked");
+        }
+        return Component.translatable("message.mekenthalpy.cross_remove_blocked");
+    }
+
+    public boolean hasParts() {
+        return !first.isEmpty() || !second.isEmpty() || !muffling.isEmpty()
+                || upgrades != null && (!upgrades.getComponent().getUpgradeSlot().isEmpty()
+                || !upgrades.getComponent().getUpgradeOutputSlot().isEmpty());
+    }
+
+    public List<ItemStack> copies() {
+        var result = new ArrayList<>(List.of(first.copy(), second.copy(), muffling.copy()));
+        if (upgrades != null) {
+            result.add(upgrades.getComponent().getUpgradeSlot().getStack().copy());
+            result.add(upgrades.getComponent().getUpgradeOutputSlot().getStack().copy());
+        }
+        return result;
+    }
+
+    public boolean install(int slot, ItemStack cursor) {
+        if (!canInstall(slot, cursor)) {
+            return false;
+        }
+        ItemStack existing = stackAt(slot);
+        int moved = Math.min(cursor.getCount(), limit(slot) - existing.getCount());
+        ItemStack installed = cursor.copy();
+        installed.setCount(existing.getCount() + moved);
+        set(slot, installed);
+        cursor.shrink(moved);
+        return true;
+    }
+
+    public boolean canInstall(int slot, ItemStack stack) {
+        if (!valid(slot, stack) || kind == Kind.MEKANISM && slot == 1 && first.isEmpty()) {
+            return false;
+        }
+        ItemStack installed = stackAt(slot);
+        return installed.isEmpty() || installed.getCount() < limit(slot) && ItemStack.isSameItemSameTags(installed, stack);
+    }
+
+    public ItemStack remove(int slot) {
+        if (!canRemove(slot, stackAt(slot).getCount())) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack existing = stackAt(slot);
+        set(slot, ItemStack.EMPTY);
+        return existing;
+    }
+
+    private boolean canRemove(int slot, int count) {
+        if (slot < 0 || slot >= slots() || count <= 0 || stackAt(slot).isEmpty()) {
+            return false;
+        }
+        if (kind == Kind.MEKANISM && tile instanceof TileEntityMekanism machine) {
+            if (slot == 0 && !second.isEmpty()) {
+                return false;
+            }
+            double next = slot == 0 ? 1 : CofhParts.storageMultiplier(first, ItemStack.EMPTY);
+            return structure == null ? mekHost.fitsWhenReduced(machine, storageMultiplier, next)
+                    : structure.fitsWhenReduced(storageMultiplier, next);
+        }
+        if (slot == 1 && tile instanceof RedstoneFactoryTile factory) {
+            double remainingMultiplier = mekMultiplier(second.getCount() - count, Upgrade.ENERGY);
+            return factory.energy() <= factory.energyCapacityWithMekMultiplier(remainingMultiplier);
+        }
+        return true;
+    }
+
+    private ItemStack stackAt(int slot) {
+        return switch (slot) {
+            case 0 -> first;
+            case 1 -> second;
+            case 2 -> muffling;
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    private void set(int slot, ItemStack value) {
+        if (slot == 0) {
+            first = value;
+        } else if (slot == 1) {
+            second = value;
+        } else {
+            muffling = value;
+        }
+        if (upgrades != null) {
+            upgrades.syncCount(slot, value.getCount());
+        }
+        refresh();
+        if (structure == null) {
+            tile.setChanged();
+        } else {
+            structure.changed();
+        }
+    }
+
+    private void refresh() {
+        storageMultiplier = kind == Kind.MEKANISM ? CofhParts.storageMultiplier(first, second) : 1;
+        refreshContentCapacity();
+    }
+
+    private void refreshContentCapacity() {
+        if (kind == Kind.MEKANISM) {
+            contentCapacityMultiplier = CofhParts.storageMultiplier(first, ItemStack.EMPTY);
+        }
+    }
+
+    private boolean valid(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slots() || stack.isEmpty()) {
+            return false;
+        }
+        if (kind == Kind.THERMAL) {
+            return isThermalUpgrade(slot, stack);
+        }
+        var part = MekThermalPart.forStack(stack);
+        return part != null && part.socket() == slot;
+    }
+
+    private int limit(int slot) {
+        return kind == Kind.MEKANISM ? 1 : thermalUpgrade(slot).getMax();
+    }
+
+    private ItemStack readSlot(int slot, CompoundTag tag, String key) {
+        ItemStack loaded = ItemStack.of(tag.getCompound(key));
+        if (!valid(slot, loaded)) {
+            return ItemStack.EMPTY;
+        }
+        loaded.setCount(Math.min(loaded.getCount(), limit(slot)));
+        return loaded;
+    }
+
+    @Override
+    public CompoundTag serializeNBT() {
+        var tag = new CompoundTag();
+        if (!first.isEmpty()) {
+            tag.put("first", first.save(new CompoundTag()));
+        }
+        if (!second.isEmpty()) {
+            tag.put("second", second.save(new CompoundTag()));
+        }
+        if (!muffling.isEmpty()) {
+            tag.put("muffling", muffling.save(new CompoundTag()));
+        }
+        if (upgrades != null) {
+            var component = upgrades.getComponent();
+            if (!component.getUpgradeSlot().isEmpty()) {
+                tag.put("upgrade_input", component.getUpgradeSlot().getStack().save(new CompoundTag()));
+            }
+            if (!component.getUpgradeOutputSlot().isEmpty()) {
+                tag.put("upgrade_output", component.getUpgradeOutputSlot().getStack().save(new CompoundTag()));
+            }
+            if (upgrades.progress() > 0) {
+                tag.putInt("upgrade_progress", upgrades.progress());
+            }
+        }
+        return tag;
+    }
+
+    @Override
+    public void deserializeNBT(CompoundTag tag) {
+        first = readSlot(0, tag, "first");
+        second = readSlot(1, tag, "second");
+        muffling = readSlot(2, tag, "muffling");
+        if (kind == Kind.THERMAL && (upgrades != null || tag.contains("upgrade_input") || tag.contains("upgrade_output"))) {
+            var component = upgradeHost().getComponent();
+            syncUpgradeCounts();
+            component.getUpgradeSlot().createContainerSlot().set(ItemStack.of(tag.getCompound("upgrade_input")));
+            component.getUpgradeOutputSlot().createContainerSlot().set(ItemStack.of(tag.getCompound("upgrade_output")));
+            upgrades.syncProgress(component.getUpgradeSlot().isEmpty() ? 0 : Math.max(0, Math.min(1_000, tag.getInt("upgrade_progress"))));
+        }
+        refresh();
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+        return capability == CAPABILITY ? exposed.cast() : LazyOptional.empty();
+    }
+
+    public enum Kind {
+        THERMAL(1), MEKANISM(2);
+
+        private final int slots;
+
+        Kind(int slots) {
+            this.slots = slots;
+        }
+
+        public int slots() {
+            return slots;
+        }
+    }
+}

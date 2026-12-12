@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "compactmekanismmachines:compact_fission_reactor",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "thermal:copper_dust",
+      "required": false
+    },
+    {
+      "id": "occultism:copper_dust",
+      "required": false
+    }
+  ]
+}
