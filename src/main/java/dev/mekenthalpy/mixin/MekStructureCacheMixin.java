@@ -1,5 +1,6 @@
 package dev.mekenthalpy.mixin;
 
+import dev.mekenthalpy.integration.thermal.MachineParts;
 import dev.mekenthalpy.integration.thermal.MekStructureParts;
 import dev.mekenthalpy.integration.thermal.MekStructureParts.CacheSnapshot;
 import mekanism.common.lib.multiblock.MultiblockCache;
@@ -48,7 +49,7 @@ abstract class MekStructureCacheMixin implements CacheSnapshot {
         if (mekenthalpy$structureSnapshot.isEmpty()) {
             mekenthalpy$structureSnapshot = inherited.copy();
         } else {
-            for (String slot : new String[]{"first", "second"}) {
+            for (String slot : MachineParts.SOCKET_KEYS) {
                 var part = ItemStack.of(inherited.getCompound(slot));
                 if (!part.isEmpty()) {
                     rejected.rejectedItems.add(part);

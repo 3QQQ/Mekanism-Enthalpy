@@ -3,6 +3,7 @@ package dev.mekenthalpy.client;
 import dev.mekenthalpy.integration.thermal.MachineParts;
 import dev.mekenthalpy.integration.thermal.MekPartClicks;
 import dev.mekenthalpy.integration.thermal.MekThermalPart;
+import java.util.ArrayList;
 import java.util.List;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiMekanism;
@@ -31,16 +32,25 @@ public final class MachineAugmentWindow extends GuiWindow {
     private static final int COIL_Y = 46;
     private final MachineParts parts;
     private final MekanismButton help;
+    private final List<GuiSlot> components = new ArrayList<>();
+    private final List<GuiSlot> augments = new ArrayList<>();
     private boolean showingCompatibility;
 
     private MachineAugmentWindow(GuiMekanism<?> gui, MekanismTileContainer<?> menu, MachineParts parts) {
         super(gui, windowLeft(gui, menu), 0, WIDTH, parts.slots() > 1 ? HEIGHT : COMPONENT_ONLY_HEIGHT, SelectedWindowData.UNSPECIFIED);
         this.parts = parts;
         interactionStrategy = InteractionStrategy.ALL;
-        addChild(socket(menu, MekThermalPart.HARDENED, COMPONENT_Y, SlotType.EXTRA));
-        if (parts.slots() > 1) {
-            addChild(socket(menu, MekThermalPart.STORAGE_COIL, COIL_Y, SlotType.NORMAL));
+        for (var part : MekThermalPart.values()) {
+            if (!parts.supports(part) || part.stack().isEmpty()) {
+                continue;
+            }
+            var row = part.isComponent() ? components : augments;
+            row.add(addChild(socket(menu, row.size(), part)));
         }
+        while (augments.size() < parts.trackedSockets() - 1) {
+            augments.add(addChild(socket(menu, augments.size(), null)));
+        }
+        updateSlots();
 
         help = addChild(new MekanismButton(gui, relativeX + WIDTH - 19, relativeY + 4, 14, 13,
                 Component.literal("?"), this::toggleCompatibility, (element, graphics, mouseX, mouseY) ->
@@ -50,6 +60,7 @@ public final class MachineAugmentWindow extends GuiWindow {
     private void toggleCompatibility() {
         ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
         showingCompatibility = !showingCompatibility;
+        updateSlots();
         help.setMessage(Component.literal(showingCompatibility ? "<" : "?"));
     }
 
@@ -98,41 +109,68 @@ public final class MachineAugmentWindow extends GuiWindow {
         return tab;
     }
 
-    private GuiSlot socket(MekanismTileContainer<?> menu, MekThermalPart part, int y, SlotType type) {
-        int index = part.socket();
-        ItemStack candidate = part.stack();
-        return new GuiSlot(type, gui(), relativeX + SLOT_MARGIN, relativeY + y) {
+    @Override
+    public void tick() {
+        super.tick();
+        updateSlots();
+    }
+
+    private void updateSlots() {
+        setVisible(components, showingCompatibility ? components.size() : 1);
+        setVisible(augments, showingCompatibility ? supportedAugments() : parts.slots() - 1);
+    }
+
+    private int supportedAugments() {
+        int count = 0;
+        for (var part : MekThermalPart.values()) {
+            if (!part.isComponent() && parts.supports(part) && !part.stack().isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static void setVisible(List<GuiSlot> row, int count) {
+        for (int i = 0; i < row.size(); i++) {
+            var slot = row.get(i);
+            slot.visible = slot.active = i < count;
+        }
+    }
+
+    private GuiSlot socket(MekanismTileContainer<?> menu, int column, MekThermalPart example) {
+        boolean integral = example != null && example.isComponent();
+        int index = integral ? 0 : column + 1;
+        int x = relativeX + SLOT_MARGIN + column * 19;
+        int y = relativeY + (integral ? COMPONENT_Y : COIL_Y);
+        var candidate = example == null ? ItemStack.EMPTY : example.stack();
+        return new GuiSlot(integral ? SlotType.EXTRA : SlotType.NORMAL, gui(), x, y) {
             @Override
             public void drawBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
                 super.drawBackground(graphics, mouseX, mouseY, partialTicks);
-                if (!showingCompatibility && part == MekThermalPart.STORAGE_COIL && parts.copyAt(index).isEmpty()
-                        && parts.copyAt(MekThermalPart.HARDENED.socket()).isEmpty()) {
+                if (!showingCompatibility && index > parts.componentTier()) {
                     graphics.fill(relativeX + 1, relativeY + 1, relativeX + 17, relativeY + 17, 0x65000000);
                 }
             }
         }.stored(() -> showingCompatibility ? candidate : parts.copyAt(index))
-                .hover((element, graphics, mouseX, mouseY) -> gui().displayTooltips(graphics, mouseX, mouseY, tooltip(part, candidate)))
+                .hover((element, graphics, mouseX, mouseY) -> gui().displayTooltips(graphics, mouseX, mouseY, tooltip(index, candidate)))
                 .click((element, mouseX, mouseY) -> {
                     ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
-                    if (!showingCompatibility && (!menu.getCarried().isEmpty() || !parts.copyAt(index).isEmpty())) {
+                    if (!showingCompatibility && index < parts.slots() && (!menu.getCarried().isEmpty() || !parts.copyAt(index).isEmpty())) {
                         MekPartClicks.send(menu.containerId, index);
                     }
                     return true;
                 }).setRenderHover(true);
     }
 
-    private List<Component> tooltip(MekThermalPart part, ItemStack candidate) {
-        var description = parts.describe(part);
-        if (showingCompatibility) {
-            return List.of(candidate.getHoverName(), description);
+    private List<Component> tooltip(int index, ItemStack candidate) {
+        var stack = showingCompatibility ? candidate : parts.copyAt(index);
+        var part = MekThermalPart.forStack(stack);
+        if (part != null) {
+            return showingCompatibility ? List.of(stack.getHoverName(), parts.describe(part))
+                    : List.of(stack.getHoverName(), parts.describe(part), Component.translatable("menu.mekenthalpy.part_remove"));
         }
-        var installed = parts.copyAt(part.socket());
-        if (!installed.isEmpty()) {
-            return List.of(installed.getHoverName(), description, Component.translatable("menu.mekenthalpy.part_remove"));
-        }
-        boolean needsComponent = part == MekThermalPart.STORAGE_COIL && parts.copyAt(MekThermalPart.HARDENED.socket()).isEmpty();
-        return List.of(candidate.getHoverName(), Component.translatable(needsComponent
-                ? "message.mekenthalpy.component_required" : "menu.mekenthalpy.part_insert"));
+        return List.of(Component.translatable(index == 0 ? "menu.mekenthalpy.integral_component" : "menu.mekenthalpy.augment_socket"),
+                Component.translatable(index > parts.componentTier() ? "message.mekenthalpy.component_required" : "menu.mekenthalpy.part_insert"));
     }
 
     @Override
@@ -144,12 +182,16 @@ public final class MachineAugmentWindow extends GuiWindow {
     public void renderForeground(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderForeground(graphics, mouseX, mouseY);
         drawTitleText(graphics, showingCompatibility ? COMPATIBILITY : TITLE, 5);
-        graphics.drawString(gui().getFont(), Component.translatable("menu.mekenthalpy.integral_component"),
-                relativeX + 30, relativeY + COMPONENT_Y + 5, 0xFF404040, false);
-        if (parts.slots() > 1) {
-            graphics.drawString(gui().getFont(), Component.translatable("menu.mekenthalpy.augment_socket"),
-                    relativeX + 30, relativeY + COIL_Y + 5, 0xFF404040, false);
+        label(graphics, "integral_component", COMPONENT_Y, showingCompatibility ? components.size() : 1);
+        if (!augments.isEmpty()) {
+            label(graphics, "augment_socket", COIL_Y, showingCompatibility ? supportedAugments() : parts.slots() - 1);
         }
+    }
+
+    private void label(GuiGraphics graphics, String name, int y, int slots) {
+        int x = SLOT_MARGIN + slots * 19 + 4;
+        drawScaledTextScaledBound(graphics, Component.translatable("menu.mekenthalpy." + name),
+                relativeX + x, relativeY + y + 5, 0xFF404040, WIDTH - x - 6, 1);
     }
 
     public interface SocketClickState {

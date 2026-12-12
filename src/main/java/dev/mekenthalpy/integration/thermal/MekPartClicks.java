@@ -12,7 +12,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MekPartClicks {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Enthalpy.MOD_ID, "machine_parts"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -35,37 +35,44 @@ public final class MekPartClicks {
     }
 
     private static void handle(SocketClick click, ServerPlayer player) {
-        var part = MekThermalPart.forSocket(click.socket());
-        if (part == null || player == null || !(player.containerMenu instanceof MekanismTileContainer<?> menu)
+        int socket = click.socket();
+        if (socket < 0 || player == null || !(player.containerMenu instanceof MekanismTileContainer<?> menu)
                 || menu.containerId != click.menuId() || !menu.stillValid(player)
                 || !SelectedWindowData.UNSPECIFIED.equals(menu.getSelectedWindow(player.getUUID()))) {
             return;
         }
         var parts = MachineParts.get(menu.getTileEntity());
-        if (parts == null || parts.kind() != MachineParts.Kind.MEKANISM || click.socket() >= parts.slots() || !parts.canEdit(player, menu.getTileEntity())) {
+        if (parts == null || parts.kind() != MachineParts.Kind.MEKANISM || socket >= parts.slots() || !parts.canEdit(player, menu.getTileEntity())) {
             return;
         }
 
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty()) {
-            if (parts.copyAt(part.socket()).isEmpty()) {
+            if (parts.copyAt(socket).isEmpty()) {
                 return;
             }
-            ItemStack removed = parts.remove(part.socket());
+            ItemStack removed = parts.remove(socket);
             if (removed.isEmpty()) {
-                player.displayClientMessage(parts.removalBlocked(part.socket()), true);
+                player.displayClientMessage(parts.removalBlocked(socket), true);
             } else {
                 menu.setCarried(removed);
                 menu.broadcastChanges();
             }
-        } else if (MekThermalPart.forStack(carried) != part) {
-            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_expected", part.stack().getHoverName()), true);
-        } else if (part == MekThermalPart.STORAGE_COIL && parts.copyAt(MekThermalPart.HARDENED.socket()).isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.mekenthalpy.component_required"), true);
-        } else if (parts.install(part.socket(), carried)) {
+        } else if (parts.install(socket, carried)) {
             menu.broadcastChanges();
         } else {
-            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_slot_full"), true);
+            var part = MekThermalPart.forStack(carried);
+            String message;
+            if (!parts.copyAt(socket).isEmpty()) {
+                message = "part_slot_full";
+            } else if (!parts.supports(part) || part.isComponent() != (socket == 0)) {
+                message = "part_incompatible";
+            } else if (socket > parts.componentTier()) {
+                message = "component_required";
+            } else {
+                message = part.isCoil() ? "coil_limit" : "augment_limit";
+            }
+            player.displayClientMessage(Component.translatable("message.mekenthalpy." + message), true);
         }
     }
 

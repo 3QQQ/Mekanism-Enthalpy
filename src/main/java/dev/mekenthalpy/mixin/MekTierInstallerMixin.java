@@ -79,13 +79,14 @@ abstract class MekTierInstallerMixin {
         if (target == source) {
             return true;
         }
-        int slots = 0;
         if (target != null && target.kind() == MachineParts.Kind.MEKANISM) {
             // Restore capacity before the tier installer reloads Mekanism's storage data.
             target.readUpgradeSnapshot(snapshot);
-            slots = target.slots();
         }
-        for (int slot = slots; slot < source.slots(); slot++) {
+        for (int slot = 0; slot < source.trackedSockets(); slot++) {
+            if (target != null && target.kind() == MachineParts.Kind.MEKANISM && !target.copyAt(slot).isEmpty()) {
+                continue;
+            }
             var part = source.copyAt(slot);
             if (!part.isEmpty()) {
                 var player = use.getPlayer();

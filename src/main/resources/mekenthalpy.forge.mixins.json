@@ -4,7 +4,7 @@
   "package": "dev.mekenthalpy.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "MekEnergyMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
+    "MekEnergyMixin", "MekRecipeBudgetMixin", "MekCubeRateMixin", "MekCubeEjectMixin", "ThermalMachineMixin", "ThermalMenuMixin", "MekUpgradeDataMixin", "MekFactoryMixin",
     "MekMenuMixin", "DynamicsFluidMergeMixin", "MekComponentHostMixin", "MekStandaloneEnergyMixin",
     "MekFluidHoldingMixin", "MekChemicalHoldingMixin", "MekBinHoldingMixin", "MekTierInstallerMixin", "MekPartCraftingMixin",
     "MekShapedCraftingMixin", "MekCarriedStorageMixin", "MekCarriedChemicalMixin", "MekCarriedBinMixin",
@@ -14,6 +14,6 @@
     "MekMagicHostMixin", "BfrCacheNameMixin", "MekStructureStorageMixin", "MekCompactFusionCoolantMixin"
   ],
   "client": ["MachineAugmentScreenMixin", "ThermalUpgradeSlotMixin", "CofhUpgradeScreenMixin", "ThermalMachineScreenMixin",
-    "MekUpgradeWindowMixin"],
+    "MekUpgradeWindowMixin", "MekCubeOutputScreenMixin"],
   "injectors": {"defaultRequire": 1}
 }

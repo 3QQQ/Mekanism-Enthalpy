@@ -53,10 +53,18 @@ public final class MekComponentClientCheck {
     private static Stage stage = Stage.PREPARE;
 
     private enum Stage {
-        PREPARE, PLACE, OPEN, PICK_PART, INSERT, INSTALLED, PICK_COIL, INSERT_COIL, REMOVE_COIL, RETURN_COIL, REMOVE_PART, RETURN_PART, FINISH
+        PREPARE, PLACE, OPEN, PICK_PART, INSERT, INSTALLED, PICK_COIL, INSERT_COIL, REMOVE_COIL, RETURN_COIL, PICK_EFFICIENCY, INSERT_EFFICIENCY, TAKE_EFFICIENCY, RETURN_EFFICIENCY, REMOVE_PART, RETURN_PART, FINISH
     }
 
     private record Device(String id, int slots) {
+        boolean lateTier() {
+            return id.equals("mekanism:energized_smelter") || id.equals("mekanism:ultimate_smelting_factory");
+        }
+
+        MekThermalPart integral() {
+            return lateTier() ? MekThermalPart.ANTIMATTER : MekThermalPart.HARDENED;
+        }
+
         Block block() {
             var block = ForgeRegistries.BLOCKS.getValue(ResourceLocation.parse(id));
             require(block != null && block != Blocks.AIR, "Missing " + id);
@@ -66,6 +74,8 @@ public final class MekComponentClientCheck {
 
     private static List<Device> devices() {
         var all = new ArrayList<Device>();
+        all.add(new Device("mekanism:energized_smelter", 2));
+        all.add(new Device("mekanism:ultimate_smelting_factory", 2));
         for (String name : List.of("dimension_miner", "mini_ritual_assembler", "ritual_engine", "spirit_processor")) {
             all.add(new Device("mekanism_magic:" + name, 2));
         }
@@ -145,14 +155,16 @@ public final class MekComponentClientCheck {
         level.setBlockAndUpdate(POS, Blocks.AIR.defaultBlockState());
         player.getInventory().selected = 0;
         player.getInventory().setItem(0, new ItemStack(sample.block()));
-        player.getInventory().setItem(1, MekThermalPart.HARDENED.stack());
+        player.getInventory().setItem(1, sample.integral().stack());
+        player.getInventory().setItem(3, MekThermalPart.EFFICIENCY.stack());
         player.getInventory().setItem(2, MekThermalPart.STORAGE_COIL.stack());
     }
 
     private static void exercise(Minecraft client, GuiMekanismTile<?, ?> screen, Device sample) {
         var menu = screen.getMenu();
         var parts = MachineParts.get(menu.getTileEntity());
-        require(parts != null && parts.slots() == sample.slots, "Wrong component slots for " + sample.id);
+        require(parts != null && parts.slots() == (sample.lateTier() && parts.componentTier() > 0 ? 6 : sample.slots),
+                "Wrong component slots for " + sample.id);
         if (stage == Stage.OPEN) {
             var tab = screen.children().stream().filter(GuiElement.class::isInstance).map(GuiElement.class::cast)
                     .filter(widget -> widget.getMessage().getString().equals(MachineAugmentWindow.TITLE.getString()))
@@ -162,41 +174,62 @@ public final class MekComponentClientCheck {
         }
         var window = screen.getWindows().stream().filter(MachineAugmentWindow.class::isInstance)
                 .map(MachineAugmentWindow.class::cast).findFirst().orElseThrow();
-        var sockets = window.children().stream().filter(GuiSlot.class::isInstance).map(GuiSlot.class::cast).toList();
-        require(sockets.size() == sample.slots, "Unexpected socket count on " + sample.id);
+        var sockets = window.children().stream().filter(GuiSlot.class::isInstance).map(GuiSlot.class::cast).filter(slot -> slot.visible).toList();
+        if (sockets.size() != parts.slots()) {
+            return; // The page redraw follows the menu sync.
+        }
+        int coilIndex = sample.lateTier() ? 5 : 1;
+        var efficiency = menu.getHotBarSlots().get(3);
+        double capacity = sample.lateTier() ? 8.5 : 2;
         var main = menu.getHotBarSlots().get(1);
         var coil = menu.getHotBarSlots().get(2);
         var carried = menu.getCarried();
         switch (stage) {
             case PICK_PART -> {
-                if (main.getItem().is(MekThermalPart.HARDENED.stack().getItem())) {
+                if (main.getItem().is(sample.integral().stack().getItem())) {
                     click(screen, main.x + 8, main.y + 8, Stage.INSERT);
                 }
             }
             case INSERT -> {
-                if (carried.is(MekThermalPart.HARDENED.stack().getItem())) {
+                if (carried.is(sample.integral().stack().getItem())) {
                     socket(screen, sockets.get(0), Stage.INSTALLED);
                 }
             }
             case INSTALLED -> {
-                if (carried.isEmpty() && parts.storageMultiplier() == 2) {
+                if (carried.isEmpty() && parts.storageMultiplier() == capacity) {
                     advance(sample.slots == 2 ? Stage.PICK_COIL : Stage.REMOVE_PART);
                 }
             }
             case PICK_COIL -> click(screen, coil.x + 8, coil.y + 8, Stage.INSERT_COIL);
             case INSERT_COIL -> {
                 if (carried.is(MekThermalPart.STORAGE_COIL.stack().getItem())) {
-                    socket(screen, sockets.get(1), Stage.REMOVE_COIL);
+                    socket(screen, sockets.get(coilIndex), Stage.REMOVE_COIL);
                 }
             }
             case REMOVE_COIL -> {
-                if (carried.isEmpty() && parts.storageMultiplier() == 12) {
-                    socket(screen, sockets.get(1), Stage.RETURN_COIL);
+                if (carried.isEmpty() && parts.storageMultiplier() == capacity * 6) {
+                    socket(screen, sockets.get(coilIndex), Stage.RETURN_COIL);
                 }
             }
             case RETURN_COIL -> {
-                if (carried.is(MekThermalPart.STORAGE_COIL.stack().getItem()) && parts.storageMultiplier() == 2) {
-                    click(screen, coil.x + 8, coil.y + 8, Stage.REMOVE_PART);
+                if (carried.is(MekThermalPart.STORAGE_COIL.stack().getItem()) && parts.storageMultiplier() == capacity) {
+                    click(screen, coil.x + 8, coil.y + 8, sample.lateTier() ? Stage.PICK_EFFICIENCY : Stage.REMOVE_PART);
+                }
+            }
+            case PICK_EFFICIENCY -> click(screen, efficiency.x + 8, efficiency.y + 8, Stage.INSERT_EFFICIENCY);
+            case INSERT_EFFICIENCY -> {
+                if (carried.is(MekThermalPart.EFFICIENCY.stack().getItem())) {
+                    socket(screen, sockets.get(3), Stage.TAKE_EFFICIENCY);
+                }
+            }
+            case TAKE_EFFICIENCY -> {
+                if (carried.isEmpty() && parts.energyUsage() == 0.9) {
+                    socket(screen, sockets.get(3), Stage.RETURN_EFFICIENCY);
+                }
+            }
+            case RETURN_EFFICIENCY -> {
+                if (carried.is(MekThermalPart.EFFICIENCY.stack().getItem()) && parts.energyUsage() == 1) {
+                    click(screen, efficiency.x + 8, efficiency.y + 8, Stage.REMOVE_PART);
                 }
             }
             case REMOVE_PART -> {
@@ -205,12 +238,12 @@ public final class MekComponentClientCheck {
                 }
             }
             case RETURN_PART -> {
-                if (carried.is(MekThermalPart.HARDENED.stack().getItem()) && parts.storageMultiplier() == 1) {
+                if (carried.is(sample.integral().stack().getItem()) && parts.storageMultiplier() == 1) {
                     click(screen, main.x + 8, main.y + 8, Stage.FINISH);
                 }
             }
             case FINISH -> {
-                if (carried.isEmpty() && !parts.hasParts() && ItemStack.matches(main.getItem(), MekThermalPart.HARDENED.stack())
+                if (carried.isEmpty() && !parts.hasParts() && ItemStack.matches(main.getItem(), sample.integral().stack())
                         && ItemStack.matches(coil.getItem(), MekThermalPart.STORAGE_COIL.stack())) {
                     LogUtils.getLogger().info("MKE_COMPONENT_WINDOW_OK {} slots={}", sample.id, sample.slots);
                     client.player.closeContainer();

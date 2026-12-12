@@ -271,6 +271,11 @@ public enum MekComponentHost {
         return parts == null ? 1 : parts.storageMultiplier();
     }
 
+    public static FloatingLong outputRate(TileEntityMekanism cube, FloatingLong nativeRate) {
+        var parts = MachineParts.get(cube);
+        return parts != null && parts.transferMultiplier() != 1 ? nativeRate.multiply(parts.transferMultiplier()) : nativeRate;
+    }
+
     public static FloatingLong energyCapacity(TileEntityMekanism tile, FloatingLong capacity) {
         double multiplier = multiplier(tile);
         return multiplier == 1 ? capacity : capacity.multiply(multiplier);

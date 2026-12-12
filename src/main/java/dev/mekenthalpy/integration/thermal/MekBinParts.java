@@ -19,7 +19,7 @@ public final class MekBinParts {
         }
         var parts = MachineParts.get(bin);
         var held = event.getItemStack();
-        boolean installing = MekThermalPart.forStack(held) == MekThermalPart.HARDENED;
+        boolean installing = MekThermalPart.isComponent(held);
         boolean removing = held.isEmpty() && parts != null && parts.hasParts();
         if (parts == null || !installing && !removing) {
             return;

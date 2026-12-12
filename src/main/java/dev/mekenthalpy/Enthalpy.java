@@ -12,6 +12,7 @@ import dev.mekenthalpy.integration.thermal.MekBinParts;
 import dev.mekenthalpy.integration.thermal.RedstoneFactoryThermal;
 import dev.mekenthalpy.integration.thermal.ThermalEndpoints;
 import dev.mekenthalpy.menu.RedstoneFactoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -30,6 +31,9 @@ public final class Enthalpy {
         bus.addListener(MachineParts::register);
         RedstoneFactoryMenu.REGISTRY.register(bus);
         RedstoneFactoryBlock.BLOCKS.register(bus);
+        for (String name : new String[]{"atomic_integral_component", "antimatter_integral_component"}) {
+            RedstoneFactoryBlock.ITEMS.register(name, () -> new Item(new Item.Properties()));
+        }
         RedstoneFactoryBlock.ITEMS.register(bus);
         RedstoneFactoryBlock.TILES.register(bus);
         MachinePartDrops.REGISTRY.register(bus);

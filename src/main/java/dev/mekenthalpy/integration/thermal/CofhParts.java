@@ -34,12 +34,32 @@ public final class CofhParts {
     }
 
     public static double storageMultiplier(ItemStack component, ItemStack coil) {
-        if (component.isEmpty()) {
+        var part = MekThermalPart.forStack(component);
+        if (part == null || !part.isComponent()) {
             return 1;
         }
-        // Query the registered item's attributes without user-supplied stack NBT.
-        return multiplier(component, NBTTags.TAG_AUGMENT_BASE_MOD)
-                * multiplier(coil, NBTTags.TAG_AUGMENT_RF_STORAGE);
+        // Follow Thermal Core's 2, 3, 4, 6, 8.5 progression beyond its three registered tiers.
+        double base = switch (part) {
+            case ATOMIC -> 6;
+            case ANTIMATTER -> 8.5;
+            default -> multiplier(component, NBTTags.TAG_AUGMENT_BASE_MOD);
+        };
+        var augment = MekThermalPart.forStack(coil);
+        return augment != null && augment.isCoil() ? base * multiplier(coil, NBTTags.TAG_AUGMENT_RF_STORAGE) : base;
+    }
+
+    public static double transferMultiplier(ItemStack coil) {
+        return multiplier(coil, NBTTags.TAG_AUGMENT_RF_XFER);
+    }
+
+    public static double energyUsage(ItemStack efficiency) {
+        var data = AugmentDataHelper.getAugmentData(efficiency.getItem().getDefaultInstance());
+        if (data == null || !data.contains(NBTTags.TAG_AUGMENT_MACHINE_ENERGY, Tag.TAG_ANY_NUMERIC)) {
+            return 1;
+        }
+        double factor = data.getDouble(NBTTags.TAG_AUGMENT_MACHINE_ENERGY);
+        // Keep the registered float's decimal value when converting to MEK's four-place energy units.
+        return factor > 0 && factor <= 1 ? Double.parseDouble(Float.toString((float) factor)) : 1;
     }
 
     private static double multiplier(ItemStack part, String key) {

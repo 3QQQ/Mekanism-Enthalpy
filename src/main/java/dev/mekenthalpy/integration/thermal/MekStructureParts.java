@@ -10,7 +10,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -66,8 +65,7 @@ public final class MekStructureParts {
 
     public void restore(CompoundTag parts) {
         saved = parts.copy();
-        savedMultiplier = ThermalEndpoints.available() ? CofhParts.storageMultiplier(
-                ItemStack.of(saved.getCompound("first")), ItemStack.of(saved.getCompound("second"))) : 1;
+        savedMultiplier = ThermalEndpoints.available() ? MachineParts.savedCapacity(saved, kind(data) == MekComponentHost.STRUCTURE_POWER) : 1;
         if (live != null) {
             live.deserializeNBT(saved);
         }

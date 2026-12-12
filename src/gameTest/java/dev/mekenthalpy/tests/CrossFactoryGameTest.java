@@ -3,6 +3,8 @@ package dev.mekenthalpy.tests;
 import com.mojang.authlib.GameProfile;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.MekThermalPart;
+import dev.mekenthalpy.integration.thermal.MekEnergyBudget;
 import dev.mekenthalpy.integration.thermal.ThermalEndpoints;
 import java.util.List;
 import java.util.UUID;
@@ -60,10 +62,27 @@ public final class CrossFactoryGameTest {
     }
 
     private static void checkNativeFactory(GameTestHelper test, ResourceLocation base, FactoryType type, Item input, Item output, int count) {
+        checkNativeFactory(test, base, type, input, output, count, false);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 280)
+    public static void fullAugmentRowSurvivesAllInstallersAndNineRealLines(GameTestHelper test) {
+        checkNativeFactory(test, ThermalEndpoints.ENERGIZED_SMELTER, FactoryType.SMELTING, Items.RAW_IRON, Items.IRON_INGOT, 1, true);
+    }
+
+    private static void checkNativeFactory(GameTestHelper test, ResourceLocation base, FactoryType type, Item input, Item output, int count,
+                                           boolean advancedParts) {
         var machine = (TileEntityProgressMachine<?>) CrossSmelterGameTest.place(test, new BlockPos(0, 1, 0), base);
         var parts = MachineParts.get(machine);
-        test.assertTrue(parts.install(0, CrossSmelterGameTest.part(ThermalEndpoints.HARDENED_COMPONENT))
-                        && parts.install(1, CrossSmelterGameTest.part(ThermalEndpoints.STORAGE_COIL)), "The source machine must accept both parts");
+        var component = advancedParts ? MekThermalPart.ANTIMATTER : MekThermalPart.HARDENED;
+        test.assertTrue(parts.install(0, component.stack()) && parts.install(component.tier(), MekThermalPart.STORAGE_COIL.stack()),
+                "Install the component and coil");
+        if (advancedParts) {
+            for (int slot = 1; slot <= 4; slot++) {
+                test.assertTrue(parts.install(slot, MekThermalPart.EFFICIENCY.stack()), "Efficiency in slot " + slot);
+            }
+        }
+        var snapshot = parts.serializeNBT();
         boolean sawing = type == FactoryType.SAWING;
         boolean infusing = type == FactoryType.INFUSING;
         if (machine instanceof TileEntityMetallurgicInfuser infuser) {
@@ -86,7 +105,7 @@ public final class CrossFactoryGameTest {
             var level = test.getLevel();
             var pos = machine.getBlockPos();
             var stored = energy.getEnergy().copy();
-            int paid = before.subtract(stored).divideToInt(rate);
+            int paid = MekEnergyBudget.available(before.subtract(stored), rate);
             test.assertTrue(paid > 0 && paid < duration, "The conversion must start from partway-paid work");
             var owner = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "mke-tier-test"));
             owner.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2);
@@ -102,7 +121,7 @@ public final class CrossFactoryGameTest {
                                     && level.getBlockState(pos).is(MekanismBlocks.getFactory(tiers[i], type).getBlock()),
                             "The original Mekanism tier installer must convert to " + tiers[i]);
                     var factory = (TileEntityFactory<?>) level.getBlockEntity(pos);
-                    assertParts(test, factory, tiers[i].name());
+                    assertParts(test, factory, tiers[i].name(), snapshot, rate, advancedParts);
                     if (sawing) assertSawingCarry(test, factory, output, sawdust);
                     if (infusing) assertInfusion(test, factory);
                     var migratedInput = factory.getInventorySlots(null).stream().filter(InputInventorySlot.class::isInstance)
@@ -120,7 +139,7 @@ public final class CrossFactoryGameTest {
             }
             var upgraded = (TileEntityFactory<?>) level.getBlockEntity(pos);
             var restored = (TileEntityFactory<?>) CrossSmelterGameTest.readRegion(test, upgraded);
-            assertParts(test, restored, "region readback");
+            assertParts(test, restored, "region readback", snapshot, rate, advancedParts);
             if (sawing) assertSawingCarry(test, restored, output, sawdust);
             if (infusing) assertInfusion(test, restored);
             test.assertTrue(restored.getEnergyContainer().getEnergy().equals(stored) && restored.getProgress(0) == paid,
@@ -174,11 +193,12 @@ public final class CrossFactoryGameTest {
                 "The first MEK sawing line must retain both items separately at " + factory.getBlockState());
     }
 
-    private static void assertParts(GameTestHelper test, TileEntityFactory<?> factory, String stage) {
+    private static void assertParts(GameTestHelper test, TileEntityFactory<?> factory, String stage, net.minecraft.nbt.CompoundTag snapshot,
+                                    mekanism.api.math.FloatingLong rate, boolean advancedParts) {
         var parts = MachineParts.get(factory);
-        test.assertTrue(parts != null && parts.storageMultiplier() == 12 && parts.copyAt(0).is(CrossSmelterGameTest.part(ThermalEndpoints.HARDENED_COMPONENT).getItem())
-                        && parts.copyAt(1).is(CrossSmelterGameTest.part(ThermalEndpoints.STORAGE_COIL).getItem()),
-                "Both Thermal parts must remain installed at " + stage + " in " + factory.getBlockState()
+        test.assertTrue(parts != null && parts.storageMultiplier() == (advancedParts ? 51 : 12)
+                        && parts.serializeNBT().equals(snapshot) && factory.getEnergyContainer().getEnergyPerTick().equals(rate),
+                "All installed parts and the energy rate must carry over at " + stage + " in " + factory.getBlockState()
                         + ": " + (parts == null ? "no attachment" : parts.serializeNBT() + " x" + parts.storageMultiplier()));
     }
 }

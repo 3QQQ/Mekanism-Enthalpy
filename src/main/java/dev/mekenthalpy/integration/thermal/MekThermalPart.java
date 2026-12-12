@@ -1,50 +1,65 @@
 package dev.mekenthalpy.integration.thermal;
 
-import net.minecraft.network.chat.Component;
+import dev.mekenthalpy.Enthalpy;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
+/** A component occupies socket zero. Augments can be placed in any unlocked socket. */
 public enum MekThermalPart {
-    HARDENED(ThermalEndpoints.HARDENED_COMPONENT, "menu.mekenthalpy.hardened_storage"),
-    STORAGE_COIL(ThermalEndpoints.STORAGE_COIL, "menu.mekenthalpy.coil_storage");
+    HARDENED(ThermalEndpoints.HARDENED_COMPONENT, 1),
+    REINFORCED(thermal("upgrade_augment_2"), 2),
+    RESONANT(thermal("upgrade_augment_3"), 3),
+    ATOMIC(new ResourceLocation(Enthalpy.MOD_ID, "atomic_integral_component"), 4),
+    ANTIMATTER(new ResourceLocation(Enthalpy.MOD_ID, "antimatter_integral_component"), 5),
+    STORAGE_COIL(ThermalEndpoints.STORAGE_COIL, 0),
+    BALANCED_COIL(thermal("rf_coil_augment"), 0),
+    TRANSFER_COIL(thermal("rf_coil_xfer_augment"), 0),
+    EFFICIENCY(thermal("machine_efficiency_augment"), 0);
+
+    private static final Map<ResourceLocation, MekThermalPart> TYPES = new HashMap<>();
+    static {
+        for (var part : values()) {
+            TYPES.put(part.itemId, part);
+        }
+    }
 
     private final ResourceLocation itemId;
-    private final String tooltip;
+    private final int tier;
 
-    MekThermalPart(ResourceLocation itemId, String tooltip) {
+    MekThermalPart(ResourceLocation itemId, int tier) {
         this.itemId = itemId;
-        this.tooltip = tooltip;
+        this.tier = tier;
     }
 
-    public int socket() {
-        return ordinal();
+    private static ResourceLocation thermal(String path) {
+        return new ResourceLocation("thermal", path);
     }
 
-    public Component description() {
-        return Component.translatable(tooltip);
+    public boolean isComponent() {
+        return tier > 0;
+    }
+
+    public boolean isCoil() {
+        return this == STORAGE_COIL || this == BALANCED_COIL || this == TRANSFER_COIL;
+    }
+
+    public int tier() {
+        return tier;
     }
 
     public ItemStack stack() {
-        return new ItemStack(ForgeRegistries.ITEMS.getValue(itemId));
-    }
-
-    public static MekThermalPart forSocket(int slot) {
-        return switch (slot) {
-            case 0 -> HARDENED;
-            case 1 -> STORAGE_COIL;
-            default -> null;
-        };
+        return ForgeRegistries.ITEMS.containsKey(itemId) ? new ItemStack(ForgeRegistries.ITEMS.getValue(itemId)) : ItemStack.EMPTY;
     }
 
     public static MekThermalPart forStack(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return null;
-        }
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        if (HARDENED.itemId.equals(id)) {
-            return HARDENED;
-        }
-        return STORAGE_COIL.itemId.equals(id) ? STORAGE_COIL : null;
+        return stack.isEmpty() ? null : TYPES.get(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+    }
+
+    public static boolean isComponent(ItemStack stack) {
+        var part = forStack(stack);
+        return part != null && part.isComponent();
     }
 }

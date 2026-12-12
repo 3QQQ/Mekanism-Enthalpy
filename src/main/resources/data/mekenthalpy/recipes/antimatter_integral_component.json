@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EUE",
+    "AHA",
+    "EPE"
+  ],
+  "key": {
+    "E": {
+      "tag": "forge:plates/enderium"
+    },
+    "U": {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "P": {
+      "item": "mekanism:pellet_antimatter"
+    },
+    "H": {
+      "item": "mekenthalpy:atomic_integral_component"
+    }
+  },
+  "result": {
+    "item": "mekenthalpy:antimatter_integral_component"
+  },
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "thermal"
+    },
+    {
+      "type": "forge:mod_loaded",
+      "modid": "thermal_expansion"
+    }
+  ]
+}

@@ -70,13 +70,7 @@ public final class MekCarriedParts {
                 || !ThermalEndpoints.available()) {
             return 1;
         }
-        var component = ItemStack.of(saved.getCompound("first"));
-        if (MekThermalPart.forStack(component) != MekThermalPart.HARDENED) {
-            return 1;
-        }
-        var coil = kind.supportsCoil() ? ItemStack.of(saved.getCompound("second")) : ItemStack.EMPTY;
-        return CofhParts.storageMultiplier(component,
-                MekThermalPart.forStack(coil) == MekThermalPart.STORAGE_COIL ? coil : ItemStack.EMPTY);
+        return MachineParts.savedCapacity(saved, kind.supportsCoil());
     }
 
     public interface Storage {

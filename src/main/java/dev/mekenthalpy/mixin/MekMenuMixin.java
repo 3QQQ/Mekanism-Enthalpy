@@ -18,7 +18,7 @@ abstract class MekMenuMixin {
         var parts = MachineParts.get((TileEntityMekanism) (Object) this);
         if (parts != null && parts.kind() == Kind.MEKANISM) {
             menu.track(SyncableDouble.create(parts::storageMultiplier, parts::syncStorageMultiplier));
-            for (int slot = 0; slot < parts.slots(); slot++) {
+            for (int slot = 0; slot < parts.trackedSockets(); slot++) {
                 int socket = slot;
                 menu.track(SyncableItemStack.create(() -> parts.copyAt(socket), stack -> parts.syncSocket(socket, stack)));
             }

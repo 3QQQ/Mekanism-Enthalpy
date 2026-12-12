@@ -1,6 +1,7 @@
 package dev.mekenthalpy.mixin;
 
 import dev.mekenthalpy.integration.thermal.MachineParts;
+import dev.mekenthalpy.integration.thermal.MekEnergyBudget;
 import dev.mekenthalpy.integration.thermal.PartsUpgradeSnapshot;
 import mekanism.api.math.FloatingLong;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = MachineEnergyContainer.class, remap = false)
-abstract class MekEnergyMixin implements PartsUpgradeSnapshot {
+abstract class MekEnergyMixin implements PartsUpgradeSnapshot, MekEnergyBudget.Owner {
     @Shadow @Final protected TileEntityMekanism tile;
 
     @Inject(method = "getMaxEnergy", at = @At("RETURN"), cancellable = true)
@@ -25,6 +26,23 @@ abstract class MekEnergyMixin implements PartsUpgradeSnapshot {
                 callback.setReturnValue(callback.getReturnValue().multiply(parts.storageMultiplier()));
             }
         }
+    }
+
+    @Inject(method = "getEnergyPerTick", at = @At("RETURN"), cancellable = true)
+    private void mekenthalpy$efficiency(CallbackInfoReturnable<FloatingLong> callback) {
+        if (tile != null && tile.getLevel() != null) {
+            var parts = MachineParts.get(tile);
+            var cost = callback.getReturnValue();
+            if (parts != null && parts.energyUsage() < 1 && !cost.isZero()) {
+                var discounted = cost.multiply(parts.energyUsage());
+                callback.setReturnValue(discounted.isZero() ? cost : discounted);
+            }
+        }
+    }
+
+    @Override
+    public MachineParts mekenthalpy$machineParts() {
+        return MachineParts.get(tile);
     }
 
     @Override

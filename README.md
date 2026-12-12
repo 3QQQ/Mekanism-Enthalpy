@@ -1,12 +1,12 @@
 # Mekanism: Enthalpy · Forge 1.20.1
 
-**1.0.1** 将 Mekanism 的并行加工和升级带到热力系列，同时让 MEK 设备使用热力组件扩容。原有机器仍使用各自的配方、界面和能量系统。
+**1.1.0** 将 Mekanism 的并行加工和升级带到热力系列，同时让 MEK 设备使用热力组件扩容。原有机器仍使用各自的配方、界面和能量系统。
 
 **For Minecraft 1.20.1 on Forge.** Upgrade 14 Thermal machine families into parallel factories, install Mekanism upgrades on Thermal machines and use Thermal components on supported Mekanism equipment. Install the same JAR on the client and server. Thermal Expansion and its dependencies enable the integration. JEI is optional.
 
 ## 安装
 
-把 `mekenthalpy-forge-1.20.1-1.0.1.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
+把 `mekenthalpy-forge-1.20.1-1.1.0.jar` 放进客户端和服务端的 `mods` 目录。升级时请先备份存档和配置，移出同一模组的旧版 JAR。此构件只适用于 Minecraft 1.20.1 Forge。
 
 | 组件 | 用途 | 本版测试版本 |
 | --- | --- | --- |
@@ -30,7 +30,23 @@
 - **共用槽**按当前并行数和物品单组上限计算可堆叠材料的容量。可复用模具放一件即可。感应工厂每列保留三种输入和三排可取产物，额外缓存会补回同一列。
 - **流体**在右侧竖罐进出，每个罐下方都有容器交互槽。能量与流体费用按实际加工批次结算。
 - **JEI** 可从进度箭头打开配方。适用配方点击「+」投一批，按住 Shift 可按原料、模具、进液量和空闲产线投多批。纯流体配方请先接通进液。
-- **MEK 组件页**先装硬化整体组件，再在支持的设备上安装稳态通量线圈。硬化组件扩展储能及适用的工作罐，线圈只提升储能。若取下部件会导致超量，请先用掉或转出多余存量。
+## MEK 组件页
+
+点击组件页右上角的问号，查看本机接受的部件。整体组件装在上排，通量线圈与能效增幅装在下排。MEK 自带的速度、能量、消音升级仍在原版升级窗口操作。
+
+| 整体组件 | 储能及适用的储罐、箱柜容量 | 支持能效的加工机可用增幅槽 |
+| --- | ---: | ---: |
+| 硬化 | 2 倍 | 1 |
+| 强化 | 3 倍 | 2 |
+| 谐振 | 4 倍 | 3 |
+| 原子 | 6 倍 | 4 |
+| 反物质 | 8.5 倍 | 5 |
+
+前三档使用热力原物品。用原子合金、钋粒和终极控制电路升级谐振组件，再用末影合金板、终极控制电路、原子合金及反物质粒升到第五档。两种新组件只装入 MEK 组件页。箱柜从非正面潜行右击装卸，储罐与箱柜只安装整体组件。
+
+- 同一台设备可选一个线圈。稳态、普通、高通量线圈分别使储能再乘 6、4、2。能量立方的输出上限分别乘 2、4、6。线圈不会扩大工作罐。
+- 支持的加工机每装一个热力能效增幅，每刻耗能乘 0.9，最多四件。四件合计保留 65.61% 的原能耗，结算精度为 0.0001 J。
+- 空手点击取下增幅，再取整体组件。若取下部件会导致超量，请先用掉或转出多余存量。
 
 ## 存档与附属兼容
 
@@ -44,7 +60,7 @@ Evolved Mekanism 和 Mekanism Extras 同装时，MEK 的终极能量立方、流
 
 ## 构建与反馈
 
-使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.0.1` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
+使用 JDK 17，在项目根目录运行 `gradlew.bat build`。正式构件在 `build/libs`。运行 `gradlew.bat releaseFiles` 会在 `build/release/1.1.0` 中生成游戏用 JAR、可构建的源码 ZIP 和 SHA-256 校验文件。首次构建需要下载依赖。
 
 提交问题时请附上 Forge、MEK、热力与本模组版本，列出相关附属、机器档位和复现步骤。日志请去掉个人信息。
 

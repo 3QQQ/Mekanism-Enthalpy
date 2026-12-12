@@ -8,7 +8,7 @@
 .\gradlew.bat build releaseFiles
 ```
 
-从 `build/release/1.0.1/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
+从 `build/release/1.1.0/` 取游戏用 JAR、源码 ZIP 和 `SHA256SUMS.txt`。构建会检查正式包中的 Forge 映射、Mixin 类、版本号、许可文件、工厂注册资源及中英文名称。测试环境的 Gradle 任务使用单独的输出目录，发布时请使用不带测试属性的命令。
 
 要检查源码可重建性，将 ZIP 解压到新目录，再从解压目录执行同一命令并比较两个游戏用 JAR 的 SHA-256。保持 JDK、Gradle Wrapper 和依赖版本一致。
 
@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | 热力原机和工厂抽测 4 台 | `.\gradlew.bat -Pphase7Profile=thermal runPhase7ClientCheck` | `MKE_CLIENT_PROFILE_OK devices=4` |
 | 热力原机 15 台和工厂 56 台 | `.\gradlew.bat -Pphase7Profile=thermal -Pphase7AllWindows=true runPhase7ClientCheck` | `MKE_CLIENT_PROFILE_OK devices=71` |
-| MEK 侧 92 个组件页和 48 件储存物品提示 | `.\gradlew.bat -Pphase7Profile=magic runPhase7ClientCheck` | `MKE_COMPONENT_PROFILE_OK` 与 `MKE_STORAGE_TOOLTIPS_OK` |
+| MEK 侧 94 个组件页和 48 件储存物品提示 | `.\gradlew.bat -Pphase7Profile=magic runPhase7ClientCheck` | `MKE_COMPONENT_PROFILE_OK` 与 `MKE_STORAGE_TOOLTIPS_OK` |
 | 玩家生存升级及自动化 | `.\gradlew.bat -Pphase7Profile=magic -Pphase7Survival=true runPhase7ClientCheck` | `MKE_SURVIVAL_OK` |
 
 生存场景预置工作台、基础原料、合金、电路、煤、铁镐、一个粗铁块和接收箱。玩家以生存模式采集粗铁块，从箱中取材料，通过工作台完成 19 次合成，放置 MEK 热力发电机、漏斗和红石炉，依次消耗四档安装器。检查所有者、9 个粗铁的产物、实际 FE 以及机器和漏斗是否残留物品。场景不覆盖从开荒到制取所有合金和电路的上游科技链。
@@ -63,3 +63,9 @@
 - 加入 Thermal Expansion 和 JEI，检查冲压模具、冷冻模具、三种感应原料、装瓶余量。缺料或槽楔阻挡时不能扣除背包物品。服务端不装 JEI 时再检查一次配方投料。
 - 两名玩家同时打开同一台热力机器，交叉卸下 1 个与剩余 7 个速度升级。确认两个背包共收到 8 个且机器不再持有升级。
 - 使用旧存档副本，记录升档前的进度、存电、输入、额外产物、罐存量、待装和退件。执行升级、重载和重启后逐项核对。
+
+## 五档组件和实际扣费
+
+在完整热力测试环境下，`MekTieredPartsGameTest` 逐档检查组件、线圈互斥与能量立方内部吞吐，并把四个能效增幅和线圈写入区块后读回。混装原版能量、速度升级后，最后一刻差 0.0001 J 必须暂停，补足后只完成一次。额外检查反物质整体组件下的五格增幅随 MEK 安装器连升四档，终极熔炼工厂的九条生产线只扣剩余费用。
+
+组件页客户端检查在电力熔炼炉和终极熔炼工厂上实际点选第五格与第三格。再验证原有设备的硬化组件、稳态通量线圈与 48 件储存物品提示。加载新版本前请同步更新客户端和服务端。
