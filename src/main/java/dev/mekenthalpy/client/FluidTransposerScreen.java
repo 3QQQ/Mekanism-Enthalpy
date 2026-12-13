@@ -4,8 +4,7 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.gauge.GaugeType;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -40,10 +39,11 @@ public final class FluidTransposerScreen extends FactoryProcessingScreen<FluidTr
             addFactoryFluidTank(0, tile::inputTank, Component.translatable("menu.mekenthalpy.fluid_in"));
             addFactoryFluidTank(1, tile::outputTank, Component.translatable("menu.mekenthalpy.fluid_out"));
         } else {
-            addRenderableWidget(new FluidTankGauge(tile::inputTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 14, 18));
-            addRenderableWidget(new FluidTankGauge(tile::outputTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 137, 18));
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this, 72, 37) {
+            addSingleFluidGauge(tile::inputTank, SingleMachineLayout.LEFT_X);
+            addSingleFluidGauge(tile::outputTank, SingleMachineLayout.RIGHT_X);
+            addSinglePower(tile.energy());
+            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this,
+                    SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y) {
                 @Override
                 public void updateTooltip(int mouseX, int mouseY) {
                     if (tile.mode() == 0) {

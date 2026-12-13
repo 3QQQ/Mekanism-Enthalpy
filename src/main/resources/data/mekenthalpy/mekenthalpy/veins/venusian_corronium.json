@@ -1,0 +1,32 @@
+{
+  "dimension": "stellaris:venus",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 25,
+  "favored_biomes": [
+    "stellaris:infernal_venus_barrens"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:raw_corronium",
+      "count": 1,
+      "source": "stellaris:venus_corronium_ore",
+      "sample": true,
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "count": 3,
+      "source": "stellaris:venus_gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "stellaris:venus_cobblestone",
+      "count": 6,
+      "source": "stellaris:venus_stone",
+      "silk": true
+    }
+  ]
+}

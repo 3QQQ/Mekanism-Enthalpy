@@ -1,0 +1,10 @@
+{
+  "name": "末地碎屑层",
+  "dimension": "minecraft:the_end",
+  "base": true,
+  "cost": "mke_example:medium",
+  "outputs": [
+    { "item": "minecraft:end_stone", "count": 6 },
+    { "tag": "c:raw_materials/iron", "source": "minecraft:iron_ore", "source_tag": "c:ores/iron", "count": 2 }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "dimension": "allthemodium:the_other",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "allthemodium:basalt_deltas"
+  ],
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "mekanism:raw_osmium",
+      "count": 4,
+      "source": "mekanism:osmium_ore",
+      "tag": "c:raw_materials/osmium",
+      "source_tag": "c:ores/osmium"
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 2,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "allthemodium:ancient_stone",
+      "count": 4,
+      "source": "allthemodium:ancient_stone"
+    }
+  ]
+}

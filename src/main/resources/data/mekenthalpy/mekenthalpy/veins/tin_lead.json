@@ -1,0 +1,32 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 6,
+  "favored_biomes": [
+    "#minecraft:is_hill"
+  ],
+  "outputs": [
+    {
+      "item": "mekanism:raw_tin",
+      "count": 5,
+      "source": "mekanism:tin_ore",
+      "tag": "c:raw_materials/tin",
+      "source_tag": "c:ores/tin"
+    },
+    {
+      "item": "mekanism:raw_lead",
+      "count": 3,
+      "source": "mekanism:lead_ore",
+      "tag": "c:raw_materials/lead",
+      "source_tag": "c:ores/lead"
+    },
+    {
+      "item": "mekenthalpy:raw_silver",
+      "count": 2,
+      "source": "mekenthalpy:silver_ore",
+      "tag": "c:raw_materials/silver",
+      "source_tag": "c:ores/silver"
+    }
+  ]
+}

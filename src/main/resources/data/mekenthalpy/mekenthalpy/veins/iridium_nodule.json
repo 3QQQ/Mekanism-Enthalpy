@@ -1,0 +1,40 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:c",
+  "priority": -90,
+  "weight": 12,
+  "favored_biomes": [
+    "minecraft:end_highlands"
+  ],
+  "replaces": "mekenthalpy:osmium_nodule",
+  "requires_mod": "alltheores",
+  "outputs": [
+    {
+      "item": "alltheores:raw_iridium",
+      "count": 1,
+      "source": "alltheores:iridium_ore",
+      "tag": "c:raw_materials/iridium",
+      "source_tag": "c:ores/iridium",
+      "sample": true
+    },
+    {
+      "item": "mekanism:raw_osmium",
+      "count": 3,
+      "source": "mekanism:osmium_ore",
+      "tag": "c:raw_materials/osmium",
+      "source_tag": "c:ores/osmium"
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 2,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 4,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

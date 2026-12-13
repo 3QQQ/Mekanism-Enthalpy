@@ -1,0 +1,32 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 8,
+  "favored_biomes": [
+    "#minecraft:is_mountain"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 6,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 3,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 1,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    }
+  ]
+}

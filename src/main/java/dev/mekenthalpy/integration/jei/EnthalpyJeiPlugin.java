@@ -1,6 +1,7 @@
 package dev.mekenthalpy.integration.jei;
 
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.miner.VeinCatalogue;
 import dev.mekenthalpy.client.ColdFormerScreen;
 import dev.mekenthalpy.client.FactoryProcessingScreen;
 import dev.mekenthalpy.client.FluidTransposerScreen;
@@ -38,6 +39,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 @JeiPlugin
 public final class EnthalpyJeiPlugin implements IModPlugin {
+    private List<RecipePage> minerals = List.of();
+    private List<VeinCatalogue.Card> catalogue = List.of();
+
     @Override
     public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machines");
@@ -106,7 +110,12 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
         var level = Minecraft.getInstance().level;
         if (level != null) {
             for (var catalog : RecipeCatalog.values()) {
-                registration.addRecipes(catalog.type, catalog.recipes(level));
+                var pages = catalog.recipes(level);
+                if (catalog == RecipeCatalog.VIRTUAL_MINING) {
+                    minerals = pages;
+                    catalogue = VeinCatalogue.client();
+                }
+                registration.addRecipes(catalog.type, pages);
             }
         }
     }
@@ -114,12 +123,31 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         var manager = runtime.getRecipeManager();
+        VeinCatalogue.onChange(() -> updateMinerals(manager));
+        updateMinerals(manager);
         var recovery = manager.createRecipeLookup(RecipeCatalog.RECLAIMING_SAW.type).get()
                 .map(RecipePage::id).collect(Collectors.toUnmodifiableSet());
         if (!recovery.isEmpty()) {
             manager.getRecipeType(ResourceLocation.fromNamespaceAndPath("mekanism", "sawing"))
                     .ifPresent(nativeType -> hideOverlappingRecipes(manager, nativeType, recovery));
         }
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        VeinCatalogue.onChange(null);
+        minerals = List.of();
+        catalogue = List.of();
+    }
+
+    private void updateMinerals(IRecipeManager manager) {
+        var next = VeinCatalogue.client();
+        if (catalogue == next || Minecraft.getInstance().level == null) return;
+        var type = RecipeCatalog.VIRTUAL_MINING;
+        if (!minerals.isEmpty()) manager.hideRecipes(type.type, minerals);
+        minerals = type.recipes(Minecraft.getInstance().level);
+        if (!minerals.isEmpty()) manager.addRecipes(type.type, minerals);
+        catalogue = next;
     }
 
     private static <T> void hideOverlappingRecipes(IRecipeManager manager, RecipeType<T> nativeType, Set<ResourceLocation> displayed) {

@@ -1,0 +1,28 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "outputs": [
+    {
+      "item": "minecraft:end_stone",
+      "count": 7,
+      "source": "minecraft:end_stone"
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2,
+      "source": "minecraft:amethyst_cluster",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 1,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    }
+  ]
+}

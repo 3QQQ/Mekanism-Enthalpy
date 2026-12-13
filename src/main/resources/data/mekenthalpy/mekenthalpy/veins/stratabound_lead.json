@@ -1,0 +1,30 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 25,
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "mekanism:raw_lead",
+      "count": 6,
+      "source": "mekanism:lead_ore",
+      "tag": "c:raw_materials/lead",
+      "source_tag": "c:ores/lead"
+    },
+    {
+      "item": "mekenthalpy:raw_silver",
+      "count": 2,
+      "source": "mekenthalpy:silver_ore",
+      "tag": "c:raw_materials/silver",
+      "source_tag": "c:ores/silver"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 2,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    }
+  ]
+}

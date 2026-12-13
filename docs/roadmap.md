@@ -27,12 +27,14 @@
 
 本轮已修复工作台升厂错槽、拆放后丢失设置和经验、不同机型误用配置卡、旧工厂带料升级，以及精妙背包的自动化容量刷新。开发包已通过两次独立服重启。扩容专项可从项目源码按组运行。 [迁移决策](architecture-decisions.md#adr-171工作台与安装器按同一槽位边界升厂) · [实测记录](thermal-style-expansion.md#1211-工厂搬运和扩容回归) · [扩容测试入口](holding-enchantment.md#运行扩容专项)
 
-| 顺序 | 工作 | 验收标准 |
+| 状态 | 工作 | 验收记录与边界 |
 | --- | --- | --- |
-| 1 | 客户端复核升厂和拆放后的显示 | 在同一份开发包上核对感应炉第三排、酿造机四个容器位、均分标签和熔液来源按钮。对照实际物品与 JEI，检查重连和小窗口显示。 |
-| 2 | 批量复核整合包的数据重载与旧档 | 同时加载材料统一、熔融来源和 MEK 附属，核对实际选择的产物、能耗、流体计量及 JEI。切换配方来源、农业催化剂和发电倍率，核对已付批次只结算一次，缺料或堵塞时资源总量守恒。 |
-| 3 | 把机组与弹出专项也接入按组运行的入口 | 支持在独立目录装入对应附属，记录实际加载版本及缺依赖跳过项。分别覆盖多方块端口与控制器共享状态、精妙库存和 MEK 物流管道的在途计数。 |
-| 4 | 根据可用上游构件补联动 | 按实际注册表核对铸魂的林业、熔液及合金路线。取得目标版 Redstone Arsenal 后再验证目录里的九条配方。官方 Thermal Expansion 提供 1.21.1 构件后，先验证已有机器和存档迁移，再接入双向联动。 [Thermal Expansion 发行目录](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/all) · [Redstone Arsenal 发行目录](https://www.curseforge.com/minecraft/mc-mods/redstone-arsenal/files/all) |
+| 已验 | 0.1.2 虚空采矿与扩容 | 数字型采矿机支持就地和跨维矿脉、五种可叠加增幅与沉浸工程矿体，扩容附魔兼容更多 ECO 磁盘。[矿脉配置](virtual-mining.md) · [存储兼容](holding-enchantment.md) |
+| 已验 | 0.1.2 界面和加工 | 调整单机、工厂、能源炉和组件面板的布局，补全 JEI 的燃烧和产量信息，修正 Extras 1.4.1 与 1.4.2 的四条缺失掉落表报错。石头熔融扣费已避免四份燃料回收下的净发电，已付旧批次可续做。 [实测记录](thermal-style-expansion.md#012-候选版复验) |
+| 已发布 | 客户端复核升厂和拆放后的显示 | 0.1.1 在独立服重启前后核对了感应炉第三排、酿造机四个容器位、均分标签、熔液来源按钮和 JEI。修复了酿造机拆放时丢液及小窗口页签遮挡。 [实测记录](thermal-style-expansion.md#011-酿造机搬运与工厂界面) |
+| 已验 | 整合包重载与区块读回 | 读回五台机器的未完成批次，重载并恢复熔液来源、催化剂、粉碎适配和发电倍率。另用 0.1.1 客户端保持同一连接，核对两次重载前后的 JEI。只覆盖所列模组组合。 [混合验证](thermal-style-expansion.md#混合重载与机组专项) |
+| 已验 | 机组与弹出专项 | 五组独立测试配置可复用。已验五种多方块机组的数据共享、两条附属储能升级路线，以及普通箱和精妙箱的直连、管道与堵塞恢复。 [依赖与命令](phase-8-pack-authoring.md#机组批量弹出与混合重载) |
+| 待跟进 | 根据可用上游构件补联动 | 按实际注册表核对铸魂的林业、熔液及合金路线。取得目标版 Redstone Arsenal 后再验证目录里的九条配方。官方 Thermal Expansion 提供 1.21.1 构件后，先验证已有机器和存档迁移，再接入双向联动。 [Thermal Expansion 发行目录](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/all) · [Redstone Arsenal 发行目录](https://www.curseforge.com/minecraft/mc-mods/redstone-arsenal/files/all) |
 
 1.20.1 Forge 的界面和联动由独立工作区推进。下一次发布前，核对版本号、可重建的源码版本与最终 JAR 校验值。
 

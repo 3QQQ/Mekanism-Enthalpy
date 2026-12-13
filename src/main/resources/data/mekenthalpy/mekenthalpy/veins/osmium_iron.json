@@ -1,0 +1,32 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 7,
+  "favored_biomes": [
+    "minecraft:deep_dark"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "mekanism:raw_osmium",
+      "count": 3,
+      "source": "mekanism:osmium_ore",
+      "tag": "c:raw_materials/osmium",
+      "source_tag": "c:ores/osmium"
+    },
+    {
+      "item": "mekanism:raw_tin",
+      "count": 2,
+      "source": "mekanism:tin_ore",
+      "tag": "c:raw_materials/tin",
+      "source_tag": "c:ores/tin"
+    }
+  ]
+}

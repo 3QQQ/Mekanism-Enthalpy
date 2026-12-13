@@ -1,0 +1,26 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 16,
+  "favored_biomes": [
+    "minecraft:soul_sand_valley"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:soul_sand",
+      "count": 5,
+      "source": "minecraft:soul_sand"
+    },
+    {
+      "item": "minecraft:soul_soil",
+      "count": 3,
+      "source": "minecraft:soul_soil"
+    },
+    {
+      "item": "minecraft:gravel",
+      "count": 2,
+      "source": "minecraft:gravel"
+    }
+  ]
+}

@@ -10,6 +10,9 @@
   },
   "ticks": 200,
   "energy_per_tick": 1000,
-  "minimum_batch_energy": 150000,
+  "minimum_batch_energy": 160000,
+  "mekenthalpy:previous_material_fields": [
+    { "minimum_batch_energy": 150000 }
+  ],
   "heat_retention_ticks": 100
 }

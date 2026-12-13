@@ -1,0 +1,27 @@
+{
+  "dimension": "stellaris:moon",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:moon_sand",
+      "count": 6,
+      "source": "stellaris:moon_sand"
+    },
+    {
+      "item": "stellaris:moon_cobblestone",
+      "count": 3,
+      "source": "stellaris:moon_stone",
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 1,
+      "source": "stellaris:moon_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    }
+  ]
+}

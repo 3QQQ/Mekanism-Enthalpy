@@ -184,21 +184,27 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         boolean factory = variant.lines() > 1;
         boolean hasSharedItem = variant.kind().hasSharedItem();
         var layout = variant.layout();
-        int inputX = hasSharedItem ? 64 : 56;
+        boolean brewing = variant.kind() == Kind.BREWING;
+        int chargeX = brewing ? SingleMachineLayout.CENTER_X :
+                variant.kind().hasFluidInput() ? SingleMachineLayout.RIGHT_X : SingleMachineLayout.LEFT_X;
+        int inputY = hasSharedItem ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.MIDDLE_Y;
+        int productY = variant.kind().hasSecondary() ? SingleMachineLayout.TOP_Y :
+                variant.kind().hasExtraOutput() ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.MIDDLE_Y;
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : hasSharedItem ? 39 : 56,
-                factory ? FactoryGridLayout.FLUID_POWER_Y : hasSharedItem ? 35 : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : chargeX,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : brewing ? SingleMachineLayout.BOTTOM_Y : SingleMachineLayout.MIDDLE_Y);
         var allocated = new ArrayList<Line>(variant.lines());
         for (int i = 0; i < variant.lines(); i++) {
             int x = layout.laneX(i, variant.lines());
-            var input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : inputX,
-                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
-            var primary = OutputInventorySlot.at(listener, factory ? x : 116, factory ? layout.outputY() : 35);
+            var input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : inputY);
+            var primary = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X, factory ? layout.outputY() : productY);
             holder.addSlot(input);
             holder.addSlot(primary);
             OutputInventorySlot secondary = null;
             if (variant.kind().hasSecondary()) {
-                secondary = OutputInventorySlot.at(listener, factory ? x : 134, factory ? layout.secondaryOutputY() : 35);
+                secondary = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X,
+                        factory ? layout.secondaryOutputY() : SingleMachineLayout.MIDDLE_Y);
                 holder.addSlot(secondary);
             }
             allocated.add(new Line(input, primary, secondary));
@@ -206,7 +212,8 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 holder.addSlot(charger);
                 if (hasSharedItem) {
                     sharedItem = new SealableInputSlot(this::acceptsSharedItem, listener,
-                            factory ? FactoryGridLayout.FLUID_POWER_X : 64, factory ? layout.outputY() : 53);
+                            factory ? FactoryGridLayout.SHARED_INPUT_X : SingleMachineLayout.INPUT_X,
+                            factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.PAIR_BOTTOM_Y);
                     sharedItem.setSlotType(ContainerSlotType.EXTRA);
                     holder.addSlot(sharedItem);
                 }
@@ -214,15 +221,17 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
         lines = List.copyOf(allocated);
         if (variant.kind().hasExtraOutput()) {
-            int y = factory ? (variant.kind().hasSecondary() ? layout.secondaryOutputY() : layout.outputY()) : 57;
-            sharedOutput = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.FLUID_POWER_X : 116, y);
+            int y = variant.kind().hasSecondary() ? layout.secondaryOutputY() : layout.outputY();
+            int singleY = variant.kind().hasSecondary() ? SingleMachineLayout.BOTTOM_Y : SingleMachineLayout.PAIR_BOTTOM_Y;
+            sharedOutput = OutputInventorySlot.at(listener, factory ? layout.rightSlotX(variant.lines()) : SingleMachineLayout.OUTPUT_X,
+                    factory ? y : singleY);
             holder.addSlot(sharedOutput);
         }
-        if (variant.kind() == Kind.BREWING) {
+        if (brewing) {
             int y = factory ? FactoryGridLayout.FLUID_BUCKET_Y : 71;
             int returnY = factory ? FactoryGridLayout.FLUID_CONTAINER_RETURN_Y : y;
-            int inletX = factory ? layout.tankX(0, variant.lines()) + 1 : 11;
-            int outletX = factory ? layout.tankX(1, variant.lines()) + 1 : 133;
+            int inletX = factory ? layout.tankX(0, variant.lines()) + 1 : SingleMachineLayout.LEFT_X - SingleMachineLayout.SLOT / 2;
+            int outletX = factory ? layout.tankX(1, variant.lines()) + 1 : SingleMachineLayout.RIGHT_X - SingleMachineLayout.SLOT / 2;
             inletContainer = new BrewingContainerSlot(liquid, true, listener, inletX, y);
             emptiedContainer = OutputInventorySlot.at(listener, factory ? inletX : inletX + 18, returnY);
             outletContainer = new BrewingContainerSlot(brewOutput, false, listener, outletX, y);

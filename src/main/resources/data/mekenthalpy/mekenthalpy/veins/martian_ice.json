@@ -1,0 +1,29 @@
+{
+  "dimension": "stellaris:mars",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "stellaris:mars_ice_spikes"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:ice_shard",
+      "count": 2,
+      "source": "stellaris:mars_ice_shard_ore",
+      "silk": true
+    },
+    {
+      "item": "stellaris:mars_sand",
+      "count": 5,
+      "source": "stellaris:mars_sand"
+    },
+    {
+      "item": "stellaris:mars_cobblestone",
+      "count": 3,
+      "source": "stellaris:mars_stone",
+      "silk": true
+    }
+  ]
+}

@@ -177,6 +177,11 @@ public final class Ae2AddonHoldingTest {
     static StorageCell cellStorage(ItemStack stack) {
         if (stack.getItem().builtInRegistryHolder().key().location().getNamespace().equals("neoecoae")) {
             try {
+                if (stack.getItem().builtInRegistryHolder().key().location().getPath().contains("omni_cell_")) {
+                    var handler = Class.forName("cn.dancingsnow.neoecoae.integration.ae2omnicells.ECOUniversalCellHandler");
+                    return (StorageCell) handler.getMethod("getCellInventory", ItemStack.class, appeng.api.storage.cells.ISaveProvider.class)
+                            .invoke(handler.getField("INSTANCE").get(null), stack, null);
+                }
                 return (StorageCell) Class.forName("cn.dancingsnow.neoecoae.items.ECOStorageCellItem")
                         .getMethod("getCellInventory", ItemStack.class).invoke(null, stack);
             } catch (ReflectiveOperationException error) {
@@ -197,14 +202,18 @@ public final class Ae2AddonHoldingTest {
         }
     }
 
-    private static AEKey energyKey() throws ReflectiveOperationException {
+    static AEKey energyKey() throws ReflectiveOperationException {
         var type = Class.forName("com.glodblock.github.appflux.common.me.key.type.EnergyType");
         var key = Class.forName("com.glodblock.github.appflux.common.me.key.FluxKey");
         return (AEKey) key.getMethod("of", type).invoke(null, type.getField("FE").get(null));
     }
 
     private static AEKey chemicalKey() throws ReflectiveOperationException {
+        return chemicalKey(MekanismChemicals.OXYGEN.asStack(1));
+    }
+
+    static AEKey chemicalKey(ChemicalStack stack) throws ReflectiveOperationException {
         var key = Class.forName("me.ramidzkh.mekae2.ae2.MekanismKey");
-        return (AEKey) key.getMethod("of", ChemicalStack.class).invoke(null, MekanismChemicals.OXYGEN.asStack(1));
+        return (AEKey) key.getMethod("of", ChemicalStack.class).invoke(null, stack);
     }
 }

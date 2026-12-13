@@ -1,0 +1,39 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 3,
+  "favored_biomes": [
+    "#minecraft:is_badlands"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:sand",
+      "count": 5,
+      "source": "minecraft:sand"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 2,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "count": 2,
+      "source": "minecraft:clay",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "mekanism:raw_uranium",
+      "count": 1,
+      "source": "mekanism:uranium_ore",
+      "tag": "c:raw_materials/uranium",
+      "source_tag": "c:ores/uranium",
+      "sample": true
+    }
+  ]
+}

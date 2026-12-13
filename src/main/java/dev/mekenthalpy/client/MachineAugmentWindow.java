@@ -20,9 +20,12 @@ import mekanism.client.gui.element.window.GuiWindow;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.inventory.container.SelectedWindowData;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.tile.machine.TileEntityDigitalMiner;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -33,13 +36,17 @@ public final class MachineAugmentWindow extends GuiWindow {
     private static final int SLOT_SIZE = 18;
     private static final int SLOT_MARGIN = 7;
     private static final int WIDTH = 2 * SLOT_MARGIN + MachineUpgrades.AUGMENT_SLOT_COUNT * SLOT_SIZE;
-    private static final int HEIGHT = 68;
+    private static final int HEIGHT = 70;
+    private static final int TITLE_PADDING = 24;
+    private static final int INTEGRAL_Y = 21;
+    private static final int SOCKET_Y = HEIGHT - SLOT_MARGIN - SLOT_SIZE;
     private final int menuId;
     private final MachineAugmentControl.View parts;
     private final List<GuiSlot> sockets = new ArrayList<>();
     private final GuiSlot experience;
     private final GuiAugmentCatalogue catalogue;
     private final MekanismButton compatibilityButton;
+    private final boolean trackMinerCounts;
     private boolean showingCompatibility;
 
     private MachineAugmentWindow(IGuiWrapper gui, MekanismTileContainer<?> menu, MachineAugmentControl.View parts) {
@@ -47,31 +54,38 @@ public final class MachineAugmentWindow extends GuiWindow {
         menuId = menu.containerId;
         this.parts = parts;
         interactionStrategy = InteractionStrategy.ALL;
-        sockets.add(addChild(createSocket(menu, parts, 0, SLOT_MARGIN, 23, SlotType.EXTRA)));
+        sockets.add(addChild(createSocket(menu, parts, 0, SLOT_MARGIN, INTEGRAL_Y, SlotType.EXTRA)));
         for (int index = 1; index < MachineAugmentControl.PARTS; index++) {
             SlotType type = index == MachineAugmentControl.EJECTION_PART ? SlotType.OUTPUT : SlotType.NORMAL;
-            sockets.add(addChild(createSocket(menu, parts, index, SLOT_MARGIN + (index - 1) * SLOT_SIZE, 46, type)));
+            sockets.add(addChild(createSocket(menu, parts, index, SLOT_MARGIN + (index - 1) * SLOT_SIZE, SOCKET_Y, type)));
         }
         experience = addChild(experienceSlot(menu, parts));
-        catalogue = addChild(new GuiAugmentCatalogue(gui, relativeX + SLOT_MARGIN, relativeY + 23, parts));
-        compatibilityButton = addChild(new MekanismButton(gui, relativeX + WIDTH - 19, relativeY + 4, 14, 13,
+        catalogue = addChild(new GuiAugmentCatalogue(gui, relativeX + SLOT_MARGIN, relativeY + SOCKET_Y - SLOT_SIZE, parts));
+        compatibilityButton = addChild(new MekanismButton(gui, relativeX + WIDTH - SLOT_MARGIN - 16, relativeY + 4, 14, 13,
                 Component.literal("?"), (element, mouseX, mouseY) -> {
                     ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
                     showCompatibility(!showingCompatibility);
                     return true;
                 }, null));
         compatibilityButton.setTooltip(Tooltip.create(COMPATIBILITY_TITLE));
+        // Miner socket tooltips and the catalogue need the same tier-dependent limits.
+        trackMinerCounts = menu.getTileEntity() instanceof TileEntityDigitalMiner;
+        if (trackMinerCounts) trackCompatibility(true);
+    }
+
+    private void trackCompatibility(boolean open) {
+        parts.clearCompatibility();
+        PacketDistributor.sendToServer(new MachineAugmentControl.CompatibilityPage(menuId, open));
     }
 
     private void showCompatibility(boolean show) {
         showingCompatibility = show;
-        parts.clearCompatibility();
+        if (!trackMinerCounts) trackCompatibility(show);
         sockets.forEach(socket -> socket.visible = !show);
         experience.visible = !show && parts.preview().experience() > 0;
         catalogue.setOpen(show);
         compatibilityButton.setMessage(Component.literal(show ? "<" : "?"));
         compatibilityButton.setTooltip(Tooltip.create(show ? TITLE : COMPATIBILITY_TITLE));
-        PacketDistributor.sendToServer(new MachineAugmentControl.CompatibilityPage(menuId, show));
     }
 
     @Override
@@ -79,12 +93,18 @@ public final class MachineAugmentWindow extends GuiWindow {
         if (showingCompatibility) {
             showCompatibility(false);
         }
+        if (trackMinerCounts) trackCompatibility(false);
         super.close();
     }
 
     @Override
+    protected int getTitlePadStart() {
+        return TITLE_PADDING;
+    }
+
+    @Override
     protected int getTitlePadEnd() {
-        return 22;
+        return TITLE_PADDING;
     }
 
     @Override
@@ -176,7 +196,7 @@ public final class MachineAugmentWindow extends GuiWindow {
                 }
                 return super.mouseClicked(mouseX, mouseY, button);
             }
-        }.stored(() -> parts.part(index)).hover(slot -> socketTooltip(parts, index)).click((slot, mouseX, mouseY) -> {
+        }.stored(() -> parts.part(index)).hover(slot -> socketTooltip(menu, parts, index)).click((slot, mouseX, mouseY) -> {
             ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
             if (!menu.getCarried().isEmpty() || !parts.part(index).isEmpty()) {
                 PacketDistributor.sendToServer(new MachineAugmentControl.PartClick(menu.containerId, index, false));
@@ -195,7 +215,7 @@ public final class MachineAugmentWindow extends GuiWindow {
 
     private GuiSlot experienceSlot(MekanismTileContainer<?> menu, MachineAugmentControl.View parts) {
         var icon = new ItemStack(Items.EXPERIENCE_BOTTLE);
-        var button = new GuiSlot(SlotType.NORMAL, gui(), relativeX + WIDTH - 25, relativeY + 23) {
+        var button = new GuiSlot(SlotType.NORMAL, gui(), relativeX + WIDTH - SLOT_MARGIN - SLOT_SIZE, relativeY + INTEGRAL_Y) {
             @Override
             public void tick() {
                 super.tick();
@@ -212,9 +232,14 @@ public final class MachineAugmentWindow extends GuiWindow {
         return button;
     }
 
-    private static List<Component> socketTooltip(MachineAugmentControl.View parts, int index) {
+    private static List<Component> socketTooltip(MekanismTileContainer<?> menu, MachineAugmentControl.View parts, int index) {
         var item = parts.part(index);
-        var hint = Component.translatable(slotHint(parts, index));
+        String key = slotHint(parts, index);
+        if (index > 0 && !item.isEmpty() && parts.usable(index) && !parts.active(index)
+                && menu.getTileEntity() instanceof TileEntityDigitalMiner miner) {
+            key = VeinControls.standbyHint(miner, item, key);
+        }
+        var hint = Component.translatable(key);
         if (item.isEmpty()) {
             if (index == MachineAugmentControl.EJECTION_PART) {
                 var title = Component.translatable("menu.mekenthalpy.ejection_socket");
@@ -226,7 +251,21 @@ public final class MachineAugmentWindow extends GuiWindow {
             var lines = new ArrayList<Component>();
             lines.add(item.getHoverName());
             lines.add(hint);
-            lines.addAll(UpgradeTooltips.details(item));
+            if (index > 0 && parts.active(index) && menu.getTileEntity() instanceof TileEntityDigitalMiner miner) {
+                VeinControls.addActiveEffect(lines, miner, item);
+            }
+            var options = parts.compatibleAugments();
+            var installed = options == null || !(menu.getTileEntity() instanceof TileEntityDigitalMiner) ? null
+                    : options.stream().filter(entry -> entry.item().equals(BuiltInRegistries.ITEM.getKey(item.getItem()))).findFirst().orElse(null);
+            for (var line : UpgradeTooltips.details(item)) {
+                if (installed != null && line.getContents() instanceof TranslatableContents stat
+                        && stat.getKey().equals("tooltip.mekenthalpy.stat.install_limit")) {
+                    lines.add(Component.translatable("menu.mekenthalpy.compatible_copies", installed.installed(), installed.limit())
+                            .withStyle(line.getStyle()));
+                } else {
+                    lines.add(line);
+                }
+            }
             if (isFilterSocket(index, item)) {
                 lines.add(Component.translatable("menu.mekenthalpy.edit_installed_filter"));
             }
@@ -246,7 +285,7 @@ public final class MachineAugmentWindow extends GuiWindow {
             case WORKBENCH -> addMetrics(lines, preview, "device_rate", "capacity");
             case RATE_ONLY -> lines.add(metric("device_rate", preview.capacity()));
             case TANK_ONLY -> lines.add(metric("device_tank", preview.usage()));
-            case GENERATOR_STORAGE -> lines.add(metric("capacity", preview.capacity()));
+            case GENERATOR_STORAGE, MINER -> lines.add(metric("capacity", preview.capacity()));
             case REACTOR_COOLANT -> addMetrics(lines, preview, "device_tank", "chemical_capacity");
             case GENERATOR -> {
                 lines.add(metric("fuel_duration", preview.fuelDuration()));
@@ -286,10 +325,10 @@ public final class MachineAugmentWindow extends GuiWindow {
     @Override
     public void renderForeground(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderForeground(graphics, mouseX, mouseY);
-        drawTitleText(graphics, showingCompatibility ? COMPATIBILITY_TITLE : TITLE, 5);
+        drawTitleText(graphics, showingCompatibility ? COMPATIBILITY_TITLE : TITLE, 6);
         if (!showingCompatibility) {
             graphics.drawString(font(), Component.translatable("menu.mekenthalpy.integral_component"),
-                    relativeX + 30, relativeY + 28, 0xFF404040, false);
+                    relativeX + SLOT_MARGIN + SLOT_SIZE + 5, relativeY + INTEGRAL_Y + 5, 0xFF404040, false);
         }
     }
 }

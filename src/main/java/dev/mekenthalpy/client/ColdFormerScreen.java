@@ -4,7 +4,7 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.ColdFormerBlocks;
 import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.FactoryGridLayout;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -37,9 +37,10 @@ public final class ColdFormerScreen extends FactoryProcessingScreen<ColdFormerTi
             addFactoryPower(tile.energy());
             addFactoryFluidTank(0, tile.liquid(), Component.translatable("menu.mekenthalpy.fluid_in"));
         } else {
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-            addRenderableWidget(new GuiProgress((IProgressInfoHandler) () -> tile.scaledProgress(0), ProgressType.BAR, this, 78, 38));
-            addSingleFluidGauge(tile::liquid);
+            addSinglePower(tile.energy());
+            addRenderableWidget(new GuiProgress((IProgressInfoHandler) () -> tile.scaledProgress(0), ProgressType.BAR, this,
+                    SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y));
+            addSingleFluidGauge(tile::liquid, SingleMachineLayout.LEFT_X);
         }
     }
 

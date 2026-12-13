@@ -5,6 +5,7 @@ import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.NativeCubeEnergy;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
+import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.menu.MachineAugmentPreview;
@@ -643,11 +644,17 @@ public final class AddonPowerTest {
             source = (TileEntityMekanism) BlockEntity.loadStatic(pos, source.getBlockState(), saved, level.registryAccess());
             level.setBlockEntity(source);
             var restored = MekanismMachineSupport.energy(source);
-            test.assertTrue(id.toString().equals(family.id(tier, "_energy_cube")) && buffer.getEnergy() == charge && restored.getEnergy() == charge
-                            && restored.getMaxEnergy() == MathUtils.multiplyClamped(((AugmentableEnergyBuffer) restored).nativeCapacity(), 16)
-                            && MachineUpgrades.component(source).is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get())
+            test.assertTrue(id.toString().equals(family.id(tier, "_energy_cube")), "Wrong tier after upgrade: " + id);
+            test.assertTrue(buffer.getEnergy() == charge && restored.getEnergy() == charge,
+                    "Charge changed on " + id + " before save=" + buffer.getEnergy() + " after restore=" + restored.getEnergy());
+            test.assertTrue(NativeStorageHolding.enchantments(source).getLevel(holding) == 4, "Lost Holding IV on " + id);
+            test.assertTrue(MachineUpgrades.component(source).is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get())
                             && MachineUpgrades.augment(source, 0).is(EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.get()),
-                    "Tier handoff lost charge, parts or Holding on " + id + " charge=" + restored.getEnergy() + " capacity=" + restored.getMaxEnergy());
+                    "Lost the integral component or coil on " + id);
+            // Production defaults: hardened (1.5) and stabilized coil (6), followed by Holding IV (3).
+            long expected = MathUtils.multiplyClamped(((AugmentableEnergyBuffer) restored).nativeCapacity(), 9 * 3);
+            test.assertTrue(restored.getMaxEnergy() == expected,
+                    "Capacity changed on " + id + " expected=" + expected + " restored=" + restored.getMaxEnergy());
         }
         LogUtils.getLogger().info("MKE_CUBE_UPGRADE_OK {} path={} tiers={} joules={} holding=4", family.namespace, installer ? "installer" : "crafting", family.tiers.size(), charge);
     }

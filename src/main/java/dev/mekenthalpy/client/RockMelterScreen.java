@@ -5,9 +5,8 @@ import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.menu.RockMelterMenu;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import mekanism.client.gui.element.button.MekanismButton;
-import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -41,11 +40,13 @@ public final class RockMelterScreen extends FactoryProcessingScreen<RockMelterTi
             addFactoryPower(tile.energy());
             addFactoryFluidTank(0, tile.outputPort(), Component.translatable("menu.mekenthalpy.fluid_out"));
         } else {
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-            addRenderableWidget(new FluidTankGauge(() -> tile.outputTank(0), () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 110, 18));
-            addRenderableWidget(new GuiProgress(() -> tile.scaledProgress(0), ProgressType.BAR, this, 72, 35));
+            addSinglePower(tile.energy());
+            addSingleFluidGauge(() -> tile.outputTank(0), SingleMachineLayout.OUTPUT_X);
+            addRenderableWidget(new GuiProgress(() -> tile.scaledProgress(0), ProgressType.BAR, this,
+                    SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y));
         }
-        var source = new MekanismButton(this, factory ? 8 : 137, factory ? FactoryGridLayout.FLUID_BUCKET_Y : 33,
+        int sourceX = factory ? FactoryGridLayout.FLUID_OUTPUT.sourceButtonX(tile.lineCount()) : SingleMachineLayout.RIGHT_X;
+        var source = new MekanismButton(this, sourceX, factory ? FactoryGridLayout.FLUID_BUCKET_Y + 1 : SingleMachineLayout.MIDDLE_Y + 1,
                 16, 14, Component.literal("↔"), (button, mouseX, mouseY) -> {
                     if (minecraft == null || minecraft.gameMode == null || currentlyQuickCrafting()) {
                         return false;
@@ -84,7 +85,8 @@ public final class RockMelterScreen extends FactoryProcessingScreen<RockMelterTi
     @Override
     protected void drawSingleMachine(GuiGraphics graphics) {
         if (tile.recoveredHeat(0)) {
-            graphics.drawString(font, laneStatus(0), 47, 61, 0x85421C, false);
+            var label = laneStatus(0);
+            graphics.drawString(font, label, 74 - font.width(label) / 2, 57, 0x85421C, false);
         }
     }
 }

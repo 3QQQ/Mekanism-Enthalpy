@@ -1,0 +1,32 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 3,
+  "favored_biomes": [
+    "minecraft:dripstone_caves"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 5,
+      "source": "minecraft:lapis_ore",
+      "source_tag": "c:ores/lapis",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:calcite",
+      "count": 4,
+      "source": "minecraft:calcite"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 1,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    }
+  ]
+}

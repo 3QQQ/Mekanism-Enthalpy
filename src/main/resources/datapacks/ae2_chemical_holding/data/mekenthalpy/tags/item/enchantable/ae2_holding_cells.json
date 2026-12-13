@@ -12,6 +12,10 @@
     {"id": "neoecoae:eco_chemical_storage_cell_16m", "required": false},
     {"id": "neoecoae:eco_chemical_storage_cell_64m", "required": false},
     {"id": "neoecoae:eco_chemical_storage_cell_256m", "required": false},
+    {"id": "neoecoae:eco_mega_chemical_cell_4g", "required": false},
+    {"id": "neoecoae:eco_radioactive_chemical_cell_16m", "required": false},
+    {"id": "neoecoae:eco_radioactive_chemical_cell_64m", "required": false},
+    {"id": "neoecoae:eco_radioactive_chemical_cell_256m", "required": false},
     {"id": "bigger_ae2:quantum_chemical_storage_cell", "required": false},
     {"id": "neoecoae:eco_quantum_chemical_storage_cell", "required": false}
   ]

@@ -1,0 +1,23 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "outputs": [
+    {
+      "item": "minecraft:netherrack",
+      "count": 5,
+      "source": "minecraft:netherrack"
+    },
+    {
+      "item": "minecraft:basalt",
+      "count": 3,
+      "source": "minecraft:basalt"
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 2,
+      "source": "minecraft:nether_quartz_ore"
+    }
+  ]
+}

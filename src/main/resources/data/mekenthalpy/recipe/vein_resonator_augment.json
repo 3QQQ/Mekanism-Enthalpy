@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ARA",
+    "GCG",
+    "AEA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "R": {
+      "item": "mekanism:seismic_reader"
+    },
+    "G": {
+      "item": "mekenthalpy:signalum_gear"
+    },
+    "C": {
+      "item": "mekanism:teleportation_core"
+    },
+    "E": {
+      "item": "mekenthalpy:enderium_gear"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:vein_resonator_augment"
+  }
+}

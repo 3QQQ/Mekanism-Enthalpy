@@ -1,0 +1,30 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 8,
+  "favored_biomes": [
+    "#minecraft:is_forest"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:coal",
+      "count": 6,
+      "source": "minecraft:coal_ore",
+      "source_tag": "c:ores/coal"
+    },
+    {
+      "item": "minecraft:gravel",
+      "count": 2,
+      "source": "minecraft:gravel"
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "count": 2,
+      "source": "minecraft:clay",
+      "silk": {
+        "count": 1
+      }
+    }
+  ]
+}

@@ -126,16 +126,17 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         boolean factory = lineCount() > 1;
         var layout = FactoryGridLayout.ORGANIC_INFUSING;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : 137, factory ? FactoryGridLayout.FLUID_POWER_Y : 56);
+                factory ? FactoryGridLayout.FLUID_POWER_X : SingleMachineLayout.RIGHT_X,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.MIDDLE_Y);
         for (int i = 0; i < lineCount(); i++) {
             var line = lines.get(i);
             int x = layout.laneX(i, lineCount());
-            line.seed = new SealableInputSlot(stack -> acceptsItem(stack, true), listener, factory ? x : 52,
-                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 18);
-            line.nutrient = new SealableInputSlot(stack -> acceptsItem(stack, false), listener, factory ? x : 52,
-                    factory ? FactoryGridLayout.FLUID_SECONDARY_INPUT_Y : 52);
-            line.harvest = OutputInventorySlot.at(listener, factory ? x : 114,
-                    factory ? layout.outputY() : 35);
+            line.seed = new SealableInputSlot(stack -> acceptsItem(stack, true), listener, factory ? x : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.TOP_Y);
+            line.nutrient = new SealableInputSlot(stack -> acceptsItem(stack, false), listener, factory ? x : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_SECONDARY_INPUT_Y : SingleMachineLayout.BOTTOM_Y);
+            line.harvest = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X,
+                    factory ? layout.outputY() : SingleMachineLayout.TOP_Y);
             holder.addSlot(line.seed);
             holder.addSlot(line.nutrient);
             holder.addSlot(line.harvest);
@@ -144,10 +145,9 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
                 holder.addSlot(chargeSlot);
             }
         }
-        int extrasY = factory ? layout.secondaryOutputY() : 62;
-        int middleLane = lineCount() / 2;
-        returnedSeeds = OutputInventorySlot.at(listener, factory ? layout.laneX(middleLane, lineCount()) : 98, extrasY);
-        byproducts = OutputInventorySlot.at(listener, factory ? layout.laneX(middleLane + 1, lineCount()) : 118, extrasY);
+        int extrasX = factory ? layout.rightSlotX(lineCount()) : SingleMachineLayout.OUTPUT_X;
+        returnedSeeds = OutputInventorySlot.at(listener, extrasX, factory ? FactoryGridLayout.FLUID_BUCKET_Y : SingleMachineLayout.MIDDLE_Y);
+        byproducts = OutputInventorySlot.at(listener, extrasX, factory ? FactoryGridLayout.FLUID_CONTAINER_RETURN_Y : SingleMachineLayout.BOTTOM_Y);
         holder.addSlot(returnedSeeds);
         holder.addSlot(byproducts);
         return holder.build();

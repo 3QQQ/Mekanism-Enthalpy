@@ -108,13 +108,14 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         var holder = InventorySlotHelper.forSideWithConfig(this);
         boolean factory = lineCount() > 1;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : 137, factory ? FactoryGridLayout.FLUID_POWER_Y : 55);
+                factory ? FactoryGridLayout.FLUID_POWER_X : SingleMachineLayout.LEFT_X,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.MIDDLE_Y);
         holder.addSlot(chargeSlot);
         for (int i = 0; i < lineCount(); i++) {
             Line line = lines.get(i);
             line.input = new SealableInputSlot(this::acceptsItem, listener,
-                    factory ? FactoryGridLayout.FLUID_OUTPUT.laneX(i, lineCount()) : 46,
-                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 35);
+                    factory ? FactoryGridLayout.FLUID_OUTPUT.laneX(i, lineCount()) : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.MIDDLE_Y);
             holder.addSlot(line.input);
         }
         if (factory) {
@@ -220,11 +221,18 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         }
         Batch ready = null;
         for (var candidate : indexed) {
+            boolean paid = line.progress > 0 && candidate.holder().id().equals(line.recipe);
+            if (paid && !candidate.previous().isEmpty()) {
+                // Only a partially paid job can select an exact historical recipe signature.
+                var original = candidate.paid(line.signature);
+                if (original != null) {
+                    candidate = original;
+                }
+            }
             var recipe = candidate.holder().value();
             if (!recipe.input().ingredient().test(input)) {
                 continue;
             }
-            boolean paid = line.progress > 0 && candidate.holder().id().equals(line.recipe);
             boolean preferred = preferMetalworks && ready != null && input.getComponentsPatch().isEmpty()
                     && ForgeboundMeltingBridge.isAuthored(ready.recipe().holder().id())
                     && AdaptiveMetalworkingRecipes.isMetalworksMelting(candidate.holder().id());

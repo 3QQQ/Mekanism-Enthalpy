@@ -1,0 +1,13 @@
+{
+  "machine_types": [
+    "mekanism:digital_miner"
+  ],
+  "required_component": "mekenthalpy:atomic_integral_component",
+  "max_per_machine": 8,
+  "scope": "specialization",
+  "specialization": "remote_efficiency",
+  "remote_surcharge_multiplier": 0.5,
+  "requires_augments": [
+    "mekenthalpy:remote_vein_resonator_augment"
+  ]
+}

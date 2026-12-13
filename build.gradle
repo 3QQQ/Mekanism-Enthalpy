@@ -25,8 +25,13 @@ sourceSets {
 }
 
 def holdingChecks = providers.gradleProperty('holdingChecks').orNull
+def veinChecks = providers.gradleProperty('veinChecks').orNull
+def machineChecks = providers.gradleProperty('machineChecks').orNull
 def processingBoostChecks = providers.gradleProperty('processingBoostChecks').map { it.toBoolean() }.orElse(false).get()
-if (!processingBoostChecks && holdingChecks == null) {
+if ([processingBoostChecks, holdingChecks != null, machineChecks != null, veinChecks != null].count(true) > 1) {
+    throw new GradleException('Select one GameTest profile per run: processingBoostChecks, holdingChecks, veinChecks or machineChecks.')
+}
+if (!processingBoostChecks && holdingChecks == null && machineChecks == null && veinChecks == null) {
     tasks.named('processGameTestResources', ProcessResources) {
         // Historical cost and progress fixtures use the pre-amplifier and pre-alignment balance.
         from('src/gameTest/fixtures/legacy_integrals')
@@ -140,6 +145,12 @@ neoForge {
 if (holdingChecks != null) {
     apply from: 'gradle/holding-checks.gradle'
 }
+if (veinChecks != null) {
+    apply from: 'gradle/vein-checks.gradle'
+}
+if (machineChecks != null) {
+    apply from: 'gradle/machine-checks.gradle'
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -164,10 +175,50 @@ tasks.named('jar', Jar) {
     from('LICENSE')
 }
 
+tasks.register('checkItemTagNames') {
+    group = 'verification'
+    description = 'Checks Enthalpy item tag names used by recipe viewers.'
+    def tags = file('src/main/resources/data/mekenthalpy/tags/item')
+    def languages = ['zh_cn', 'en_us'].collect { file("src/main/resources/assets/mekenthalpy/lang/${it}.json") }
+    inputs.dir(tags)
+    inputs.files(languages)
+    doLast {
+        def keys = []
+        tags.eachFileRecurse(groovy.io.FileType.FILES) { tag ->
+            if (tag.name.endsWith('.json')) {
+                def path = tags.toPath().relativize(tag.toPath()).toString().replace(File.separator, '.')
+                keys.add("tag.item.mekenthalpy." + path.dropRight(5))
+            }
+        }
+        for (def language : languages) {
+            def names = new groovy.json.JsonSlurper().parse(language, 'UTF-8')
+            def missing = keys.findAll { !names[it]?.trim() }
+            if (!missing.isEmpty()) {
+                throw new GradleException("Missing item tag names in ${language.name}: ${missing.sort()}")
+            }
+        }
+        logger.lifecycle("Verified ${keys.size()} Enthalpy item tag names in ${languages*.name.join(', ')}.")
+    }
+}
+
+tasks.named('check') {
+    dependsOn('checkItemTagNames')
+}
+
 tasks.register('packAuthoringExample', Zip) {
     archiveFileName = 'mke-pack-balance.zip'
     destinationDirectory = layout.buildDirectory.dir('examples')
     from('examples/pack-authoring/mke-pack-balance')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('virtualMiningExample', Zip) {
+    group = 'build'
+    description = 'Build the standalone End deposit data pack for Minecraft 1.21.1.'
+    archiveFileName = 'mke-virtual-mining.zip'
+    destinationDirectory = layout.buildDirectory.dir('examples')
+    from('examples/pack-authoring/mke-virtual-mining')
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }

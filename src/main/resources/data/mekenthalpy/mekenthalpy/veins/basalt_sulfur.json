@@ -1,0 +1,28 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 18,
+  "favored_biomes": [
+    "minecraft:basalt_deltas"
+  ],
+  "outputs": [
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 5,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    },
+    {
+      "item": "minecraft:basalt",
+      "count": 4,
+      "source": "minecraft:basalt"
+    },
+    {
+      "item": "minecraft:blackstone",
+      "count": 1,
+      "source": "minecraft:blackstone"
+    }
+  ]
+}

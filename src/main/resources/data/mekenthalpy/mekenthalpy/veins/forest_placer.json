@@ -1,0 +1,31 @@
+{
+  "dimension": "twilightforest:twilight_forest",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 25,
+  "favored_biomes": [
+    "twilightforest:stream"
+  ],
+  "requires_mod": "twilightforest",
+  "outputs": [
+    {
+      "item": "minecraft:raw_gold",
+      "count": 2,
+      "source": "minecraft:gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 3,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    },
+    {
+      "item": "minecraft:gravel",
+      "count": 5,
+      "source": "minecraft:gravel"
+    }
+  ]
+}

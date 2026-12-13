@@ -1,0 +1,26 @@
+{
+  "dimension": "allthemodium:the_other",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "allthemodium:ancient_stone",
+      "count": 5,
+      "source": "allthemodium:ancient_stone"
+    },
+    {
+      "item": "allthemodium:ancient_dirt",
+      "count": 3,
+      "source": "allthemodium:ancient_dirt"
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 2,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    }
+  ]
+}

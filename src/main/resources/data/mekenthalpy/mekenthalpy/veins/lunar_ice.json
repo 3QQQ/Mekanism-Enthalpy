@@ -1,0 +1,29 @@
+{
+  "dimension": "stellaris:moon",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "stellaris:moon_caves"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:ice_shard",
+      "count": 3,
+      "source": "stellaris:moon_ice_shard_ore",
+      "silk": true
+    },
+    {
+      "item": "stellaris:moon_sand",
+      "count": 4,
+      "source": "stellaris:moon_sand"
+    },
+    {
+      "item": "stellaris:moon_cobblestone",
+      "count": 3,
+      "source": "stellaris:moon_stone",
+      "silk": true
+    }
+  ]
+}

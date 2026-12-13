@@ -7,76 +7,85 @@ import net.minecraft.world.entity.player.Inventory;
 
 /** Shared slot and gauge coordinates for the Mekanism menu and its screen. */
 public enum FactoryGridLayout {
-    DUAL_INPUT(48, 49, 82),
-    TRIPLE_INPUT(58, 67, 100),
-    SAWING(40, 47, 28, 1),
-    COMPACT_PROCESSING(21, 47, 28, 1),
-    COLD_FORMING(21, 43, 28, 1),
-    BREWING(40, 47, 28, 2),
-    FLUID_TRANSPOSING(21, 47, 28, 2),
-    ORGANIC_INFUSING(50, 57, 28, 1),
-    FLUID_OUTPUT(21, 40, 28, 1),
-    FLUID_ONLY(21, 43, 28, 3);
+    // Tank columns, input rows (including shared feeds), output placement.
+    DUAL_INPUT(0, 2, Output.DOUBLE),
+    TRIPLE_INPUT(0, 3, Output.DOUBLE),
+    SAWING(1, 1, Output.DOUBLE),
+    COMPACT_PROCESSING(1, 1, Output.SINGLE),
+    COLD_FORMING(1, 1, Output.SINGLE),
+    BREWING(2, 1, Output.LOWER),
+    FLUID_TRANSPOSING(2, 1, Output.SINGLE),
+    ORGANIC_INFUSING(1, 2, Output.LOWER),
+    FLUID_OUTPUT(1, 1, Output.TANK),
+    FLUID_ONLY(3, 1, Output.SINGLE),
+    PRESSING(1, 1, Output.SINGLE);
 
-    public static final int POWER_SLOT_X = 7;
+    private enum Output { SINGLE, DOUBLE, LOWER, TANK }
+
+    // Slot coordinates are the 16 px item area, one pixel inside the 18 px MEK frame.
+    private static final int SLOT = 18;
+    private static final int BASE_WIDTH = 176;
+    private static final int PADDING = 7;
+    private static final int COLUMN_GAP = 4;
+    private static final int PORT_PITCH = SLOT + 2;
+    private static final int ARROW_HEIGHT = 20; // ProgressType.DOWN is client-only.
+    public static final int POWER_SLOT_X = PADDING + 1;
     public static final int HEADER_INSET = 6;
     public static final int PRIMARY_INPUT_Y = 13 + HEADER_INSET;
-    public static final int SECONDARY_INPUT_Y = 31 + HEADER_INSET;
-    public static final int TERTIARY_INPUT_Y = SECONDARY_INPUT_Y + 18;
-    private static final int SLOT_ROW_STEP = 19;
+    public static final int SECONDARY_INPUT_Y = PRIMARY_INPUT_Y + SLOT;
+    public static final int TERTIARY_INPUT_Y = SECONDARY_INPUT_Y + SLOT;
     public static final int FLUID_TANK_Y = 24;
-    // Inventory coordinates address the item area one pixel inside the slot frame.
     public static final int FLUID_INPUT_Y = FLUID_TANK_Y + 1;
-    public static final int FLUID_SECONDARY_INPUT_Y = FLUID_INPUT_Y + SLOT_ROW_STEP;
-    public static final int FLUID_POWER_X = 8;
+    public static final int FLUID_SECONDARY_INPUT_Y = FLUID_INPUT_Y + SLOT;
+    public static final int FLUID_POWER_X = POWER_SLOT_X;
     public static final int FLUID_POWER_Y = FLUID_INPUT_Y;
-    public static final int FLUID_POWER_BAR_Y = FLUID_POWER_Y + SLOT_ROW_STEP;
-    public static final int FLUID_BUCKET_Y = 77;
-    public static final int FLUID_CONTAINER_RETURN_Y = FLUID_BUCKET_Y + SLOT_ROW_STEP;
-    private static final int FLUID_COLUMN_WIDTH = 21;
-    private static final int FLUID_LANES_LEFT = 28;
-    private static final int FLUID_DOCK_GAP = 4;
-    private static final int FLUID_DOCK_RIGHT = 4;
+    public static final int FLUID_POWER_BAR_Y = FLUID_POWER_Y + SLOT + 1;
+    public static final int SHARED_INPUT_X = POWER_SLOT_X + PORT_PITCH;
+    public static final int FLUID_BUCKET_Y = FLUID_TANK_Y + 48 + 4 + 1;
+    public static final int FLUID_CONTAINER_RETURN_Y = FLUID_BUCKET_Y + SLOT;
 
     public final int inventoryOffset;
     public final int progressY;
+    public final int powerBarY;
     public final int powerBarHeight;
     private final int fluidColumns;
+    private final int outputY;
 
-    FactoryGridLayout(int inventoryOffset, int progressY, int powerBarHeight) {
-        this(inventoryOffset, progressY, powerBarHeight, 0);
-    }
-
-    FactoryGridLayout(int inventoryOffset, int progressY, int powerBarHeight, int fluidColumns) {
-        this.inventoryOffset = inventoryOffset + HEADER_INSET;
-        this.progressY = progressY + HEADER_INSET;
-        this.powerBarHeight = powerBarHeight;
+    FactoryGridLayout(int fluidColumns, int inputRows, Output output) {
         this.fluidColumns = fluidColumns;
+        int inputBottom = (fluidColumns == 0 ? PRIMARY_INPUT_Y : FLUID_INPUT_Y) - 1 + inputRows * SLOT;
+        if (fluidColumns == 0) {
+            outputY = inputBottom + ARROW_HEIGHT + 2 * 3 + 1;
+        } else {
+            outputY = output == Output.LOWER ? FLUID_CONTAINER_RETURN_Y : FLUID_BUCKET_Y;
+        }
+        // Reserve space under the arrowheads for the melter's horizontal collector.
+        progressY = (inputBottom + outputY - 1 - ARROW_HEIGHT) / 2 - (output == Output.TANK ? 3 : 0);
+        int bottom = outputY - 1 + (output == Output.DOUBLE ? 2 : 1) * SLOT;
+        // The native inventory label starts at y=72. Leave a clear gap above it, including shared outputs.
+        inventoryOffset = bottom + 4 - 72;
+        powerBarY = fluidColumns == 0 ? PRIMARY_INPUT_Y + SLOT + 1 : FLUID_POWER_BAR_Y;
+        powerBarHeight = bottom - powerBarY - 2;
     }
 
     public int outputY() {
-        return progressY + 24;
+        return outputY;
     }
 
     public int secondaryOutputY() {
-        return outputY() + SLOT_ROW_STEP;
+        return outputY + SLOT;
     }
 
     public static int width(int lines) {
-        return lines == 9 ? 210 : 176;
+        return panelWidth(lines, 1);
     }
 
     public static int inventoryXOffset(int lines) {
-        return lines == 9 ? 18 : 0;
+        return (width(lines) - BASE_WIDTH) / 2;
     }
 
     public static int processX(int line, int lines) {
-        return switch (lines) {
-            case 3 -> 55 + line * 38;
-            case 5 -> 35 + line * 26;
-            case 7 -> 29 + line * 19;
-            default -> 27 + line * 19;
-        };
+        return width(lines) / 2 + laneOffset(line, lines);
     }
 
     public boolean hasVerticalFluidPorts() {
@@ -84,39 +93,47 @@ public enum FactoryGridLayout {
     }
 
     public int panelWidth(int lines) {
-        if (!hasVerticalFluidPorts()) {
-            return width(lines);
+        return panelWidth(lines, this == PRESSING ? 2 : Math.max(1, fluidColumns));
+    }
+
+    private static int panelWidth(int lines, int columns) {
+        if (lines == 1) {
+            return BASE_WIDTH;
         }
-        return Math.max(176, FLUID_LANES_LEFT + fluidLaneWidth(lines) + FLUID_DOCK_GAP + fluidColumns * FLUID_COLUMN_WIDTH + FLUID_DOCK_RIGHT);
+        int side = PADDING + SLOT + COLUMN_GAP + (columns - 1) * PORT_PITCH;
+        int lanes = SLOT + (lines - 1) * lanePitch(lines);
+        // Three tanks occupy one extra inventory column on the right. Keep both sets of tabs on-screen at 320 px.
+        return Math.max(BASE_WIDTH, lanes + 2 * (side - (columns == 3 ? SLOT : 0)));
     }
 
     public int playerInventoryOffset(int lines) {
-        return hasVerticalFluidPorts() ? (panelWidth(lines) - 176) / 2 : inventoryXOffset(lines);
+        return (panelWidth(lines) - BASE_WIDTH) / 2;
     }
 
     public int tankX(int port, int lines) {
-        return panelWidth(lines) - FLUID_DOCK_RIGHT - (fluidColumns - port) * FLUID_COLUMN_WIDTH;
+        return panelWidth(lines) - PADDING - SLOT - (fluidColumns - 1 - port) * PORT_PITCH;
+    }
+
+    public int rightSlotX(int lines) {
+        return panelWidth(lines) - PADDING - SLOT + 1;
+    }
+
+    public int sourceButtonX(int lines) {
+        // Centre the 16 px button inside the last 18 px column next to the bucket.
+        return tankX(0, lines) - COLUMN_GAP - SLOT + 1;
     }
 
     public int laneX(int line, int lines) {
-        if (!hasVerticalFluidPorts()) {
-            return processX(line, lines);
-        }
-        int extra = tankX(0, lines) - FLUID_DOCK_GAP - FLUID_LANES_LEFT - fluidLaneWidth(lines);
-        return FLUID_LANES_LEFT + extra / 2 + line * fluidLanePitch(lines);
+        int middle = panelWidth(lines) / 2 - (fluidColumns == 3 ? SLOT : 0);
+        return middle + laneOffset(line, lines);
     }
 
-    private static int fluidLaneWidth(int lines) {
-        return 16 + (lines - 1) * fluidLanePitch(lines);
+    private static int laneOffset(int line, int lines) {
+        return (line - lines / 2) * lanePitch(lines) - 8;
     }
 
-    private static int fluidLanePitch(int lines) {
-        return switch (lines) {
-            case 3 -> 34;
-            case 5 -> 26;
-            case 7 -> 21;
-            default -> 19;
-        };
+    private static int lanePitch(int lines) {
+        return lines == 3 ? 2 * SLOT : SLOT;
     }
 
     public <TILE extends TileEntityMekanism> MekanismTileContainer<TILE> createMenu(

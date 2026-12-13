@@ -15,6 +15,10 @@ An independent industrial content add-on for Mekanism.
 [[mixins]]
 config = "mekenthalpy.mixins.json"
 
+[[mixins]]
+config = "mekenthalpy.eco_omni.mixins.json"
+requiredMods = ["neoecoae", "ae2omnicells"]
+
 [[dependencies.mekenthalpy]]
 modId = "minecraft"
 type = "required"

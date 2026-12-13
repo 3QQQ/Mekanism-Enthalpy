@@ -1,12 +1,11 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -50,15 +49,14 @@ public final class SolidProcessorScreen extends FactoryProcessingScreen<SolidPro
                         ? "menu.mekenthalpy.fluid_in" : "menu.mekenthalpy.fluid_out"));
             }
         } else {
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
+            addSinglePower(tile.energy());
             addRenderableWidget(new GuiProgress((IProgressInfoHandler) () -> tile.scaledProgress(0),
-                    ProgressType.BAR, this, kind.hasSharedItem() ? 86 : 78, 38));
+                    ProgressType.BAR, this, SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y));
             if (kind == Kind.BREWING) {
-                addSingleFluidGauge(tile::liquid);
-                addRenderableWidget(new FluidTankGauge(tile::brewedLiquid, () -> tile.getFluidTanks(null),
-                        GaugeType.SMALL_MED, this, 142, 18));
+                addSingleFluidGauge(tile::liquid, SingleMachineLayout.LEFT_X);
+                addSingleFluidGauge(tile::brewedLiquid, SingleMachineLayout.RIGHT_X);
             } else if (kind.hasTank()) {
-                addSingleFluidGauge(tile::liquid);
+                addSingleFluidGauge(tile::liquid, kind.hasFluidInput() ? SingleMachineLayout.LEFT_X : SingleMachineLayout.RIGHT_X);
             }
         }
     }

@@ -2,6 +2,10 @@
 
 以下配置入口从 Minecraft 1.21.1 NeoForge 的 `0.1.0-alpha.13` 起可用。
 
+## 虚空采矿
+
+在 1.21.1 的开发版本中，整合包可自行指定矿脉、维度来源、富集、费用及样本要求。详见[矿脉配置与优先级](virtual-mining.md)。运行 `gradlew.bat virtualMiningExample` 可以生成单独的 `build/examples/mke-virtual-mining.zip`，示例仅接管末地，不随主模组自动启用。
+
 ## 服务端配置
 
 目标版 NeoForge 默认在实例的 `config/mekenthalpy-server.toml` 中生成配置。要单独为一个存档配置，可在启动前把同名文件放到该存档的 `serverconfig/`，该文件会优先生效。整合包可在实例的 `defaultconfigs/` 提供起始文件，供加载器初始化缺少的配置。开启 NeoForge 文件监听时，保存当前生效路径上的有效 TOML 会在运行中更新限制。
@@ -54,10 +58,28 @@
 ## 本地发布检查
 
 - `gradlew.bat build packAuthoringExample` 构建正式 JAR 和独立的样例包。JAR 清单保留原硬依赖及许可，测试用的世界、源码和运行配置留在开发环境。
+- `gradlew.bat checkItemTagNames` 核对焓能学命名空间下物品标签的简体中文与英文显示名。普通 `check` 和 `build` 也包含此项。通用标签与其他模组提供的同义标签仍需在实际客户端核对。
 - `gradlew.bat runPhase2GameTestServer` 运行基础回归。旧耗能和进度用例使用兼容数据，部分有机灌注配方会在测试资源中切换为旧规则。测试存档与玩家存档独立。
-- `gradlew.bat -PprocessingBoostChecks=true runPhase2GameTestServer` 使用正式配方与组件数据，验证放大器、机器加工、原生工厂和分组进出料。附属机组与弹出专项需要对应的依赖与测试命名空间。
+- `gradlew.bat -PprocessingBoostChecks=true runPhase2GameTestServer` 使用正式配方与组件数据，验证放大器、机器加工、原生工厂和分组进出料。
 - `gradlew.bat -PholdingChecks=backpacks runPhase2GameTestServer` 验证精妙背包。AE2、附属盘及神化附魔可通过同一入口分组运行。 [扩容测试所需依赖](holding-enchantment.md#运行扩容专项)
+- `gradlew.bat -PmachineChecks=generators runPhase2GameTestServer` 运行下列机组、弹出或重载专项。每次只选择一项测试配置。
 - 保留最终构件的 SHA-256 与验收记录，方便核对整合包中安装的版本。
+
+### 机组、批量弹出与混合重载
+
+在 `run/machine-deps/<目录名>/` 中放入自行取得的 1.21.1 NeoForge 依赖。按下表的组名替换命令里的 `generators`。只需准备该组及其引用的目录。不要再放一份 Mekanism 本体。Gradle 只给所选 GameTest 添加这些依赖，客户端、普通服务端与发行包都不会带入它们。
+
+| 组名和目录名 | 额外引用的目录 | 本次使用的本地 JAR | 检查内容 |
+| --- | --- | --- | --- |
+| `generators` | 无 | Mekanism Generators 10.7.19.85 | 通用机械本体机组与储能方块。排除下行附属 |
+| `extended` | `generators` | Mekanism Extras 1.4.1、Evolved Mekanism 1.3.0-fix3、Iglee's Library 1.2.7、mekmm 1.4.2、Mekanism Advanced Generators 2.3.2、Mekanism Gizmo 0.3.1、Compact Mekanism Machines 0.2.0、Plus 0.4.0、Compact Fusion Hephaestus Edition 1.4.8、Better Fusion Reactor 1.5.9rc1 | 主面板与端口共享状态、附属发电机、能量立方与储罐升级 |
+| `ejection` | 无 | Big Stacks 1.1.0、Evolved Mekanism 1.3.0-fix3、Iglee's Library 1.2.7 | 大堆叠直连、物流管道和堵塞恢复。排除精妙存储 |
+| `storage` | `ejection` | Sophisticated Storage 1.6.24.2256、Sophisticated Core 1.5.44.2506 | 以精妙箱重复相同的吞吐和加工结算检查 |
+| `reload` | `generators` | Almost Unified 1.4.2、AllTheOres 3.2.0、Mekanism Extras 1.4.1 或 1.4.2、Forgebound 和 Forgebound Metallurgy 0.1.0-dev、Productive Metalworks 1.15.1 | 五台机器同时读档和切换规则，另验石头熔融旧批次续做及 Extras 同名掉落表覆盖 |
+
+各组的工作目录为 `run/machine-checks/<组名>/`。首次运行时，弹出组在缺少配置时写入 1,024 件的堆叠上限，重载组为镍锭和镍板设置 AllTheOres 优先。已有配置会保留。更改这些测试配置时要同时核对对应断言。重载组会在自己的世界内生成临时数据包，仅使用专用测试存档。
+
+在该目录的 `logs/latest.log` 查找 `MKE_MACHINE_PROFILE`，确认版本及有意排除的模组。缺目录、缺必需模组以及对照组误装对应附属都会导致失败。基础组与扩展组复用了测试名称，按条件执行的附属分支须以日志里的 `MKE_SHARED_MULTIBLOCK_OK`、`MKE_CUBE_UPGRADE_OK`、`MKE_BULK_EJECT_OK`、`MKE_LIVE_EJECT_OK` 或 `MKE_PACK_RELOAD_OK` 为准。服务器 GameTest 不涵盖客户端 JEI。
 
 ### 0.1.0-alpha.13 历史验收
 

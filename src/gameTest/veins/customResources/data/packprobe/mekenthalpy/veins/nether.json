@@ -1,0 +1,12 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "packprobe:cheap",
+  "outputs": [
+    {
+      "item": "minecraft:quartz",
+      "count": 4,
+      "source": "minecraft:nether_quartz_ore",
+      "silk": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 16,
+  "favored_biomes": [
+    "minecraft:end_midlands"
+  ],
+  "outputs": [
+    {
+      "item": "mekenthalpy:raw_silver",
+      "count": 4,
+      "source": "mekenthalpy:silver_ore",
+      "tag": "c:raw_materials/silver",
+      "source_tag": "c:ores/silver"
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2,
+      "source": "minecraft:glowstone",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 4,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

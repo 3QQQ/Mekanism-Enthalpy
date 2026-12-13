@@ -1,0 +1,22 @@
+{
+  "dimension": "stellaris:mercury",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:mercury_cobblestone",
+      "count": 7,
+      "source": "stellaris:mercury_stone",
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 3,
+      "source": "stellaris:mercury_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    }
+  ]
+}

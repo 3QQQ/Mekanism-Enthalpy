@@ -1,0 +1,30 @@
+{
+  "dimension": "aether:the_aether",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 20,
+  "favored_biomes": [
+    "aether:skyroot_forest"
+  ],
+  "requires_mod": "aether",
+  "outputs": [
+    {
+      "item": "aether:zanite_gemstone",
+      "count": 1,
+      "source": "aether:zanite_ore",
+      "sample": true,
+      "silk": true
+    },
+    {
+      "item": "aether:ambrosium_shard",
+      "count": 2,
+      "source": "aether:ambrosium_ore",
+      "silk": true
+    },
+    {
+      "item": "aether:holystone",
+      "count": 7,
+      "source": "aether:holystone"
+    }
+  ]
+}

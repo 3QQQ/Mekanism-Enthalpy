@@ -1,0 +1,14 @@
+{
+  "machine_types": [
+    "mekanism:digital_miner"
+  ],
+  "required_component": "mekenthalpy:atomic_integral_component",
+  "max_per_machine": 8,
+  "scope": "specialization",
+  "specialization": "parallel_mining",
+  "parallel_batches": 2,
+  "requires_any_augments": [
+    "mekenthalpy:vein_resonator_augment",
+    "mekenthalpy:remote_vein_resonator_augment"
+  ]
+}

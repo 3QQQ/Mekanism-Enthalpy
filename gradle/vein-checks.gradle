@@ -1,0 +1,22 @@
+def profile = providers.gradleProperty('veinChecks').get()
+if (!(profile in ['custom', 'immersive'])) {
+    throw new GradleException('Use -PveinChecks=custom or -PveinChecks=immersive.')
+}
+sourceSets.gameTest.java.srcDir("src/gameTest/veins/shared")
+sourceSets.gameTest.java.srcDir("src/gameTest/veins/${profile}")
+sourceSets.gameTest.resources.srcDir("src/gameTest/veins/${profile}Resources")
+if (profile == 'immersive') {
+    def ie = file('run/immersive-integration-qa/downloads/ImmersiveEngineering-1.21.1-12.4.2-194.jar')
+    if (!ie.isFile()) throw new GradleException("Place Immersive Engineering 12.4.2-194 in ${ie.parentFile}")
+    dependencies.add('gameTestCompileOnly', files(ie))
+    dependencies.add('gameTestRuntimeOnly', files(ie))
+}
+tasks.named('processGameTestResources', ProcessResources) {
+    from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
+        into 'data/mekenthalpyveinqa/structure'
+    }
+}
+neoForge.runs.named('phase2GameTestServer') {
+    gameDirectory = file("run/vein-checks/${profile}")
+    systemProperty 'neoforge.enabledGameTestNamespaces', 'mekenthalpyveinqa'
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.mekenthalpy.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EcoUniversalHoldingMixin",
+    "OmniInventoryHoldingMixin",
+    "OmniTooltipHoldingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

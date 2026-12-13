@@ -3,9 +3,9 @@ package dev.mekenthalpy.client;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import java.math.BigDecimal;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -39,8 +39,9 @@ public final class InductionReclaimerScreen
         if (factory) {
             addFactoryPower(tile.energy());
         } else {
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this, 73, 37) {
+            addSinglePower(tile.energy());
+            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this,
+                    SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y) {
                 @Override
                 public void updateTooltip(int mouseX, int mouseY) {
                     if (tile.byproductChance() > 0) {

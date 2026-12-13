@@ -17,6 +17,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component>> lines) {
+    private static final int CERTAIN = 10_000;
     Component lineText(int index) {
         return lines.get(index).get();
     }
@@ -94,7 +95,7 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         Builder output(ItemStack output) {
-            return output(output, 10_000);
+            return output(output, CERTAIN);
         }
 
         Builder output(ItemStack output, Component tooltip) {
@@ -105,13 +106,18 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             if (weight <= 0 || output.isEmpty()) {
                 return this;
             }
-            Component info = null;
-            if (weight != 10_000) {
-                int rolls = weight / 10_000;
-                String chance = BigDecimal.valueOf(weight % 10_000, 2).stripTrailingZeros().toPlainString();
-                info = Component.translatable("mekenthalpy.jei.yield", rolls, chance);
+            // A successful roll awards the whole stack. Match the machine's fixed portion and one fractional roll.
+            int amount = output.getCount();
+            int guaranteed = (weight / CERTAIN) * amount;
+            int fraction = weight % CERTAIN;
+            if (fraction == 0) {
+                return output(output.copyWithCount(guaranteed), null);
             }
-            return output(output, info);
+            String chance = BigDecimal.valueOf(fraction, 2).stripTrailingZeros().toPlainString();
+            if (guaranteed == 0) {
+                return output(output, Component.translatable("mekenthalpy.jei.yield_chance", chance, amount));
+            }
+            return output(output.copyWithCount(guaranteed), Component.translatable("mekenthalpy.jei.yield_extra", guaranteed, chance, amount));
         }
 
         Builder output(FluidStack output) {
@@ -160,14 +166,19 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
 
         Builder fuel(int ticks, int energyPerTick) {
             long total = (long) ticks * energyPerTick;
-            lines.add(() -> Component.translatable("mekenthalpy.jei.fuel", EnergyDisplay.of(total).getTextComponent(),
+            lines.add(() -> Component.translatable("mekenthalpy.jei.fuel_total", EnergyDisplay.of(total).getTextComponent()));
+            lines.add(() -> Component.translatable("mekenthalpy.jei.fuel_duration", ticks,
                     EnthalpyEnergyDisplay.perTick(energyPerTick)));
             return this;
         }
 
-        Builder enchantmentFuel(long energy, long perLevel) {
+        Builder enchantmentFuel(int ticks, int ticksPerLevel, int energyPerTick) {
+            long energy = (long) ticks * energyPerTick;
+            long perLevel = (long) ticksPerLevel * energyPerTick;
             lines.add(() -> Component.translatable("mekenthalpy.jei.enchantment_fuel",
                     EnergyDisplay.of(energy).getTextComponent(), EnergyDisplay.of(perLevel).getTextComponent()));
+            lines.add(() -> Component.translatable("mekenthalpy.jei.enchantment_duration", ticks, ticksPerLevel,
+                    EnthalpyEnergyDisplay.perTick(energyPerTick)));
             return this;
         }
 

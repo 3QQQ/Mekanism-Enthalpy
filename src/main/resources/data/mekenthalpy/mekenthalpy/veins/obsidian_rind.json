@@ -1,0 +1,26 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 14,
+  "favored_biomes": [
+    "minecraft:basalt_deltas"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:obsidian",
+      "count": 2,
+      "source": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:blackstone",
+      "count": 4,
+      "source": "minecraft:blackstone"
+    },
+    {
+      "item": "minecraft:basalt",
+      "count": 4,
+      "source": "minecraft:basalt"
+    }
+  ]
+}

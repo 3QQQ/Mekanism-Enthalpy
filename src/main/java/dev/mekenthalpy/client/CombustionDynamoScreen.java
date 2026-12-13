@@ -3,6 +3,7 @@ package dev.mekenthalpy.client;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.CombustionDynamoBlocks;
 import dev.mekenthalpy.machine.CombustionDynamoTile;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
@@ -23,6 +24,7 @@ public final class CombustionDynamoScreen extends GuiConfigurableTile<Combustion
     public CombustionDynamoScreen(MekanismTileContainer<CombustionDynamoTile> menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         dynamicSlots = true;
+        titleLabelY = 4;
     }
 
     @SubscribeEvent
@@ -33,10 +35,12 @@ public final class CombustionDynamoScreen extends GuiConfigurableTile<Combustion
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-        addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::flameLevel, ProgressType.FLAME, this, 83, 36));
+        addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), SingleMachineLayout.POWER_X, SingleMachineLayout.POWER_Y));
+        addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::flameLevel, ProgressType.FLAME, this,
+                SingleMachineLayout.CENTER_X + 1, SingleMachineLayout.MIDDLE_Y + 1));
         if (tile.usesFluid()) {
-            addRenderableWidget(new FluidTankGauge(tile::fuelTank, () -> tile.getFluidTanks(null), GaugeType.STANDARD, this, 60, 14));
+            addRenderableWidget(new FluidTankGauge(tile::fuelTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this,
+                    SingleMachineLayout.INPUT_X - 1, SingleMachineLayout.TANK_Y));
         }
     }
 

@@ -45,17 +45,38 @@ AE2 普通磁盘可经附魔台或铁砧获得扩容。默认扩容 IV 将 1k �
 | AE2 Things Reforged、AE2 MEGA Things | 普通物品 DISK 和最高至 256M 的物品、流体、化学品 DISK |
 | AE Additions | 大容量物品盘、流体盘、化学品盘、Super Cell，以及带相应依赖的 DISK |
 | Bigger AE2 | 物品、流体、化学品、FE 量子盘 |
-| NeoEcoAE | 16M、64M、256M ECO 物品盘、流体盘、化学品盘和 FE 盘，以及对应的 ECO 量子盘 |
+| NeoEcoAE | 普通、量子、MEGA 4G、放射性化学品及三种全能盘，随材料和存储后端启用 |
 
 化学品盘和依赖 AE2 Things 的附属 DISK 随实际依赖启用。ExtendedAE 的无限供给盘、销毁盘以及 Bigger AE2 与 NeoEcoAE 的数字奇点盘使用各自的原生机制。
 
-同装配置下通过 121 种附属磁盘的字节容量核对与 19 个代表磁盘的存储、读回和超容量取出。MEGA Cells 的 256M 物品盘只存一种物品时，从 2,130,706,432 件提高到 6,425,673,728 件。Applied Flux FE 盘去除附魔后，原生 ME 写入和物品直接充电都会保留超容量的电量。
+此前同装配置下通过 121 种附属磁盘的字节容量核对与 19 个代表磁盘的存储、读回和超容量取出。MEGA Cells 的 256M 物品盘只存一种物品时，从 2,130,706,432 件提高到 6,425,673,728 件。Applied Flux FE 盘去除附魔后，原生 ME 写入和物品直接充电都会保留超容量的电量。
+
+### ECO 存储矩阵
+
+用铁砧将单个矩阵放在左边，焓能学的扩容书放在右边。附魔 ID 为 `mekenthalpy:holding`。LE9 是系列等级，普通 256M 与 MEGA 4G 的注册 ID 和基础容量不同。不同模组即便都翻译成「扩容」，也不能据此认定为同一个附魔。
+
+| 产品系列 | 数量 | 需要的存储后端 |
+| --- | ---: | --- |
+| 物品、流体，各三档 | 6 | NeoEcoAE 与 AE2 |
+| FE、化学品，各三档 | 6 | 分别使用 Applied Flux、Applied Mekanistics |
+| 物品、流体、FE、化学品量子矩阵 | 4 | Bigger AE2 以及对应介质的后端 |
+| MEGA 4G 物品、流体、能量和化学品 | 4 | MEGA Cells 以及对应介质的后端 |
+| 放射性化学品，各三档 | 3 | MEGA Cells 与 Applied Mekanistics |
+| 全能、复合全能、量子全能，各三档 | 9 | AE2 OmniCells |
+
+0.1.1 正式包在安装对应依赖、未装神化的测试服中，前 16 种能够经铁砧取得成品。新增的 16 种从本轮开发版起接入。大宗、数字奇点和无限供给没有常规的可扩展字节上限，保持原规则。此清单不涵盖未测试的其他专用介质。
+
+测试普通扩容 IV 时先写入 17 单位，实际取走铁砧成品并核对经验和两格输入，再超过原容量写入、保存和全量取出。去除扩容时保留超量数据，在容量恢复前禁止继续写入，最后一个字节未填满也不例外。全能盘另测物品与流体共存。OmniCells 用 UUID 标识存储，复制一个带同一 UUID 的物品不能获得独立的第二份库存。
+
+对照 [NeoEcoAE 21.3.1 的普通盘注册](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/all/NEItems.java)、[MEGA 物品注册](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/integration/megacells/NEMegaItems.java)和[全能盘库存](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/integration/ae2omnicells/ECOUniversalStorageCell.java)。按不同存储后端独立实现，未分发上游代码及材质。
 
 放置后的能量立方将整体组件与传输线圈计入容量，再计算扩容。能量立方物品的容量按原生档位和扩容计算，装在方块上的部件随物品搬运。MEK 安装器可带着附魔和存量逐级升档。工作台合成升档先迁移附魔再转移存量，目标容器装不下所有资源时暂缓合成。
 
 独立储罐在物品栏内也使用已安装的储罐部件。默认强化整合组件、对应介质的扩容增幅和扩容 IV 合计提供 9 倍原容量。服务端组件倍率设置作用于储罐部件，最终结果由介质的数值类型承载。
 
 ## 运行扩容专项
+
+将 AE2 OmniCells 1.1.6 加入下方的 `ae2Addons` 组，可额外覆盖九种全能盘。日志 `MKE_ECO_SURVIVAL_ANVIL_OK count=32` 表示完整组合的铁砧和存储检查都已通过。使用 `-PholdingChecks=apothic` 时，神化按经验点扣费，测试会按铁砧报价准备恰好足够的经验。
 
 测试源码随项目保存在 `src/gameTest/holding`，第三方 JAR 由测试者在本机提供。按下表将每组的 JAR 直接放在 `run/holding-deps/<组名>/` 下。每组使用单独的测试世界 `run/holding-checks/<组名>/`，运行时读取正式数据。依赖仅加入测试类路径。
 

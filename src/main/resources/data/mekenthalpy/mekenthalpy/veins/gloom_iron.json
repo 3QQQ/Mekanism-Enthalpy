@@ -1,0 +1,32 @@
+{
+  "dimension": "deeperdarker:otherside",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 30,
+  "favored_biomes": [
+    "deeperdarker:deeplands"
+  ],
+  "requires_mod": "deeperdarker",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "count": 2,
+      "source": "minecraft:gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "deeperdarker:cobbled_gloomslate",
+      "count": 3,
+      "source": "deeperdarker:gloomslate",
+      "silk": true
+    }
+  ]
+}

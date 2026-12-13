@@ -1,0 +1,27 @@
+{
+  "dimension": "stellaris:venus",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:venus_cobblestone",
+      "count": 6,
+      "source": "stellaris:venus_stone",
+      "silk": true
+    },
+    {
+      "item": "stellaris:venus_sand",
+      "count": 3,
+      "source": "stellaris:venus_sand"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 1,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    }
+  ]
+}

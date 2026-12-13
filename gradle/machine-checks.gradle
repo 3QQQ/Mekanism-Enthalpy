@@ -1,0 +1,88 @@
+// Local test dependencies never enter the client, the ordinary server, or the distributed mod.
+def profile = providers.gradleProperty('machineChecks').get()
+def groups = [
+        generators: ['mekanismgenerators'],
+        extended: ['mekanism_extras', 'evolvedmekanism', 'igleelib', 'mekmm', 'mekanismadvancedgenerators', 'mekanismgizmo',
+                   'compactmekanismmachines', 'compactmekanismmachinesplus', 'compactfusionhepheastusedition', 'bfr'],
+        ejection: ['bigstacks', 'evolvedmekanism', 'igleelib'],
+        storage: ['sophisticatedcore', 'sophisticatedstorage'],
+        reload: ['alltheores', 'almostunified', 'mekanism_extras', 'forgebound', 'forgebound_metallurgy', 'productivemetalworks']
+]
+def suites = [
+        generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
+        extended: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extended']],
+        ejection: [namespace: 'mekenthalpyejectqa', groups: ['ejection'], excluded: groups.storage],
+        storage: [namespace: 'mekenthalpyejectqa', groups: ['ejection', 'storage']],
+        reload: [namespace: 'mekenthalpyreloadqa', groups: ['generators', 'reload']]
+]
+def suite = suites[profile]
+if (suite == null) {
+    throw new GradleException("Unknown machineChecks profile '${profile}'. Choose one of ${suites.keySet()}.")
+}
+def directory = file("run/machine-checks/${profile}")
+for (String groupName : suite.groups) {
+    def folder = file("run/machine-deps/${groupName}")
+    def jars = fileTree(folder) { include '*.jar' }
+    if (jars.isEmpty()) {
+        throw new GradleException("Missing local test JARs in ${folder}. Required mods: ${groups[groupName]}")
+    }
+    dependencies.add('gameTestRuntimeOnly', jars)
+}
+def required = ['neoforge', 'mekanism', 'mekenthalpy'] + suite.groups.collectMany { groups[it] }.unique()
+neoForge.runs.named('phase2GameTestServer') {
+    gameDirectory = directory
+    systemProperty 'neoforge.enabledGameTestNamespaces', suite.namespace
+    systemProperty 'mekenthalpy.testProfile', profile
+    systemProperty 'mekenthalpy.requiredTestMods', required.join(',')
+    systemProperty 'mekenthalpy.excludedTestMods', (suite.excluded ?: []).join(',')
+}
+// A mod-loading failure can stop NeoForge before GameTestServer runs and still return exit code 0.
+tasks.named('runPhase2GameTestServer') { task ->
+    long startedAt
+    doFirst {
+        startedAt = System.currentTimeMillis()
+    }
+    doLast {
+        def log = new File(task.gameDirectory.get().asFile, 'logs/latest.log')
+        if (!log.isFile() || log.lastModified() < startedAt) {
+            throw new GradleException("No current GameTest log for machineChecks=${profile}. See ${log}.")
+        }
+        def output = log.getText('UTF-8')
+        if (!output.contains("MKE_MACHINE_PROFILE ${profile} active=")
+                || !(output =~ /GameTestServer[^\n]*All [1-9][0-9]* required tests passed/)) {
+            def cause = output.readLines().find { it.contains("mods for machineChecks=${profile}:") }
+            throw new GradleException("${cause ?: 'No successful GameTest run for machineChecks=' + profile}. See ${log}.")
+        }
+    }
+}
+if (profile == 'reload') {
+    sourceSets.gameTest.java.srcDir('src/gameTest/machine/reload')
+    tasks.named('processGameTestResources', ProcessResources) {
+        from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
+            into 'data/mekenthalpyreloadqa/structure'
+        }
+    }
+    tasks.named('runPhase2GameTestServer') {
+        doFirst {
+            def config = new File(directory, 'config/almostunified/unification/materials.json')
+            if (!config.exists()) {
+                config.parentFile.mkdirs()
+                config.setText('''{
+  "mod_priorities": ["minecraft", "alltheores", "mekenthalpy"],
+  "tags": ["c:ingots/nickel", "c:plates/nickel"]
+}
+''', 'UTF-8')
+            }
+        }
+    }
+} else if (suite.groups.contains('ejection')) {
+    tasks.named('runPhase2GameTestServer') {
+        doFirst {
+            def config = new File(directory, 'config/bigstacks-common.toml')
+            if (!config.exists()) {
+                config.parentFile.mkdirs()
+                config.setText('globalMaxStack = 1024\nonlyIncrease = true\n', 'UTF-8')
+            }
+        }
+    }
+}

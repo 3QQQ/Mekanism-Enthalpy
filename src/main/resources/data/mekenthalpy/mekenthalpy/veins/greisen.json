@@ -1,0 +1,30 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 6,
+  "favored_biomes": [
+    "#minecraft:is_hill"
+  ],
+  "outputs": [
+    {
+      "item": "mekanism:raw_tin",
+      "count": 6,
+      "source": "mekanism:tin_ore",
+      "tag": "c:raw_materials/tin",
+      "source_tag": "c:ores/tin"
+    },
+    {
+      "item": "minecraft:granite",
+      "count": 3,
+      "source": "minecraft:granite"
+    },
+    {
+      "item": "mekanism:fluorite_gem",
+      "count": 1,
+      "source": "mekanism:fluorite_ore",
+      "tag": "c:gems/fluorite",
+      "source_tag": "c:ores/fluorite"
+    }
+  ]
+}

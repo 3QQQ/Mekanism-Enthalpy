@@ -1,0 +1,30 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 15,
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 4,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "mekanism:raw_osmium",
+      "count": 3,
+      "source": "mekanism:osmium_ore",
+      "tag": "c:raw_materials/osmium",
+      "source_tag": "c:ores/osmium"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 3,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    }
+  ]
+}

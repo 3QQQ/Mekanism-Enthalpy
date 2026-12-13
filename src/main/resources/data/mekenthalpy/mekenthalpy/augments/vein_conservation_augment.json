@@ -1,0 +1,14 @@
+{
+  "machine_types": [
+    "mekanism:digital_miner"
+  ],
+  "required_component": "mekenthalpy:resonant_integral_component",
+  "max_per_machine": 8,
+  "scope": "specialization",
+  "specialization": "vein_conservation",
+  "conservation_percent": 25,
+  "requires_any_augments": [
+    "mekenthalpy:vein_resonator_augment",
+    "mekenthalpy:remote_vein_resonator_augment"
+  ]
+}

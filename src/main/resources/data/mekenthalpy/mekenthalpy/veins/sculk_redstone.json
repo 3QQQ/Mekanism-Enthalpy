@@ -1,0 +1,32 @@
+{
+  "dimension": "deeperdarker:otherside",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 25,
+  "favored_biomes": [
+    "deeperdarker:blooming_caverns"
+  ],
+  "requires_mod": "deeperdarker",
+  "outputs": [
+    {
+      "item": "minecraft:redstone",
+      "count": 5,
+      "source": "minecraft:redstone_ore",
+      "source_tag": "c:ores/redstone",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "deeperdarker:grime_ball",
+      "count": 2,
+      "source": "deeperdarker:sculk_grime"
+    },
+    {
+      "item": "deeperdarker:cobbled_sculk_stone",
+      "count": 3,
+      "source": "deeperdarker:sculk_stone",
+      "silk": true
+    }
+  ]
+}

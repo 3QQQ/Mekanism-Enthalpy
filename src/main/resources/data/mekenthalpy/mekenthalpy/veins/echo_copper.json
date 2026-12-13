@@ -1,0 +1,34 @@
+{
+  "dimension": "deeperdarker:otherside",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 25,
+  "favored_biomes": [
+    "deeperdarker:echoing_forest"
+  ],
+  "requires_mod": "deeperdarker",
+  "outputs": [
+    {
+      "item": "minecraft:raw_copper",
+      "count": 4,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    },
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 3,
+      "source": "minecraft:lapis_ore",
+      "source_tag": "c:ores/lapis",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "deeperdarker:cobbled_sculk_stone",
+      "count": 3,
+      "source": "deeperdarker:sculk_stone",
+      "silk": true
+    }
+  ]
+}

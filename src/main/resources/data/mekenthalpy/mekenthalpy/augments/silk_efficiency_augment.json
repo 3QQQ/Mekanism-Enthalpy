@@ -1,0 +1,10 @@
+{
+  "machine_types": [
+    "mekanism:digital_miner"
+  ],
+  "required_component": "mekenthalpy:reinforced_integral_component",
+  "max_per_machine": 4,
+  "scope": "specialization",
+  "specialization": "silk_efficiency",
+  "silk_energy_multiplier": 0.5
+}

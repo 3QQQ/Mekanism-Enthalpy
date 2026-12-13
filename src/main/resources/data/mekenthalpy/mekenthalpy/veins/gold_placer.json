@@ -1,0 +1,28 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 5,
+  "favored_biomes": [
+    "#minecraft:is_river"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_gold",
+      "count": 3,
+      "source": "minecraft:gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "minecraft:gravel",
+      "count": 4,
+      "source": "minecraft:gravel"
+    },
+    {
+      "item": "minecraft:sand",
+      "count": 3,
+      "source": "minecraft:sand"
+    }
+  ]
+}

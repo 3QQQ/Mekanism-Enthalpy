@@ -1,0 +1,30 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 24,
+  "favored_biomes": [
+    "minecraft:small_end_islands"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 3,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 2,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

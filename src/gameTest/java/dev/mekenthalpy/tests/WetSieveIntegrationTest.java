@@ -309,16 +309,25 @@ public final class WetSieveIntegrationTest {
                 boolean single = variant == Variant.MACHINE;
                 var wetType = single ? WetSieveBlocks.MENU : WetSieveBlocks.FACTORY_MENU;
                 var wetMenu = wetType.getProvider(wet.getDisplayName(), wet, false).createMenu(1, player.getInventory(), player);
-                List<SlotPosition> expected;
                 if (single) {
-                    // Allow a full 18-pixel slot border between the fine and coarse outputs.
-                    expected = slotPositions(mekMenu, mek, player).stream().map(position -> position.equals(new SlotPosition(132, 35))
-                            ? new SlotPosition(134, 35) : position).toList();
+                    var referenceInventory = mekMenu.slots.stream().filter(slot -> slot.container == player.getInventory())
+                            .map(slot -> new SlotPosition(slot.x, slot.y)).toList();
+                    var playerInventory = wetMenu.slots.stream().filter(slot -> slot.container == player.getInventory())
+                            .map(slot -> new SlotPosition(slot.x, slot.y)).toList();
+                    test.assertTrue(playerInventory.size() == 36 && playerInventory.equals(referenceInventory),
+                            "The single sieve must keep Mekanism's player inventory and hotbar positions");
+                    // In saved slot order: feed, fine output, coarse output, battery.
+                    var positions = wet.getInventorySlots(null).stream().map(inventorySlot -> wetMenu.slots.stream()
+                            .filter(slot -> slot instanceof InventoryContainerSlot machineSlot && machineSlot.getInventorySlot() == inventorySlot)
+                            .map(slot -> new SlotPosition(slot.x, slot.y)).findFirst().orElseThrow()).toList();
+                    test.assertTrue(positions.equals(List.of(new SlotPosition(44, 35), new SlotPosition(116, 26),
+                                    new SlotPosition(116, 44), new SlotPosition(142, 35))),
+                            "The single sieve must keep fine above coarse, beside its feed and battery: " + positions);
                 } else {
-                    expected = factorySlotPositions(mekMenu, player, variant.lines());
+                    var expected = factorySlotPositions(mekMenu, player, variant.lines());
+                    test.assertTrue(slotPositions(wetMenu, wet, player).equals(expected),
+                            variant + " must align its production slots and inventory around the right-side fluid gauge");
                 }
-                test.assertTrue(slotPositions(wetMenu, wet, player).equals(expected),
-                        variant + " must align its production slots and inventory around the right-side fluid gauge");
                 wetMenu.removed(player);
             }
             mekMenu.removed(player);

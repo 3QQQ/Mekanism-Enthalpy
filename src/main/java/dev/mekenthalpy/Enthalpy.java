@@ -21,6 +21,7 @@ import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.item.portable.PortableEquipment;
 import dev.mekenthalpy.menu.MachineAugmentControl;
+import dev.mekenthalpy.miner.VirtualMining;
 import dev.mekenthalpy.material.FoundationMaterials;
 import dev.mekenthalpy.material.OrganicResources;
 import dev.mekenthalpy.material.Rockwool;
@@ -112,6 +113,7 @@ public final class Enthalpy {
         CarriedMachineLoot.register(modBus);
         EngineeringVision.register(modBus);
         MachineAugmentControl.register(modBus);
+        VirtualMining.register(modBus);
         EnthalpyFluids.register(modBus);
         FractionatingRecipe.register(modBus);
         FractionatorBlocks.register(modBus);

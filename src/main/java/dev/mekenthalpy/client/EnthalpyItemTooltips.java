@@ -37,6 +37,7 @@ public final class EnthalpyItemTooltips {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        dev.mekenthalpy.miner.VeinCatalogue.clearClient();
         UpgradeTooltips.clear();
     }
 

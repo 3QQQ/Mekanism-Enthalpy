@@ -105,16 +105,17 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
         int count = variantLines();
         boolean factory = count > 1;
         var layout = FactoryGridLayout.COLD_FORMING;
-        mold = new SealableInputSlot(this::acceptsMold, listener, factory ? layout.laneX(count / 2, count) : 56,
-                factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
+        mold = new SealableInputSlot(this::acceptsMold, listener, factory ? layout.laneX(count / 2, count) : SingleMachineLayout.INPUT_X,
+                factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.MIDDLE_Y);
         mold.setSlotType(ContainerSlotType.EXTRA);
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : 56, factory ? FactoryGridLayout.FLUID_POWER_Y : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : SingleMachineLayout.RIGHT_X,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.MIDDLE_Y);
         holder.addSlot(mold);
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
-            var output = OutputInventorySlot.at(listener, factory ? layout.laneX(i, count) : 116,
-                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : 35);
+            var output = OutputInventorySlot.at(listener, factory ? layout.laneX(i, count) : SingleMachineLayout.OUTPUT_X,
+                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : SingleMachineLayout.MIDDLE_Y);
             allocated.add(new Line(output));
             holder.addSlot(output);
             if (i == 0) {

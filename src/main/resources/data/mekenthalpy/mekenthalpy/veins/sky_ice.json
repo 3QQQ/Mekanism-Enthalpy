@@ -1,0 +1,27 @@
+{
+  "dimension": "aether:the_aether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "aether:skyroot_grove"
+  ],
+  "requires_mod": "aether",
+  "outputs": [
+    {
+      "item": "aether:icestone",
+      "count": 3,
+      "source": "aether:icestone"
+    },
+    {
+      "item": "aether:holystone",
+      "count": 4,
+      "source": "aether:holystone"
+    },
+    {
+      "item": "aether:cold_aercloud",
+      "count": 3,
+      "source": "aether:cold_aercloud"
+    }
+  ]
+}

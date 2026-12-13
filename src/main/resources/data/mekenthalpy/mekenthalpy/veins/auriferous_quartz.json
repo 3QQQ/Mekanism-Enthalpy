@@ -1,0 +1,29 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 16,
+  "favored_biomes": [
+    "minecraft:nether_wastes"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:quartz",
+      "count": 4,
+      "source": "minecraft:nether_quartz_ore"
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 4,
+      "source": "minecraft:nether_gold_ore",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:blackstone",
+      "count": 2,
+      "source": "minecraft:blackstone"
+    }
+  ]
+}

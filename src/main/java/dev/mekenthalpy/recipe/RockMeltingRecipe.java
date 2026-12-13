@@ -103,12 +103,13 @@ public record RockMeltingRecipe(SizedIngredient input, FluidStack output, int ti
     }
 
     private static final class Serializer implements RecipeSerializer<RockMeltingRecipe> {
+        private static final MapCodec<RockMeltingRecipe> SAVED_INPUTS_CODEC = MaterialRecipeHistory.readWith(CODEC);
         private static final StreamCodec<RegistryFriendlyByteBuf, RockMeltingRecipe> STREAM_CODEC =
                 ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
         @Override
         public MapCodec<RockMeltingRecipe> codec() {
-            return CODEC;
+            return SAVED_INPUTS_CODEC;
         }
 
         @Override

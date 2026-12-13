@@ -1,0 +1,20 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "packprobe:cheap",
+  "weight": 99,
+  "name": "QA deposit",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 3,
+      "source": "minecraft:iron_ore",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 2,
+      "source": "minecraft:copper_ore",
+      "sample": true
+    }
+  ]
+}

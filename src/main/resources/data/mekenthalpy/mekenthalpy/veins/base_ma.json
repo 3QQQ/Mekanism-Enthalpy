@@ -1,0 +1,27 @@
+{
+  "dimension": "stellaris:mars",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:mars_sand",
+      "count": 5,
+      "source": "stellaris:mars_sand"
+    },
+    {
+      "item": "stellaris:mars_cobblestone",
+      "count": 3,
+      "source": "stellaris:mars_stone",
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 2,
+      "source": "stellaris:mars_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    }
+  ]
+}

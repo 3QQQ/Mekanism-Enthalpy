@@ -1,0 +1,29 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 18,
+  "favored_biomes": [
+    "minecraft:end_midlands"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 5,
+      "source": "minecraft:amethyst_cluster",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:calcite",
+      "count": 3,
+      "source": "minecraft:calcite"
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 2,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

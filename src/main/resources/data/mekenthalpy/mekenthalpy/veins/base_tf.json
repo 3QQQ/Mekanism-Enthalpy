@@ -1,0 +1,26 @@
+{
+  "dimension": "twilightforest:twilight_forest",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "twilightforest",
+  "outputs": [
+    {
+      "item": "minecraft:dirt",
+      "count": 5,
+      "source": "minecraft:dirt"
+    },
+    {
+      "item": "minecraft:gravel",
+      "count": 3,
+      "source": "minecraft:gravel"
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 2,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "packprobe:cheap",
+  "weight": 1000000,
+  "outputs": [
+    {
+      "item": "packprobe:missing",
+      "count": 8
+    }
+  ]
+}

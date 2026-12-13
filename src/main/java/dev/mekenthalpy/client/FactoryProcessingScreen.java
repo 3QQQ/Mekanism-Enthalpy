@@ -3,6 +3,7 @@ package dev.mekenthalpy.client;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.FactoryFluidTank;
 import dev.mekenthalpy.machine.FactoryGridLayout;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -155,9 +156,8 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
     }
 
     protected final void addFactoryPower(IEnergyContainer energy) {
-        int x = layout.hasVerticalFluidPorts() ? FactoryGridLayout.FLUID_POWER_X + 5 : imageWidth - 12;
-        int y = layout.hasVerticalFluidPorts() ? FactoryGridLayout.FLUID_POWER_BAR_Y : 16 + FactoryGridLayout.HEADER_INSET;
-        addRenderableWidget(new GuiVerticalPowerBar(this, energy, x, y, layout.powerBarHeight));
+        addRenderableWidget(new GuiVerticalPowerBar(this, energy, FactoryGridLayout.POWER_SLOT_X + 5,
+                layout.powerBarY, layout.powerBarHeight));
     }
 
     protected final void addFactoryFluidTank(int port, IExtendedFluidTank tank, Component label) {
@@ -184,8 +184,13 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
         addRenderableWidget(gauge.setLabel(label));
     }
 
-    protected final void addSingleFluidGauge(Supplier<IExtendedFluidTank> tank) {
-        addRenderableWidget(new FluidTankGauge(tank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 20, 18));
+    protected final void addSinglePower(IEnergyContainer energy) {
+        addRenderableWidget(new GuiVerticalPowerBar(this, energy, SingleMachineLayout.POWER_X, SingleMachineLayout.POWER_Y));
+    }
+
+    protected final void addSingleFluidGauge(Supplier<IExtendedFluidTank> tank, int column) {
+        addRenderableWidget(new FluidTankGauge(tank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this,
+                column - 1, SingleMachineLayout.TANK_Y));
     }
 
     protected final void addFactoryFluidTank(int port, IntFunction<IExtendedFluidTank> tank, Component label) {

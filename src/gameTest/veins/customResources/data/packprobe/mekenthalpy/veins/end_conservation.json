@@ -1,0 +1,12 @@
+{
+  "name": "End conservation fixture",
+  "dimension": "minecraft:the_end",
+  "cost": "packprobe:cheap",
+  "weight": 2000,
+  "outputs": [
+    {
+      "item": "minecraft:raw_gold",
+      "count": 1
+    }
+  ]
+}

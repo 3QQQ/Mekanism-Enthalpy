@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "GCG",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "B": {
+      "item": "mekanism:upgrade_speed"
+    },
+    "G": {
+      "item": "mekenthalpy:diamond_gear"
+    },
+    "C": {
+      "item": "mekanism:seismic_reader"
+    },
+    "D": {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:parallel_mining_augment"
+  }
+}

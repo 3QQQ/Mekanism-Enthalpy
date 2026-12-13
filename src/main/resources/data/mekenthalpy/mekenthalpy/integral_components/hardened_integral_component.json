@@ -2,6 +2,7 @@
   "machine_kinds": ["custom_machine", "magic_machine"],
   "machine_tags": ["mekenthalpy:addon_processing_machines", "mekenthalpy:addon_processing_factories", "mekenthalpy:addon_advanced_factories", "mekenthalpy:addon_energy_cubes", "mekenthalpy:mekanism_generators", "mekenthalpy:fluid_storage_tanks", "mekenthalpy:chemical_storage_tanks", "mekenthalpy:storage_bins"],
   "machine_types": [
+    "mekanism:digital_miner",
     "mekanism:basic_energy_cube",
     "mekanism:advanced_energy_cube",
     "mekanism:elite_energy_cube",

@@ -1,0 +1,25 @@
+{
+  "dimension": "stellaris:mercury",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 65,
+  "favored_biomes": [
+    "stellaris:mercury"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 6,
+      "source": "stellaris:mercury_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "stellaris:mercury_cobblestone",
+      "count": 4,
+      "source": "stellaris:mercury_stone",
+      "silk": true
+    }
+  ]
+}

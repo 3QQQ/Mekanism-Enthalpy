@@ -111,7 +111,7 @@ public final class MachineAugmentControl {
     }
 
     @Nullable
-    private static MekanismTileContainer<?> usableMenu(ServerPlayer player, int menuId) {
+    public static MekanismTileContainer<?> usableMenu(ServerPlayer player, int menuId) {
         return player.containerMenu instanceof MekanismTileContainer<?> menu && menu.containerId == menuId
                 && canUse(player, menu) ? menu : null;
     }

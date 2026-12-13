@@ -1,0 +1,32 @@
+{
+  "dimension": "stellaris:venus",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "stellaris:venus_desert"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "minecraft:raw_gold",
+      "count": 3,
+      "source": "stellaris:venus_gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 2,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    },
+    {
+      "item": "stellaris:venus_cobblestone",
+      "count": 5,
+      "source": "stellaris:venus_stone",
+      "silk": true
+    }
+  ]
+}

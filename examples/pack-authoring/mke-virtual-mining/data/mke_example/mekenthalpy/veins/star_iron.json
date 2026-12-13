@@ -1,0 +1,12 @@
+{
+  "name": "星陨铁矿",
+  "dimension": "minecraft:the_end",
+  "weight": 70,
+  "favored_biomes": ["minecraft:end_highlands"],
+  "cost": "mke_example:medium",
+  "outputs": [
+    { "item": "minecraft:raw_iron", "source": "minecraft:iron_ore", "count": 6 },
+    { "item": "mekenthalpy:raw_nickel", "source": "mekenthalpy:nickel_ore", "count": 3 },
+    { "item": "minecraft:amethyst_shard", "source": "minecraft:amethyst_cluster", "count": 1, "sample": true, "silk": true }
+  ]
+}

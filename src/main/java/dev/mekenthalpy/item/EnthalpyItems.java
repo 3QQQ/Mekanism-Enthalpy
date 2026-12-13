@@ -2,6 +2,7 @@ package dev.mekenthalpy.item;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.crop.EnthalpyCrops;
+import dev.mekenthalpy.miner.VeinResonatorItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -110,6 +111,15 @@ public final class EnthalpyItems {
     public static final DeferredItem<Item> GENERATOR_EFFICIENCY_AUGMENT = ITEMS.registerSimpleItem("generator_efficiency_augment");
     public static final DeferredItem<Item> RENEWABLE_GENERATION_AUGMENT = ITEMS.registerSimpleItem("renewable_generation_augment");
     public static final DeferredItem<Item> MOONLIGHT_GENERATION_AUGMENT = ITEMS.registerSimpleItem("moonlight_generation_augment");
+    public static final DeferredItem<Item> MINING_FORTUNE_AUGMENT = ITEMS.registerSimpleItem("mining_fortune_augment");
+    public static final DeferredItem<Item> SILK_EFFICIENCY_AUGMENT = ITEMS.registerSimpleItem("silk_efficiency_augment");
+    public static final DeferredItem<Item> REMOTE_EFFICIENCY_AUGMENT = ITEMS.registerSimpleItem("remote_efficiency_augment");
+    public static final DeferredItem<Item> PARALLEL_MINING_AUGMENT = ITEMS.registerSimpleItem("parallel_mining_augment");
+    public static final DeferredItem<Item> VEIN_CONSERVATION_AUGMENT = ITEMS.registerSimpleItem("vein_conservation_augment");
+    public static final DeferredItem<VeinResonatorItem> VEIN_RESONATOR =
+            ITEMS.register("vein_resonator_augment", () -> new VeinResonatorItem(false));
+    public static final DeferredItem<VeinResonatorItem> REMOTE_VEIN_RESONATOR =
+            ITEMS.register("remote_vein_resonator_augment", () -> new VeinResonatorItem(true));
     public static final DeferredItem<Item> REACTION_CHAMBER_AUGMENT = ITEMS.register("reaction_chamber_augment",
             () -> new Item(new Item.Properties()) {
                 @Override

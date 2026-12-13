@@ -28,7 +28,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
 
     public enum Mode {
         PROCESSOR, GENERATOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN,
-        GENERATOR_STORAGE, REACTOR_COOLANT
+        GENERATOR_STORAGE, REACTOR_COOLANT, MINER
     }
 
     public static MachineAugmentPreview capture(TileEntityMekanism machine) {
@@ -38,6 +38,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         var stats = MachineUpgrades.stats(machine);
         var storage = NativeStorageHolding.kind(machine);
         var mode = switch (machine) {
+            case mekanism.common.tile.machine.TileEntityDigitalMiner ignored -> Mode.MINER;
             case EnvironmentalGeneratorTile generator -> generator.isWater() ? Mode.RATE_AND_TANK : Mode.RATE_ONLY;
             case AquaticEntanglerTile ignored -> Mode.RATE_ONLY;
             case BatchComposterTile ignored -> Mode.RATE_ONLY;
@@ -77,7 +78,11 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             default -> stats.effectiveUsageMultiplier();
         };
         var source = MachineAugmentControl.experienceSource(machine);
-        return new MachineAugmentPreview(recovery ? 0 : stats.slots(), recovery ? 0 : stats.activeAugmentMask(),
+        int mask = recovery ? 0 : stats.activeAugmentMask();
+        if (mask != 0 && machine instanceof mekanism.common.tile.machine.TileEntityDigitalMiner miner) {
+            mask = dev.mekenthalpy.upgrade.MinerUpgrades.displayMask(miner, mask, dev.mekenthalpy.miner.MinerBridge.of(miner).snapshot());
+        }
+        return new MachineAugmentPreview(recovery ? 0 : stats.slots(), mask,
                 recovery ? 1_000 : partsPerThousand(capacity), recovery ? 1_000 : partsPerThousand(usage), recovery,
                 partsPerThousand(stats.fuelDurationMultiplier()), partsPerThousand(stats.exportMultiplier()), mode,
                 source == null ? 0 : source.storedExperience(),

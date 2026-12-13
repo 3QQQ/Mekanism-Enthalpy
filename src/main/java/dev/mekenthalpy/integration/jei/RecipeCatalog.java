@@ -78,6 +78,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 enum RecipeCatalog {
+    VIRTUAL_MINING("virtual_mining", () -> List.of(MekanismBlocks.DIGITAL_MINER.get(),
+            EnthalpyItems.VEIN_RESONATOR.get(), EnthalpyItems.REMOTE_VEIN_RESONATOR.get())),
     INDUCTION("metal_reclaiming", () -> reclaimers(false)),
     PULVERIZER("dry_milling", () -> reclaimers(true)),
     ORGANIC("organic_infusing", () -> blocks(OrganicInfuserBlocks.Variant.values(), OrganicInfuserBlocks.Variant::block)),
@@ -143,6 +145,7 @@ enum RecipeCatalog {
     Component title(ItemLike icon) {
         var machine = new ItemStack(icon).getHoverName();
         return switch (this) {
+            case VIRTUAL_MINING -> Component.translatable("miner.mekenthalpy.title");
             case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST -> Component.translatable("mekenthalpy.jei.catalyst_title", machine);
             case RECLAIMING_SAW -> Component.translatable("mekenthalpy.jei.sawing_title", machine);
             default -> machine;
@@ -151,7 +154,7 @@ enum RecipeCatalog {
 
     int detailLines() {
         return switch (this) {
-            case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST -> 3;
+            case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST, ENCHANTED, VIRTUAL_MINING -> 3;
             default -> 2;
         };
     }
@@ -159,6 +162,7 @@ enum RecipeCatalog {
     List<RecipePage> recipes(Level level) {
         var pages = new ArrayList<RecipePage>();
         switch (this) {
+            case VIRTUAL_MINING -> VeinRecipePages.add(pages);
             case INDUCTION, PULVERIZER -> AdaptiveProcessingRecipes.recipes(level.getRecipeManager(), this == PULVERIZER)
                     .forEach(holder -> reclaiming(holder, pages));
             case ORGANIC -> {
@@ -343,7 +347,11 @@ enum RecipeCatalog {
             previewYield(lines, recipe.byproduct(), yields.byproduct());
             long energy = (long) recipe.ticks() * catalyst.energyPerTick(recipe.energyPerTick());
             lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_cost", EnergyDisplay.of(energy).getTextComponent()));
-            lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_use", percentOfUnits(catalyst.useChance())));
+            lines.add(switch (catalyst.useChance()) {
+                case 0 -> Component.translatable("mekenthalpy.jei.organic_catalyst_kept");
+                case OrganicCatalystRecipe.UNIT -> Component.translatable("mekenthalpy.jei.organic_catalyst_consumed");
+                default -> Component.translatable("mekenthalpy.jei.organic_catalyst_use", percentOfUnits(catalyst.useChance()));
+            });
         });
         return lines;
     }
@@ -355,9 +363,13 @@ enum RecipeCatalog {
         int guaranteed = weight / OrganicCatalystRecipe.UNIT;
         int extra = weight % OrganicCatalystRecipe.UNIT;
         var name = stack.getHoverName();
-        var output = extra == 0 ? Component.translatable("mekenthalpy.jei.organic_preview_fixed", name, guaranteed)
-                : Component.translatable("mekenthalpy.jei.organic_preview_roll", name, guaranteed, percentOfUnits(extra));
-        lines.add(output);
+        if (extra == 0) {
+            lines.add(Component.translatable("mekenthalpy.jei.organic_preview_fixed", name, guaranteed));
+        } else if (guaranteed == 0) {
+            lines.add(Component.translatable("mekenthalpy.jei.organic_preview_chance", name, percentOfUnits(extra)));
+        } else {
+            lines.add(Component.translatable("mekenthalpy.jei.organic_preview_roll", name, guaranteed, percentOfUnits(extra)));
+        }
     }
 
     private static String percentOfUnits(int weight) {
@@ -442,8 +454,7 @@ enum RecipeCatalog {
                     .map(enchantment -> EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)))
                     .filter(recipe::acceptsFuel).map(book -> book.copyWithCount(recipe.input().count())).toList();
             var enchantments = recipe.enchantments().orElseThrow();
-            page.input(books).enchantmentFuel((long) recipe.burnTicks() * recipe.energyPerTick(),
-                            (long) enchantments.ticksPerLevel() * recipe.energyPerTick())
+            page.input(books).enchantmentFuel(recipe.burnTicks(), enchantments.ticksPerLevel(), recipe.energyPerTick())
                     .line("enchantment_limit", enchantments.maximumLevels());
         } else {
             page.input(recipe.input()).fuel(recipe.burnTicks(), recipe.energyPerTick());
@@ -485,13 +496,7 @@ enum RecipeCatalog {
     }
 
     private static void outputUnits(RecipePage.Builder page, ItemStack stack, int weight) {
-        if (weight > 0) {
-            if (weight % 10_000 == 0) {
-                page.output(stack.copyWithCount(weight / 10_000));
-            } else {
-                page.output(stack.copyWithCount(1), weight);
-            }
-        }
+        page.output(stack.copyWithCount(1), weight);
     }
 
     private static List<Holder.Reference<Potion>> potions(Level level) {

@@ -3,6 +3,8 @@
   "package": "dev.mekenthalpy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DigitalMinerMixin",
+    "DigitalMinerEnergyMixin",
     "ThermalLiquidBlockMixin",
     "ExperienceOrbAccessor",
     "ExperienceCrystalPickupMixin",
@@ -28,6 +30,7 @@
     "AdvancedSolarRecyclingMixin",
     "CompressedWindCraftingMixin",
     "FactoryCraftingMixin",
+    "compat.ExtrasFactoryLootMixin",
     "NativeItemFactoryCraftingMixin",
     "NativeEnergyCubeItemMixin",
     "NativeFluidTankItemMixin",
@@ -136,6 +139,8 @@
     "compat.SophisticatedTankSplitPlanMixin"
   ],
   "client": [
+    "DigitalMinerScreenMixin",
+    "DigitalMinerConfigMixin",
     "NativeEnergyCubeScreenMixin",
     "NativeFluidGaugeMixin",
     "MachineAugmentScreenMixin",

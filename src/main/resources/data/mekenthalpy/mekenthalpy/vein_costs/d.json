@@ -1,0 +1,8 @@
+{
+  "ticks": 4800,
+  "joules": 14400000,
+  "minimum_joules": 1,
+  "same_dimension": 1.5,
+  "cross_dimension": 2.0,
+  "reference_rate": 4
+}

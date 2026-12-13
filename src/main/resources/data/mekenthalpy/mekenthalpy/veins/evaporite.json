@@ -1,0 +1,33 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 5,
+  "favored_biomes": [
+    "minecraft:desert"
+  ],
+  "outputs": [
+    {
+      "item": "mekanism:salt",
+      "count": 6,
+      "source": "mekanism:block_salt",
+      "tag": "c:dusts/salt",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:calcite",
+      "count": 2,
+      "source": "minecraft:calcite"
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "count": 2,
+      "source": "minecraft:clay",
+      "silk": {
+        "count": 1
+      }
+    }
+  ]
+}

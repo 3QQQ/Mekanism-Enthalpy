@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** Retain previous input and output definitions for machines looking up a paid recipe signature. */
+/** Retain previous definitions, including the old stone melting fee, for exact paid recipe signatures. */
 public final class MaterialRecipeHistory {
     public static final String FIELD = "mekenthalpy:previous_material_fields";
     private static final Map<Recipe<?>, List<? extends Recipe<?>>> PREVIOUS = new MapMaker().weakKeys().makeMap();

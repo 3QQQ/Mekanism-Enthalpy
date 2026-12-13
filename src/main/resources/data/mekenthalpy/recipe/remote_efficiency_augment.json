@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "GCG",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "B": {
+      "item": "mekanism:upgrade_energy"
+    },
+    "G": {
+      "item": "mekenthalpy:enderium_gear"
+    },
+    "C": {
+      "item": "mekanism:teleportation_core"
+    },
+    "D": {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:remote_efficiency_augment"
+  }
+}

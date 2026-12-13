@@ -261,7 +261,7 @@ public final class EnvironmentalGeneratorTest {
         return (EnvironmentalGeneratorTile) level.getBlockEntity(pos);
     }
 
-    private static void contain(ServerLevel world, BlockPos cell, BlockPos machine, BlockState state) {
+    static void contain(ServerLevel world, BlockPos cell, BlockPos machine, BlockState state) {
         for (var side : Direction.values()) {
             if (!cell.relative(side).equals(machine)) {
                 world.setBlock(cell.relative(side), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);

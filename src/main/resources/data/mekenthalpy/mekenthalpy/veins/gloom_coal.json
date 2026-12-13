@@ -1,0 +1,30 @@
+{
+  "dimension": "deeperdarker:otherside",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 20,
+  "favored_biomes": [
+    "deeperdarker:overcast_columns"
+  ],
+  "requires_mod": "deeperdarker",
+  "outputs": [
+    {
+      "item": "minecraft:coal",
+      "count": 5,
+      "source": "minecraft:coal_ore",
+      "source_tag": "c:ores/coal"
+    },
+    {
+      "item": "deeperdarker:cobbled_gloomslate",
+      "count": 3,
+      "source": "deeperdarker:gloomslate",
+      "silk": true
+    },
+    {
+      "item": "deeperdarker:cobbled_sculk_stone",
+      "count": 2,
+      "source": "deeperdarker:sculk_stone",
+      "silk": true
+    }
+  ]
+}

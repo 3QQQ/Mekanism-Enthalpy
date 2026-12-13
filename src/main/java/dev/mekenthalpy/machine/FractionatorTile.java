@@ -122,12 +122,12 @@ public final class FractionatorTile extends ExperienceProducerTile
         InventorySlotHelper holder = InventorySlotHelper.forSideWithConfig(this);
         int count = ((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines();
         boolean factory = count > 1;
-        chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, factory ? FactoryGridLayout.FLUID_POWER_X : 151,
-                factory ? FactoryGridLayout.FLUID_POWER_Y : 120);
+        chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, factory ? FactoryGridLayout.FLUID_POWER_X : 134,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.PAIR_BOTTOM_Y);
         holder.addSlot(chargeSlot);
         for (int line = 0; line < count; line++) {
-            lines.get(line).output = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.FLUID_ONLY.laneX(line, count) : 116,
-                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : 47);
+            lines.get(line).output = OutputInventorySlot.at(listener, factory ? FactoryGridLayout.FLUID_ONLY.laneX(line, count) : 134,
+                    factory ? FactoryGridLayout.FLUID_BUCKET_Y : SingleMachineLayout.PAIR_TOP_Y);
         }
         holder.addSlot(lines.getFirst().output);
         var buckets = new ArrayList<FactoryFluidContainerSlot>(ports.size());

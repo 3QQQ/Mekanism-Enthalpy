@@ -1,0 +1,30 @@
+{
+  "dimension": "twilightforest:twilight_forest",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "twilightforest:dense_forest"
+  ],
+  "requires_mod": "twilightforest",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "twilightforest:liveroot",
+      "count": 2,
+      "source": "twilightforest:liveroot_block",
+      "silk": true
+    },
+    {
+      "item": "minecraft:dirt",
+      "count": 3,
+      "source": "minecraft:dirt"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ final class MachineRecipeCategory implements IRecipeCategory<RecipePage> {
     private static final int DETAIL_Y = 29;
     private static final int DETAIL_WIDTH = WIDTH - 2 * DETAIL_X;
     private static final int DETAIL_SPACING = 10;
+    private static final int SLOT_PITCH = 19;
     private final RecipeType<RecipePage> type;
     private final Component title;
     private final int height;
@@ -68,15 +69,17 @@ final class MachineRecipeCategory implements IRecipeCategory<RecipePage> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipePage recipe, IFocusGroup focuses) {
-        int inputX = 5;
-        int outputX = 106;
+        int outputs = (int) recipe.slots().stream().filter(entry -> entry.role() == RecipeIngredientRole.OUTPUT).count();
+        int inputs = recipe.slots().size() - outputs;
+        int inputX = outputs == 0 ? (WIDTH - groupWidth(inputs)) / 2 : leftGroupX(inputs);
+        int outputX = outputs == 0 ? 0 : WIDTH - leftGroupX(outputs) - groupWidth(outputs);
         for (var entry : recipe.slots()) {
             boolean output = entry.role() == RecipeIngredientRole.OUTPUT;
             var slot = builder.addSlot(entry.role(), output ? outputX : inputX, 6).setStandardSlotBackground();
             if (output) {
-                outputX += 19;
+                outputX += SLOT_PITCH;
             } else {
-                inputX += 19;
+                inputX += SLOT_PITCH;
             }
             if (!entry.fluids().isEmpty()) {
                 int capacity = entry.fluids().stream().mapToInt(FluidStack::getAmount).max().orElseThrow();
@@ -91,11 +94,21 @@ final class MachineRecipeCategory implements IRecipeCategory<RecipePage> {
         }
     }
 
+    private static int groupWidth(int count) {
+        return 16 + (count - 1) * SLOT_PITCH;
+    }
+
+    private static int leftGroupX(int count) {
+        int width = groupWidth(count);
+        // Align simple recipes with the machine axes and leave space for the arrow on four-output pages.
+        return Math.min(WIDTH / 2 - 36 - width / 2, WIDTH / 2 - 10 - width);
+    }
+
     @Override
     public void draw(RecipePage recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
         if (recipe.slots().stream().anyMatch(slot -> slot.role() == RecipeIngredientRole.OUTPUT)) {
-            graphics.drawCenteredString(font, "→", WIDTH / 2 + 3, 10, 0xFF707070);
+            graphics.drawCenteredString(font, "→", WIDTH / 2, 10, 0xFF707070);
         }
         for (int index = 0; index < recipe.lines().size(); index++) {
             var detail = recipe.lineText(index);

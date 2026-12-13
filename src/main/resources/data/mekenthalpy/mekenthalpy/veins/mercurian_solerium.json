@@ -1,0 +1,32 @@
+{
+  "dimension": "stellaris:mercury",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "stellaris:mercury_fire_land"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:raw_solerium",
+      "count": 1,
+      "source": "stellaris:mercury_solerium_ore",
+      "sample": true,
+      "silk": true
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 3,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    },
+    {
+      "item": "stellaris:mercury_cobblestone",
+      "count": 6,
+      "source": "stellaris:mercury_stone",
+      "silk": true
+    }
+  ]
+}

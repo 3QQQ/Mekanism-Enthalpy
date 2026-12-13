@@ -1,0 +1,30 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 35,
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "minecraft:raw_copper",
+      "count": 8,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "count": 1,
+      "source": "minecraft:gold_ore",
+      "tag": "c:raw_materials/gold",
+      "source_tag": "c:ores/gold"
+    },
+    {
+      "item": "mekenthalpy:raw_silver",
+      "count": 1,
+      "source": "mekenthalpy:silver_ore",
+      "tag": "c:raw_materials/silver",
+      "source_tag": "c:ores/silver"
+    }
+  ]
+}

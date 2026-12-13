@@ -114,14 +114,15 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         boolean factory = lineCount() > 1;
         var layout = FactoryGridLayout.FLUID_TRANSPOSING;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : 108, factory ? FactoryGridLayout.FLUID_POWER_Y : 56);
+                factory ? FactoryGridLayout.FLUID_POWER_X : SingleMachineLayout.CENTER_X,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.BOTTOM_Y);
         for (int i = 0; i < lineCount(); i++) {
             Line line = lines.get(i);
             int x = layout.laneX(i, lineCount());
-            line.inputItem = new SealableInputSlot(this::acceptsItem, listener, factory ? x : 48,
-                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 34);
-            line.outputItem = OutputInventorySlot.at(listener, factory ? x : 104,
-                    factory ? layout.outputY() : 34);
+            line.inputItem = new SealableInputSlot(this::acceptsItem, listener, factory ? x : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.MIDDLE_Y);
+            line.outputItem = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X,
+                    factory ? layout.outputY() : SingleMachineLayout.MIDDLE_Y);
             holder.addSlot(line.inputItem);
             holder.addSlot(line.outputItem);
             if (i == 0) {

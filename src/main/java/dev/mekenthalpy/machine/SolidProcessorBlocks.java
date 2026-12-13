@@ -151,6 +151,7 @@ public final class SolidProcessorBlocks {
         public FactoryGridLayout layout() {
             return switch (kind) {
                 case BREWING -> FactoryGridLayout.BREWING;
+                case PRESSING -> FactoryGridLayout.PRESSING;
                 case CENTRIFUGING -> FactoryGridLayout.SAWING;
                 default -> FactoryGridLayout.COMPACT_PROCESSING;
             };

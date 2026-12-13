@@ -113,14 +113,17 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
         boolean factory = lineCount() > 1;
         var layout = FactoryGridLayout.SAWING;
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                factory ? FactoryGridLayout.FLUID_POWER_X : 56, factory ? FactoryGridLayout.FLUID_POWER_Y : 53);
+                factory ? FactoryGridLayout.FLUID_POWER_X : SingleMachineLayout.RIGHT_X,
+                factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.MIDDLE_Y);
         for (int i = 0; i < lineCount(); i++) {
             var line = lines.get(i);
             int x = layout.laneX(i, lineCount());
-            line.input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : 56,
-                    factory ? FactoryGridLayout.FLUID_INPUT_Y : 17);
-            line.fine = OutputInventorySlot.at(listener, factory ? x : 116, factory ? layout.outputY() : 35);
-            line.coarse = OutputInventorySlot.at(listener, factory ? x : 134, factory ? layout.secondaryOutputY() : 35);
+            line.input = new SealableInputSlot(this::acceptsMaterial, listener, factory ? x : SingleMachineLayout.INPUT_X,
+                    factory ? FactoryGridLayout.FLUID_INPUT_Y : SingleMachineLayout.MIDDLE_Y);
+            line.fine = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X,
+                    factory ? layout.outputY() : SingleMachineLayout.PAIR_TOP_Y);
+            line.coarse = OutputInventorySlot.at(listener, factory ? x : SingleMachineLayout.OUTPUT_X,
+                    factory ? layout.secondaryOutputY() : SingleMachineLayout.PAIR_BOTTOM_Y);
             holder.addSlot(line.input);
             holder.addSlot(line.fine);
             holder.addSlot(line.coarse);

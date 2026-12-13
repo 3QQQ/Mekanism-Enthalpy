@@ -115,25 +115,27 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         boolean factory = count > 1;
         boolean milling = variant.dryMilling();
         var layout = factoryLayout();
-        int chargeX = factory ? FactoryGridLayout.POWER_SLOT_X : milling ? 83 : 137;
+        int chargeX = factory ? FactoryGridLayout.POWER_SLOT_X : SingleMachineLayout.LEFT_X;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
-                chargeX, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : 55);
+                chargeX, factory ? FactoryGridLayout.PRIMARY_INPUT_Y : SingleMachineLayout.MIDDLE_Y);
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
-            int x = FactoryGridLayout.processX(i, count);
-            var third = milling ? null : new SealableInputSlot(this::acceptsAdditive, listener, factory ? x : 42,
-                    FactoryGridLayout.TERTIARY_INPUT_Y);
+            int x = layout.laneX(i, count);
+            int inputX = factory ? x : SingleMachineLayout.INPUT_X;
+            int outputX = factory ? x : SingleMachineLayout.OUTPUT_X;
+            var third = milling ? null : new SealableInputSlot(this::acceptsAdditive, listener, inputX,
+                    factory ? FactoryGridLayout.TERTIARY_INPUT_Y : SingleMachineLayout.BOTTOM_Y);
             if (third != null) {
                 third.setSlotType(ContainerSlotType.EXTRA);
             }
             var line = new Line(
-                    new SealableInputSlot(stack -> acceptsItem(stack, true), listener, factory ? x : 42,
-                            factory || !milling ? FactoryGridLayout.PRIMARY_INPUT_Y : 21),
-                    new SealableInputSlot(stack -> acceptsItem(stack, false), listener, factory ? x : 42,
-                            factory || !milling ? FactoryGridLayout.SECONDARY_INPUT_Y : 48),
+                    new SealableInputSlot(stack -> acceptsItem(stack, true), listener, inputX,
+                            factory ? FactoryGridLayout.PRIMARY_INPUT_Y : milling ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.TOP_Y),
+                    new SealableInputSlot(stack -> acceptsItem(stack, false), listener, inputX,
+                            factory ? FactoryGridLayout.SECONDARY_INPUT_Y : milling ? SingleMachineLayout.PAIR_BOTTOM_Y : SingleMachineLayout.MIDDLE_Y),
                     third,
-                    OutputInventorySlot.at(listener, factory ? x : 110, factory ? layout.outputY() : 21),
-                    OutputInventorySlot.at(listener, factory ? x : 110, factory ? layout.secondaryOutputY() : 48));
+                    OutputInventorySlot.at(listener, outputX, factory ? layout.outputY() : SingleMachineLayout.PAIR_TOP_Y),
+                    OutputInventorySlot.at(listener, outputX, factory ? layout.secondaryOutputY() : SingleMachineLayout.PAIR_BOTTOM_Y));
             allocated.add(line);
             holder.addSlot(line.scrap);
             holder.addSlot(line.flux);
@@ -149,12 +151,13 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         if (!milling) {
             holder.addSlot(lines.getFirst().additive);
         }
-        int tailingsX = milling ? FactoryGridLayout.width(count) / 2 - 18 : FactoryGridLayout.POWER_SLOT_X;
-        int tailingsY = layout.secondaryOutputY() + (milling ? 20 : 0);
-        tailings = OutputInventorySlot.at(listener, factory ? tailingsX : 137, factory ? tailingsY : 21);
+        int tailingsX = factory ? layout.rightSlotX(count) : SingleMachineLayout.OUTPUT_X + SingleMachineLayout.SLOT;
+        int tailingsY = milling ? layout.outputY() : layout.secondaryOutputY();
+        tailings = OutputInventorySlot.at(listener, tailingsX, factory ? tailingsY :
+                milling ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.PAIR_BOTTOM_Y);
         holder.addSlot(tailings);
         if (milling) {
-            extraTailings = OutputInventorySlot.at(listener, factory ? tailingsX + 20 : 137, factory ? tailingsY : 48);
+            extraTailings = OutputInventorySlot.at(listener, tailingsX, factory ? layout.secondaryOutputY() : SingleMachineLayout.PAIR_BOTTOM_Y);
             holder.addSlot(extraTailings);
         } else {
             for (int i = 1; i < count; i++) {

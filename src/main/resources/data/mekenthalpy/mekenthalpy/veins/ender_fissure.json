@@ -1,0 +1,32 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 12,
+  "favored_biomes": [
+    "minecraft:end_barrens"
+  ],
+  "outputs": [
+    {
+      "item": "mekenthalpy:ender_pearl_dust",
+      "count": 2,
+      "source": "minecraft:end_stone",
+      "tag": "c:dusts/ender_pearl",
+      "silk": false
+    },
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 2,
+      "source": "minecraft:lapis_ore",
+      "source_tag": "c:ores/lapis",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 6,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

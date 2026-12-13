@@ -109,13 +109,15 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         if (!path.add(id)) {
             throw new IllegalArgumentException("Circular MKE augment requirements " + path + " -> " + id);
         }
-        if (augment.installRules().conflicts().contains(id)) {
+        if (augment.installRules().requirements().conflicts().contains(id)) {
             throw new IllegalArgumentException("MKE augment conflicts with itself: " + id);
         }
-        for (var required : augment.installRules().requires()) {
+        var dependencies = new LinkedHashSet<>(augment.installRules().requirements().all());
+        dependencies.addAll(augment.installRules().requirements().any());
+        for (var required : dependencies) {
             var prerequisite = augments.get(required);
-            if (augment.installRules().conflicts().contains(required)
-                    || prerequisite != null && prerequisite.installRules().conflicts().contains(id)) {
+            if (augment.installRules().requirements().conflicts().contains(required)
+                    || prerequisite != null && prerequisite.installRules().requirements().conflicts().contains(id)) {
                 throw new IllegalArgumentException("MKE augment " + id + " requires conflicting augment " + required);
             }
             validateAugmentRequirements(required, augments, verified, path);
@@ -182,7 +184,7 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         return Map.copyOf(definitions);
     }
 
-    private static Codec<Integer> wholeNumber(int min, int max) {
+    static Codec<Integer> wholeNumber(int min, int max) {
         return Codec.doubleRange(min, max).flatXmap(value -> {
             int whole = value.intValue();
             return value == whole ? DataResult.success(whole) : DataResult.error(() -> "Expected a whole number");
@@ -272,7 +274,13 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         ENERGY_CAPACITY("energy_capacity"),
         ENERGY_COIL("energy_coil"),
         ITEM_FILTER("item_filter"),
-        FLUID_FILTER("fluid_filter");
+        FLUID_FILTER("fluid_filter"),
+        VEIN_RESONATOR("vein_resonator"),
+        MINING_FORTUNE("mining_fortune"),
+        SILK_EFFICIENCY("silk_efficiency"),
+        REMOTE_EFFICIENCY("remote_efficiency"),
+        PARALLEL_MINING("parallel_mining"),
+        VEIN_CONSERVATION("vein_conservation");
 
         private static final Codec<Specialization> CODEC = StringRepresentable.fromEnum(Specialization::values);
         private final String id;
@@ -342,7 +350,23 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         ).apply(builder, ByproductEnrichment::new));
     }
 
-    record InstallRules(Optional<Scope> scope, Set<ResourceLocation> requires, Set<ResourceLocation> conflicts,
+    record Requirements(Set<ResourceLocation> all, Set<ResourceLocation> any, Set<ResourceLocation> conflicts) {
+        private static final MapCodec<Requirements> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+                AUGMENT_IDS.optionalFieldOf("requires_augments", Set.of()).forGetter(Requirements::all),
+                AUGMENT_IDS.optionalFieldOf("requires_any_augments", Set.of()).forGetter(Requirements::any),
+                AUGMENT_IDS.optionalFieldOf("conflicts_with", Set.of()).forGetter(Requirements::conflicts)
+        ).apply(builder, Requirements::new));
+
+        boolean required() {
+            return !all.isEmpty() || !any.isEmpty();
+        }
+
+        boolean satisfiedBy(Set<ResourceLocation> installed) {
+            return installed.containsAll(all) && (any.isEmpty() || !Collections.disjoint(any, installed));
+        }
+    }
+
+    record InstallRules(Optional<Scope> scope, Requirements requirements, MinerUpgrades.Options mining,
                         Optional<BigDecimal> energyCapacityMultiplier, Optional<Double> throttleMinimumRate,
                         Optional<BigDecimal> energyTransferMultiplier, Set<ResourceLocation> equipmentTypes, Set<TagKey<Block>> machineTags,
                         Optional<CatalystReclamation> catalystReclamation, Optional<GeneratorReaction> generatorReaction,
@@ -351,8 +375,8 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                         NativeGeneration nativeGeneration, Optional<ByproductEnrichment> byproductEnrichment) {
         private static final MapCodec<InstallRules> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
                 StringRepresentable.fromEnum(Scope::values).optionalFieldOf("scope").forGetter(InstallRules::scope),
-                AUGMENT_IDS.optionalFieldOf("requires_augments", Set.of()).forGetter(InstallRules::requires),
-                AUGMENT_IDS.optionalFieldOf("conflicts_with", Set.of()).forGetter(InstallRules::conflicts),
+                Requirements.CODEC.forGetter(InstallRules::requirements),
+                MinerUpgrades.Options.CODEC.forGetter(InstallRules::mining),
                 Codec.doubleRange(1, 16).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("energy_capacity_multiplier").forGetter(InstallRules::energyCapacityMultiplier),
                 Codec.doubleRange(0, 1).optionalFieldOf("throttle_minimum_rate").forGetter(InstallRules::throttleMinimumRate),
@@ -412,6 +436,10 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             return installRules.scope().orElse(specialization.isPresent() ? Scope.SPECIALIZATION : Scope.PROCESS);
         }
 
+        int copyLimit(int slots, int batchLimit) {
+            return installRules.mining().copyLimit(maxPerMachine, slots, batchLimit);
+        }
+
         private static DataResult<Augment> validate(Augment augment) {
             if (augment.machineTypes.isEmpty() && augment.installRules.equipmentTypes().isEmpty()
                     && augment.installRules.machineTags().isEmpty() && augment.installRules.machineKinds().isEmpty()) {
@@ -433,6 +461,10 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 return DataResult.error(() -> "processing_boost requires time_multiplier ≥ 0.1 and energy_multiplier ≤ 16");
             }
             Specialization effect = augment.specialization.orElse(null);
+            var mining = augment.installRules.mining();
+            if (!mining.matches(effect)) {
+                return DataResult.error(() -> "Expected exactly the mining settings for specialization " + effect);
+            }
             if ((effect == Specialization.BULK_EJECTION) != augment.installRules.bulkEjection().isPresent()) {
                 return DataResult.error(() -> "bulk_ejection settings are required only for bulk_ejection specialization");
             }

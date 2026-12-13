@@ -1,0 +1,33 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 5,
+  "favored_biomes": [
+    "minecraft:deep_dark"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:redstone",
+      "count": 6,
+      "source": "minecraft:redstone_ore",
+      "source_tag": "c:ores/redstone",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:cobbled_deepslate",
+      "count": 3,
+      "source": "minecraft:deepslate",
+      "silk": true
+    },
+    {
+      "item": "mekenthalpy:cinnabar",
+      "count": 1,
+      "source": "mekenthalpy:cinnabar_ore",
+      "tag": "c:gems/cinnabar",
+      "source_tag": "c:ores/cinnabar"
+    }
+  ]
+}

@@ -106,6 +106,36 @@ public final class UpgradeTooltips {
                     default -> { }
                 }
             });
+            var miner = install.mining();
+            int limit = miner.present()
+                    ? rule.copyLimit(Math.min(MinerUpgrades.maxSlots(rules, rule), limits.maxSlots()), limits.maxProcessingOperationsPerTick())
+                    : Math.min(rule.maxPerMachine(), limits.maxSlots());
+            miner.fortune().ifPresent(value -> {
+                lines.add(stat("mining_fortune", value.effectiveLevel(level), percent(BigDecimal.valueOf(value.energyMultiplier()))));
+                if (limit > 1) lines.add(stat("mining_fortune_extra", percent(BigDecimal.valueOf(value.energyMultiplier()).subtract(BigDecimal.ONE))));
+                lines.add(stat("mining_fortune_silk"));
+            });
+            miner.silkCost().ifPresent(value -> {
+                lines.add(stat("mining_silk", percent(BigDecimal.valueOf(value))));
+                lines.add(stat("mining_silk_minimum"));
+            });
+            miner.remoteSurcharge().ifPresent(value -> lines.add(stat("mining_remote", percent(BigDecimal.valueOf(value)))));
+            miner.batches().ifPresent(value -> {
+                if (limit == 0) {
+                    lines.add(Component.translatable("message.mekenthalpy.install.disabled_by_server").withStyle(ChatFormatting.GRAY));
+                } else if (limit == 1) {
+                    lines.add(stat("mining_parallel", Math.min(value, limits.maxProcessingOperationsPerTick())));
+                } else {
+                    lines.add(value == 2 ? stat("mining_parallel_stack") : stat("mining_parallel_first", value));
+                    lines.add(stat("mining_parallel_cost"));
+                }
+                lines.add(stat("mining_native_veins"));
+            });
+            miner.conservationPercent().ifPresent(value -> {
+                lines.add(stat("mining_conservation", value + "%"));
+                if (limit > 1) lines.add(stat("mining_conservation_stack", miner.rebate(2) + "%"));
+                lines.add(stat("mining_native_veins"));
+            });
             var processing = install.processingBoost().orElse(MachineUpgrades.ProcessingBoost.NONE);
             rule.usageMultiplier().ifPresent(value -> lines.add(stat("energy_usage", percent(value.multiply(processing.energy())))));
             multiplier(lines, "processing_time", processing.time());
@@ -141,9 +171,11 @@ public final class UpgradeTooltips {
             nativeGeneration.renewableGenerationMultiplier().ifPresent(value -> multiplier(lines, "generation", value));
             nativeGeneration.moonlightGenerationMultiplier().ifPresent(value -> lines.add(stat("moonlight_generation", percent(value))));
             lines.add(stat("component_required", itemName(rule.requiredComponent())));
-            lines.add(stat("install_limit", Math.min(rule.maxPerMachine(), limits.maxSlots())));
-            if (!install.requires().isEmpty()) lines.add(stat("requires", names(install.requires())));
-            if (!install.conflicts().isEmpty()) lines.add(stat("conflicts", names(install.conflicts())));
+            lines.add(stat("install_limit", limit));
+            var required = install.requirements();
+            if (!required.all().isEmpty()) lines.add(stat("requires", names(required.all())));
+            if (!required.any().isEmpty()) lines.add(stat("requires_any", names(required.any().stream().sorted().toList())));
+            if (!required.conflicts().isEmpty()) lines.add(stat("conflicts", names(required.conflicts())));
             addTargets(lines, rule.machineTypes(), install.machineTags(), install.equipmentTypes());
             details.put(id, lines);
         });

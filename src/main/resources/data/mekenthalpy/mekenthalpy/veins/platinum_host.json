@@ -1,0 +1,39 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:d",
+  "priority": -90,
+  "weight": 15,
+  "replaces": "mekenthalpy:pge_host",
+  "requires_mod": "alltheores",
+  "outputs": [
+    {
+      "item": "alltheores:raw_platinum",
+      "count": 1,
+      "source": "alltheores:platinum_ore",
+      "tag": "c:raw_materials/platinum",
+      "source_tag": "c:ores/platinum",
+      "sample": true
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 4,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    },
+    {
+      "item": "mekanism:raw_osmium",
+      "count": 3,
+      "source": "mekanism:osmium_ore",
+      "tag": "c:raw_materials/osmium",
+      "source_tag": "c:ores/osmium"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 2,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    }
+  ]
+}

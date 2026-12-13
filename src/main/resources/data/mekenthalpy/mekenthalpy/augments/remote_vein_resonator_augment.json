@@ -1,0 +1,12 @@
+{
+  "machine_types": [
+    "mekanism:digital_miner"
+  ],
+  "required_component": "mekenthalpy:atomic_integral_component",
+  "max_per_machine": 1,
+  "scope": "specialization",
+  "specialization": "vein_resonator",
+  "conflicts_with": [
+    "mekenthalpy:vein_resonator_augment"
+  ]
+}

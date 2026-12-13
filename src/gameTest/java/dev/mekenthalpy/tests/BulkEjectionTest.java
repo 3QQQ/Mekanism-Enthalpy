@@ -3,6 +3,7 @@ package dev.mekenthalpy.tests;
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
@@ -15,6 +16,7 @@ import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.TileEntityEnergyCube;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.factory.TileEntityFactory;
+import mekanism.common.tile.transmitter.TileEntityLogisticalTransporter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -72,10 +74,10 @@ public final class BulkEjectionTest {
                 test.assertTrue(trials.stream().allMatch(trial -> trial.complete >= 0),
                         "Await all large transfers: " + trials.stream().map(trial -> trial.name + "=" + trial.delivered()).toList());
                 for (var trial : trials) {
-                    test.assertTrue(trial.stored() == 0 && PRODUCTS.stream().allMatch(item -> trial.count(item) == STACK),
+                    test.assertTrue(trial.fullyDelivered() && PRODUCTS.stream().allMatch(item -> trial.count(item) == STACK),
                             "Every item type must be present exactly once in " + trial.name);
-                    LogUtils.getLogger().info("MKE_BULK_EJECT_OK {} items={} first_ticks={} last_ticks={} transfers_observed={}",
-                            trial.name, trial.delivered(), trial.first, trial.complete, trial.receipts);
+                    LogUtils.getLogger().info("MKE_BULK_EJECT_OK {} items={} first_ticks={} last_ticks={} transfers_observed={} peak_in_transit={}",
+                            trial.name, trial.delivered(), trial.first, trial.complete, trial.receipts, trial.peakTransit);
                 }
                 test.assertTrue(directFast.complete < direct.complete && pipeFast.complete < pipe.complete
                                 && blocked.first >= 0 && blocked.first <= 12,
@@ -123,8 +125,8 @@ public final class BulkEjectionTest {
             }).thenExecuteAfter(72, () -> {
                 for (var trial : trials) {
                     trial.assertState(test, allInput, 0, allInput);
-                    LogUtils.getLogger().info("MKE_LIVE_EJECT_OK {} ingots={} charged_joules={}",
-                            trial.transfer.name, allInput, trial.paid);
+                    LogUtils.getLogger().info("MKE_LIVE_EJECT_OK {} ingots={} charged_joules={} peak_in_transit={}",
+                            trial.transfer.name, allInput, trial.paid, trial.transfer.peakTransit);
                 }
             }).thenSucceed();
     }
@@ -155,7 +157,7 @@ public final class BulkEjectionTest {
                                 + trials.stream().map(trial -> trial.name + "=" + trial.delivered()).toList());
             }).thenExecute(() -> {
                 for (var trial : trials) {
-                    test.assertTrue(trial.stored() == 0 && PRODUCTS.stream().allMatch(item -> trial.count(item) == STACK),
+                    test.assertTrue(trial.fullyDelivered() && PRODUCTS.stream().allMatch(item -> trial.count(item) == STACK),
                             "Latency sample must conserve each product: " + trial.name);
                     LogUtils.getLogger().info("MKE_EJECT_LATENCY sample={} phase={} trial={} first_ticks={} last_ticks={} items={}",
                             sample + 1, phase, trial.name, trial.first, trial.complete, trial.delivered());
@@ -184,8 +186,11 @@ public final class BulkEjectionTest {
         var chest = sophisticated ? BuiltInRegistries.BLOCK.get(ResourceLocation.parse("sophisticatedstorage:netherite_chest")) : Blocks.CHEST;
         test.assertTrue(chest != Blocks.AIR, "Expected the real target chest");
         level.setBlockAndUpdate(receiverPos, chest.defaultBlockState());
+        var pipes = new ArrayList<TileEntityLogisticalTransporter>(pipeCount);
         for (int step = pipeCount; step > 0; step--) {
-            level.setBlockAndUpdate(pos.relative(facing, step), MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
+            var pipePos = pos.relative(facing, step);
+            level.setBlockAndUpdate(pipePos, MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
+            pipes.add((TileEntityLogisticalTransporter) level.getBlockEntity(pipePos));
         }
         if (sophisticated) {
             installStackUpgrade(test, level.getBlockEntity(receiverPos));
@@ -206,7 +211,7 @@ public final class BulkEjectionTest {
                     "The ejection augment must install on the external high-tier factory");
         }
         items.setEjecting(true);
-        return new Trial(sophisticated ? "sophisticated_" + name : name, tile, output, receiver);
+        return new Trial(sophisticated ? "sophisticated_" + name : name, tile, output, receiver, pipes);
     }
 
     private static void installStackUpgrade(GameTestHelper test, BlockEntity chest) {
@@ -226,17 +231,21 @@ public final class BulkEjectionTest {
         private final TileEntityFactory<?> factory;
         private final List<? extends IInventorySlot> source;
         private final IItemHandler receiver;
+        private final List<TileEntityLogisticalTransporter> pipes;
+        private int peakTransit;
         private long start;
         private long first = -1;
         private long complete = -1;
         private int previous;
         private int receipts;
 
-        private Trial(String name, TileEntityFactory<?> factory, List<? extends IInventorySlot> source, IItemHandler receiver) {
+        private Trial(String name, TileEntityFactory<?> factory, List<? extends IInventorySlot> source, IItemHandler receiver,
+                      List<TileEntityLogisticalTransporter> pipes) {
             this.name = name;
             this.factory = factory;
             this.source = source;
             this.receiver = receiver;
+            this.pipes = pipes;
         }
 
         private void begin(long tick, GameTestHelper test) {
@@ -245,6 +254,7 @@ public final class BulkEjectionTest {
             complete = -1;
             previous = 0;
             receipts = 0;
+            peakTransit = 0;
             for (int i = 0; i < source.size(); i++) {
                 var stack = new ItemStack(PRODUCTS.get(i), STACK);
                 test.assertTrue(source.get(i).getLimit(stack) >= STACK, "BigStacks must supply real 1024-item outputs");
@@ -254,6 +264,7 @@ public final class BulkEjectionTest {
 
         private void observe(long now) {
             int count = delivered();
+            checkTransit(PRODUCTS.size() * STACK, count);
             if (count > previous) {
                 receipts++;
                 previous = count;
@@ -264,6 +275,30 @@ public final class BulkEjectionTest {
             if (count == PRODUCTS.size() * STACK && complete < 0) {
                 complete = now - start;
             }
+        }
+
+        private int inTransit() {
+            int moving = 0;
+            for (var pipe : pipes) {
+                for (var stack : pipe.getTransmitter().getTransit()) {
+                    moving += stack.itemStack.getCount();
+                }
+            }
+            return moving;
+        }
+
+        private void checkTransit(int produced, int arrived) {
+            int waiting = stored();
+            int moving = inTransit();
+            peakTransit = Math.max(peakTransit, moving);
+            // The wait sequence retries GameTest assertions. A single inconsistent tick must stay fatal.
+            if (waiting + moving + arrived != produced) {
+                throw new IllegalStateException(name + " produced=" + produced + " stored=" + waiting + " moving=" + moving + " received=" + arrived);
+            }
+        }
+
+        private boolean fullyDelivered() {
+            return stored() == 0 && inTransit() == 0 && (pipes.isEmpty() || peakTransit > 0);
         }
 
         private int stored() {
@@ -321,6 +356,7 @@ public final class BulkEjectionTest {
         private final Trial transfer;
         private final List<? extends IInventorySlot> inputs;
         private final long feePerBatch;
+        private int supplied;
         private int seededIron;
         private long paid;
 
@@ -359,7 +395,11 @@ public final class BulkEjectionTest {
             factory.getEnergyContainer().setEnergy(factory.getEnergyContainer().getMaxEnergy());
             feePerBatch = factory.getEnergyContainer().getEnergyPerTick();
             test.assertTrue(feePerBatch > 0, "Each batch must have a real energy cost");
-            test.onEachTick(() -> paid += factory.getLastUsage());
+            test.onEachTick(() -> {
+                paid += factory.getLastUsage();
+                int raw = inputs.stream().mapToInt(IInventorySlot::getCount).sum();
+                transfer.checkTransit(supplied - raw, transfer.count(Items.IRON_INGOT) - seededIron);
+            });
         }
 
         private void addRawIron(GameTestHelper test, int count) {
@@ -367,6 +407,7 @@ public final class BulkEjectionTest {
                 var rawIron = new ItemStack(Items.RAW_IRON, input.getCount() + count);
                 test.assertTrue(rawIron.getCount() <= input.getLimit(rawIron), "The supply must fit in its own input lane");
                 input.setStack(rawIron);
+                supplied += count;
             }
         }
 
@@ -399,7 +440,8 @@ public final class BulkEjectionTest {
             int stored = transfer.stored();
             int arrived = transfer.count(Items.IRON_INGOT) - seededIron;
             test.assertTrue(raw == PRODUCTS.size() * (STACK + RESERVE_PER_LANE) - processed
-                            && stored == waiting && arrived == delivered && paid == processed * feePerBatch,
+                            && stored == waiting && arrived == delivered && paid == processed * feePerBatch
+                            && transfer.inTransit() == 0 && (waiting != 0 || transfer.fullyDelivered()),
                     transfer.name + " must conserve raw iron, outputs and charged energy; actual raw=" + raw
                             + " waiting=" + stored + " arrived=" + arrived + " paid=" + paid + " fee=" + feePerBatch);
         }

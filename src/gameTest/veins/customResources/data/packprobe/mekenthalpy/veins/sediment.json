@@ -1,0 +1,13 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "packprobe:precise",
+  "base": true,
+  "outputs": [
+    {
+      "tag": "c:raw_materials/iron",
+      "count": 2,
+      "source": "minecraft:iron_ore",
+      "silk": { "item": "minecraft:deepslate_iron_ore", "count": 1 }
+    }
+  ]
+}

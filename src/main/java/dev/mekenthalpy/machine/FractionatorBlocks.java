@@ -30,7 +30,7 @@ public final class FractionatorBlocks {
     private static final TileEntityTypeDeferredRegister TILES = new TileEntityTypeDeferredRegister(Enthalpy.MOD_ID);
     private static final ContainerTypeDeferredRegister MENUS = new ContainerTypeDeferredRegister(Enthalpy.MOD_ID);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<FractionatorTile>> MENU =
-            MENUS.custom("fractionator", FractionatorTile.class).offset(0, 56).build();
+            MENUS.register("fractionator", FractionatorTile.class);
     public static final ContainerTypeRegistryObject<MekanismTileContainer<FractionatorTile>> FACTORY_MENU =
             MENUS.register("fractionating_factory", FractionatorTile.class,
                     (id, inventory, tile) -> FactoryGridLayout.FLUID_ONLY.createMenu(FractionatorBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));

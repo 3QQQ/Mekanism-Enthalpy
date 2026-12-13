@@ -1,0 +1,31 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 14,
+  "favored_biomes": [
+    "minecraft:crimson_forest"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 5,
+      "source": "minecraft:glowstone",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 2,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    },
+    {
+      "item": "minecraft:netherrack",
+      "count": 3,
+      "source": "minecraft:netherrack"
+    }
+  ]
+}

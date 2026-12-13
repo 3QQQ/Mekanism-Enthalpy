@@ -4,9 +4,8 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
+import dev.mekenthalpy.machine.SingleMachineLayout;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -41,9 +40,10 @@ public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicI
             addFactoryPower(tile.energy());
             addFactoryFluidTank(0, tile::liquid, Component.translatable("menu.mekenthalpy.fluid_in"));
         } else {
-            addRenderableWidget(new FluidTankGauge(tile::liquid, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 22, 15));
-            addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this, 81, 38) {
+            addSingleFluidGauge(tile::liquid, SingleMachineLayout.LEFT_X);
+            addSinglePower(tile.energy());
+            addRenderableWidget(new GuiProgress((IProgressInfoHandler) tile::scaledProgress, ProgressType.BAR, this,
+                    SingleMachineLayout.PROGRESS_X, SingleMachineLayout.PROGRESS_Y) {
                 @Override
                 public void updateTooltip(int mouseX, int mouseY) {
                     setTooltip(tile.recoveringSeed() ? Tooltip.create(laneStatus(0)) : null);
@@ -72,7 +72,7 @@ public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicI
 
     @Override
     protected void drawSingleMachine(GuiGraphics graphics) {
-        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_seed"), 72, 21, titleTextColor(), false);
-        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_nutrient"), 72, 53, titleTextColor(), false);
+        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_seed"), 65, SingleMachineLayout.TOP_Y + 4, titleTextColor(), false);
+        graphics.drawString(font, Component.translatable("menu.mekenthalpy.organic_nutrient"), 65, SingleMachineLayout.BOTTOM_Y + 4, titleTextColor(), false);
     }
 }

@@ -21,6 +21,7 @@ import dev.mekenthalpy.machine.WorkbenchTile;
 import dev.mekenthalpy.mixin.NativeFactoryTimingAccessor;
 import dev.mekenthalpy.mixin.NativeProgressTimingAccessor;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.upgrade.NativeFactoryWork;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +40,7 @@ import mekanism.common.block.attribute.AttributeTier;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
+import mekanism.common.tile.machine.TileEntityDigitalMiner;
 import mekanism.common.tile.machine.TileEntityChemicalInjectionChamber;
 import mekanism.common.tile.machine.TileEntityMetallurgicInfuser;
 import mekanism.common.tile.machine.TileEntityOsmiumCompressor;
@@ -86,6 +88,7 @@ public final class MekanismMachineSupport {
 
     public static boolean isNativeUpgradeHost(BlockEntity tile) {
         return isNativeItemProcessor(tile) || tile instanceof TileEntityPrecisionSawmill
+                || tile instanceof TileEntityDigitalMiner
                 || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming || isNativeChemicalMachine(tile) || NativeStorageHolding.supports(tile)
                 || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost
                 || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
@@ -175,6 +178,7 @@ public final class MekanismMachineSupport {
         var processing = NativeProcessingExperience.find(tile);
         var energy = firstEnergy(tile);
         return MachineUpgrades.hasInstalledParts(tile) || MachineUpgrades.carriesProcessingProfile(tile)
+                || tile instanceof MinerBridge bridge && bridge.mekenthalpy$miner().hasSettings()
                 || processing != null && processing.hasBalance()
                 || NativeStorageHolding.supports(tile) && !NativeStorageHolding.enchantments(tile).isEmpty()
                 || energy instanceof AugmentableEnergyBuffer buffer && energy.getEnergy() > buffer.nativeCapacity();
@@ -238,6 +242,7 @@ public final class MekanismMachineSupport {
 
     public static void saveToDrop(TileEntityMekanism tile, ItemStack drop) {
         if (MultiblockGeneratorSupport.isPart(tile)) return;
+        if (tile instanceof MinerBridge bridge) bridge.mekenthalpy$miner().saveToItem(drop);
         var processing = NativeProcessingExperience.find(tile);
         if (processing != null) {
             processing.saveToDrop(drop);
@@ -262,6 +267,9 @@ public final class MekanismMachineSupport {
 
     public static void restoreFromItem(TileEntityMekanism tile, DataComponentMap input) {
         if (tile.getLevel() instanceof ServerLevel && !MultiblockGeneratorSupport.isPart(tile) && supports(tile)) {
+            if (tile instanceof MinerBridge bridge && input.get(DataComponents.CUSTOM_DATA) != null) {
+                bridge.mekenthalpy$miner().restore(input.get(DataComponents.CUSTOM_DATA));
+            }
             var processing = NativeProcessingExperience.find(tile);
             if (processing != null) {
                 processing.restoreFromItem(input);

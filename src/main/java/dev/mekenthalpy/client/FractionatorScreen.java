@@ -6,7 +6,6 @@ import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.FractionatorBlocks;
 import dev.mekenthalpy.machine.FractionatorTile;
 import mekanism.client.ClientRegistrationUtil;
-import mekanism.client.gui.element.bar.GuiHorizontalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
@@ -24,13 +23,13 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = Enthalpy.MOD_ID, value = Dist.CLIENT)
 public final class FractionatorScreen extends FactoryProcessingScreen<FractionatorTile> {
+    private static final int TANK_X = 17;
+    private static final int TANK_STEP = 36;
+    private static final int GROUP_WIDTH = 2 * TANK_STEP + 18;
+    private static final String[] PORT_LABELS = {"fractionator_feed", "fractionator_light_short", "fractionator_heavy_short"};
+
     public FractionatorScreen(MekanismTileContainer<FractionatorTile> menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title, menu.getTileEntity().lineCount(), FactoryGridLayout.FLUID_ONLY);
-        if (!factory) {
-            imageHeight = 222;
-            titleLabelY = 4;
-            inventoryLabelY += 56;
-        }
     }
 
     @SubscribeEvent
@@ -64,11 +63,11 @@ public final class FractionatorScreen extends FactoryProcessingScreen<Fractionat
             addFactoryFluidTank(1, tile.fluidPort(1), Component.translatable("menu.mekenthalpy.fractionator_light_short"));
             addFactoryFluidTank(2, tile.fluidPort(2), Component.translatable("menu.mekenthalpy.fractionator_heavy_short"));
         } else {
-            addRenderableWidget(new GuiHorizontalPowerBar(this, tile.energy(), 8, 121));
+            addSinglePower(tile.energy());
             for (int port = 0; port < 3; port++) {
                 int tank = port;
                 addRenderableWidget(new FluidTankGauge(() -> tile.tank(0, tank), () -> tile.getFluidTanks(null),
-                        GaugeType.SMALL, this, 8 + 20 * port, 24));
+                        GaugeType.SMALL, this, TANK_X + TANK_STEP * port, 29));
             }
         }
     }
@@ -80,8 +79,12 @@ public final class FractionatorScreen extends FactoryProcessingScreen<Fractionat
 
     @Override
     protected void drawSingleMachine(GuiGraphics graphics) {
-        graphics.drawString(font, Component.translatable("menu.mekenthalpy.fractionator_ports"), 8, 13, titleTextColor(), false);
-        graphics.fill(8, 57, 66, 59, 0xFF394148);
-        graphics.fill(8, 57, 8 + (int) (58 * tile.scaledProgress(0)), 59, 0xFF53B4C3);
+        for (int port = 0; port < PORT_LABELS.length; port++) {
+            var label = Component.translatable("menu.mekenthalpy." + PORT_LABELS[port]);
+            int center = TANK_X + TANK_STEP * port + 9;
+            graphics.drawString(font, label, center - font.width(label) / 2, 17, titleTextColor(), false);
+        }
+        graphics.fill(TANK_X, 63, TANK_X + GROUP_WIDTH, 65, 0xFF394148);
+        graphics.fill(TANK_X, 63, TANK_X + (int) (GROUP_WIDTH * tile.scaledProgress(0)), 65, 0xFF53B4C3);
     }
 }

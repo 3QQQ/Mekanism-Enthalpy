@@ -17,6 +17,8 @@ import dev.mekenthalpy.item.EquipmentIntegral;
 import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
+import dev.mekenthalpy.miner.MinerBridge;
+import dev.mekenthalpy.miner.VeinResonatorItem;
 import dev.mekenthalpy.machine.WorkArea;
 import dev.mekenthalpy.recipe.ByproductChance;
 import com.mojang.serialization.Codec;
@@ -53,6 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.machine.TileEntityDigitalMiner;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IUpgradeTile;
@@ -236,7 +239,9 @@ public final class MachineUpgrades {
             return InstallResult.OVER_CAPACITY;
         }
         long copies = installed.augments().stream().filter(socket -> itemId(socket.stack()).equals(id)).count();
-        if (copies >= augment.maxPerMachine()) {
+        int limit = augment.copyLimit(slots, limits.maxProcessingOperationsPerTick());
+        if (limit == 0) return InstallResult.DISABLED_BY_SERVER;
+        if (copies >= limit) {
             return InstallResult.INSTALL_LIMIT;
         }
         for (var socket : installed.augments()) {
@@ -245,13 +250,12 @@ public final class MachineUpgrades {
                 return InstallResult.AUGMENT_CONFLICT;
             }
         }
-        if (!augment.installRules().requires().isEmpty()) {
+        var requirements = augment.installRules().requirements();
+        if (requirements.required()) {
             var active = activeAugments(host, machine, installed, rules, limits, slots, itemId(installed.component().orElseThrow()));
-            for (var required : augment.installRules().requires()) {
-                if (active.stream().noneMatch(part -> part.id().equals(required))) {
-                    return InstallResult.AUGMENT_REQUIRED;
-                }
-            }
+            var ids = new HashSet<ResourceLocation>();
+            for (var part : active) ids.add(part.id());
+            if (!requirements.satisfiedBy(ids)) return InstallResult.AUGMENT_REQUIRED;
         }
         return InstallResult.INSTALLED;
     }
@@ -317,7 +321,15 @@ public final class MachineUpgrades {
                 result = whenTryingAnEmptySocket(result);
             }
             int copies = (int) installed.augments().stream().filter(socket -> itemId(socket.stack()).equals(id)).count();
-            entries.add(new CompatibleAugment(id, augment.requiredComponent(), copies, augment.maxPerMachine(), result));
+            int limit = augment.maxPerMachine();
+            if (augment.installRules().mining().present()) {
+                var limits = UpgradeServerConfig.limits();
+                var component = activeComponent(host, installed, rules, machine);
+                int slots = result == InstallResult.COMPONENT_REQUIRED || component == null
+                        ? MinerUpgrades.maxSlots(rules, augment) : component.slots();
+                limit = augment.copyLimit(Math.min(slots, limits.maxSlots()), limits.maxProcessingOperationsPerTick());
+            }
+            entries.add(new CompatibleAugment(id, augment.requiredComponent(), copies, limit, result));
         });
         entries.sort(Comparator.comparing(CompatibleAugment::item));
         return List.copyOf(entries);
@@ -463,7 +475,7 @@ public final class MachineUpgrades {
         if (copies >= definition.maxPerMachine()) {
             return InstallResult.INSTALL_LIMIT;
         }
-        if (!installed.containsAll(data.requires())) {
+        if (!data.requirements().satisfiedBy(installed)) {
             return InstallResult.AUGMENT_REQUIRED;
         }
         boolean fluid = type == AugmentableEquipment.AugmentType.FLUID;
@@ -755,8 +767,8 @@ public final class MachineUpgrades {
             ActiveAugment next = null;
             for (var part : eligible) {
                 if ((activeMask & (1 << part.slot())) == 0
-                        && counts.getOrDefault(part.id(), 0) < part.definition().maxPerMachine()
-                        && counts.keySet().containsAll(part.definition().installRules().requires())
+                        && counts.getOrDefault(part.id(), 0) < part.definition().copyLimit(slots, limits.maxProcessingOperationsPerTick())
+                        && part.definition().installRules().requirements().satisfiedBy(counts.keySet())
                         && active.stream().noneMatch(other -> conflicts(part.id(), part.definition(), other.id(), other.definition()))) {
                     next = part;
                     break;
@@ -773,9 +785,11 @@ public final class MachineUpgrades {
     }
 
     private static boolean conflicts(ResourceLocation first, UpgradeRules.Augment rule, ResourceLocation second, UpgradeRules.Augment other) {
-        return rule.installRules().conflicts().contains(second)
-                || other != null && (other.installRules().conflicts().contains(first) || isEnergyCoil(rule) && isEnergyCoil(other)
-                        || isFilterAugment(rule) && isFilterAugment(other));
+        return rule.installRules().requirements().conflicts().contains(second)
+                || other != null && (other.installRules().requirements().conflicts().contains(first) || isEnergyCoil(rule) && isEnergyCoil(other)
+                        || isFilterAugment(rule) && isFilterAugment(other)
+                        // Limits handle copies of one item. Different IDs cannot bypass a shared mining specialization.
+                        || !first.equals(second) && rule.installRules().mining().present() && rule.specialization().equals(other.specialization()));
     }
 
     private static boolean isEnergyCoil(UpgradeRules.Augment augment) {
@@ -792,6 +806,22 @@ public final class MachineUpgrades {
     }
 
     private record ActiveAugment(int slot, ResourceLocation id, UpgradeRules.Augment definition) {
+    }
+
+    /** Physical mining doesn't use the timed machine processing profile. Only the virtual job reads this rate. */
+    public static double mineralRate(TileEntityDigitalMiner host) {
+        var component = activeComponent(host, state(host), rules(host), machineId(host));
+        return component == null ? 1 : component.processingRateMultiplier().doubleValue();
+    }
+
+    public static ItemStack activeResonator(BlockEntity host, Stats stats) {
+        for (var socket : state(host).augments()) {
+            if ((stats.activeAugmentMask() & 1 << socket.index()) != 0
+                    && socket.stack().getItem() instanceof VeinResonatorItem) {
+                return socket.stack().copy();
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     public static boolean canInstall(BlockEntity host) {
@@ -851,6 +881,8 @@ public final class MachineUpgrades {
         }
         var multiblock = MultiblockGeneratorSupport.formed(host);
         return augment.specialization().map(effect -> switch (effect) {
+            case VEIN_RESONATOR, MINING_FORTUNE, SILK_EFFICIENCY, REMOTE_EFFICIENCY,
+                    PARALLEL_MINING, VEIN_CONSERVATION -> host instanceof TileEntityDigitalMiner;
             case SEED_RECOVERY -> host instanceof SeedRecoveryHost;
             case METERED_INFUSION -> host instanceof MeteredInfusionHost;
             case SLAG_SORTING -> host instanceof SlagSortingHost;
@@ -886,7 +918,8 @@ public final class MachineUpgrades {
                     && (MekanismMachineSupport.isNativeEnergyCube(tile)
                     || tile.getEnergyContainers(null).stream().anyMatch(AugmentableMachineEnergy.class::isInstance));
             case ITEM_FILTER -> host instanceof TileEntityMekanism tile && tile.hasInventory();
-            case BULK_EJECTION -> NativeStorageHolding.kind(host) == NativeStorageHolding.Kind.BIN || supportsItemEjection(host);
+            case BULK_EJECTION -> host instanceof TileEntityDigitalMiner || NativeStorageHolding.kind(host) == NativeStorageHolding.Kind.BIN
+                    || supportsItemEjection(host);
             case FLUID_FILTER -> host instanceof TileEntityMekanism tile && tile.canHandleFluid();
         }).orElse(true);
     }
@@ -1147,7 +1180,7 @@ public final class MachineUpgrades {
         return reference != null && targets.contains(reference);
     }
 
-    private static InstalledUpgrades state(BlockEntity host) {
+    static InstalledUpgrades state(BlockEntity host) {
         var data = MultiblockGeneratorSupport.formed(host);
         if (data != null) {
             return MultiblockUpgrades.of(data).installed();
@@ -1156,6 +1189,7 @@ public final class MachineUpgrades {
     }
 
     private static void write(BlockEntity host, InstalledUpgrades installed) {
+        if (host instanceof MinerBridge bridge) bridge.mekenthalpy$miner().invalidate();
         var data = MultiblockGeneratorSupport.formed(host);
         if (data != null) {
             MultiblockUpgrades.of(data).replace(installed);

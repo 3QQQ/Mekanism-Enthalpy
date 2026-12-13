@@ -110,13 +110,14 @@ public final class CombustionDynamoTile extends EnthalpyConfigurableTile impleme
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         var holder = InventorySlotHelper.forSideWithConfig(this);
         if (!usesFluid()) {
-            fuel = InputInventorySlot.at(this::acceptsFuel, listener, 56, 35);
+            fuel = InputInventorySlot.at(this::acceptsFuel, listener, SingleMachineLayout.INPUT_X,
+                    variant() == CombustionDynamoBlocks.Variant.FOOD ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.MIDDLE_Y);
             holder.addSlot(fuel);
         }
-        battery = EnergyInventorySlot.drain(energy, listener, 119, 35);
+        battery = EnergyInventorySlot.drain(energy, listener, SingleMachineLayout.OUTPUT_X, SingleMachineLayout.MIDDLE_Y);
         holder.addSlot(battery);
         if (variant() == CombustionDynamoBlocks.Variant.FOOD) {
-            containerReturn = OutputInventorySlot.at(listener, 56, 54);
+            containerReturn = OutputInventorySlot.at(listener, SingleMachineLayout.INPUT_X, SingleMachineLayout.PAIR_BOTTOM_Y);
             holder.addSlot(containerReturn);
         }
         return holder.build();

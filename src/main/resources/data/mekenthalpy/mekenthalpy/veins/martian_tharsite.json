@@ -1,0 +1,32 @@
+{
+  "dimension": "stellaris:mars",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 20,
+  "favored_biomes": [
+    "stellaris:mars_desert"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:raw_tharsite",
+      "count": 1,
+      "source": "stellaris:mars_tharsite_ore",
+      "sample": true,
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 3,
+      "source": "stellaris:mars_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "stellaris:mars_cobblestone",
+      "count": 6,
+      "source": "stellaris:mars_stone",
+      "silk": true
+    }
+  ]
+}

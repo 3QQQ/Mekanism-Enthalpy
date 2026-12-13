@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "GCG",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "B": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "mekenthalpy:electrum_gear"
+    },
+    "C": {
+      "item": "mekanism:upgrade_energy"
+    },
+    "D": {
+      "item": "mekanism:elite_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:silk_efficiency_augment"
+  }
+}

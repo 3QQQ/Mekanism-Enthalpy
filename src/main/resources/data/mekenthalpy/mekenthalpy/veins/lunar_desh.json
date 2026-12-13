@@ -1,0 +1,32 @@
+{
+  "dimension": "stellaris:moon",
+  "cost": "mekenthalpy:d",
+  "priority": -100,
+  "weight": 20,
+  "favored_biomes": [
+    "stellaris:moon_caves"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "stellaris:raw_desh_ingot",
+      "count": 1,
+      "source": "stellaris:moon_desh_ore",
+      "sample": true,
+      "silk": true
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 3,
+      "source": "stellaris:moon_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "stellaris:moon_cobblestone",
+      "count": 6,
+      "source": "stellaris:moon_stone",
+      "silk": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "dimension": "deeperdarker:otherside",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "deeperdarker",
+  "outputs": [
+    {
+      "item": "deeperdarker:cobbled_gloomslate",
+      "count": 5,
+      "source": "deeperdarker:gloomslate",
+      "silk": true
+    },
+    {
+      "item": "deeperdarker:cobbled_sculk_stone",
+      "count": 3,
+      "source": "deeperdarker:sculk_stone",
+      "silk": true
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 2,
+      "source": "minecraft:coal_ore",
+      "source_tag": "c:ores/coal"
+    }
+  ]
+}

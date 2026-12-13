@@ -1,0 +1,31 @@
+{
+  "dimension": "allthemodium:the_other",
+  "cost": "mekenthalpy:c",
+  "priority": -100,
+  "weight": 35,
+  "favored_biomes": [
+    "allthemodium:soul_sand_valley"
+  ],
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "mekenthalpy:cinnabar",
+      "count": 4,
+      "source": "mekenthalpy:cinnabar_ore",
+      "tag": "c:gems/cinnabar",
+      "source_tag": "c:ores/cinnabar"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 3,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    },
+    {
+      "item": "allthemodium:ancient_stone",
+      "count": 3,
+      "source": "allthemodium:ancient_stone"
+    }
+  ]
+}

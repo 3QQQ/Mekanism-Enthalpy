@@ -1,0 +1,30 @@
+{
+  "dimension": "stellaris:mars",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 45,
+  "favored_biomes": [
+    "stellaris:mars_rocky_plains"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "stellaris:mars_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "stellaris:mars_sand",
+      "count": 3,
+      "source": "stellaris:mars_sand"
+    },
+    {
+      "item": "stellaris:mars_cobblestone",
+      "count": 2,
+      "source": "stellaris:mars_stone",
+      "silk": true
+    }
+  ]
+}

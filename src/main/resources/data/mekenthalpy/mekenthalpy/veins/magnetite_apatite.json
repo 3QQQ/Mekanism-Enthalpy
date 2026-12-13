@@ -1,0 +1,30 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 7,
+  "favored_biomes": [
+    "#minecraft:is_taiga"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 5,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "mekenthalpy:apatite",
+      "count": 4,
+      "source": "mekenthalpy:apatite_ore",
+      "tag": "c:gems/apatite",
+      "source_tag": "c:ores/apatite"
+    },
+    {
+      "item": "minecraft:calcite",
+      "count": 1,
+      "source": "minecraft:calcite"
+    }
+  ]
+}

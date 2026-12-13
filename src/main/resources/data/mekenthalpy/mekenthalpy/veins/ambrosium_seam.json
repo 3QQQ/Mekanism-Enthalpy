@@ -1,0 +1,28 @@
+{
+  "dimension": "aether:the_aether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 45,
+  "favored_biomes": [
+    "aether:skyroot_meadow"
+  ],
+  "requires_mod": "aether",
+  "outputs": [
+    {
+      "item": "aether:ambrosium_shard",
+      "count": 5,
+      "source": "aether:ambrosium_ore",
+      "silk": true
+    },
+    {
+      "item": "aether:holystone",
+      "count": 3,
+      "source": "aether:holystone"
+    },
+    {
+      "item": "aether:quicksoil",
+      "count": 2,
+      "source": "aether:quicksoil"
+    }
+  ]
+}

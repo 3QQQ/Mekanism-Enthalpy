@@ -1,5 +1,6 @@
 package dev.mekenthalpy.tests;
 
+import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.menu.MachineAugmentPreview;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletionException;
 import mekanism.api.RelativeSide;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -56,7 +59,31 @@ public final class UpgradeLifecycleTest {
             """;
 
     public UpgradeLifecycleTest() {
+        verifyMachineProfile();
         ServerUpgradeConfigTest.watchConfig();
+    }
+
+    private static void verifyMachineProfile() {
+        var profile = System.getProperty("mekenthalpy.testProfile");
+        if (profile == null) {
+            return;
+        }
+        var mods = ModList.get();
+        var loaded = new ArrayList<String>();
+        var missing = new ArrayList<String>();
+        for (String id : System.getProperty("mekenthalpy.requiredTestMods").split(",")) {
+            mods.getModContainerById(id).ifPresentOrElse(
+                    mod -> loaded.add(id + "=" + mod.getModInfo().getVersion()), () -> missing.add(id));
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("Missing mods for machineChecks=" + profile + ": " + missing);
+        }
+        String excluded = System.getProperty("mekenthalpy.excludedTestMods", "");
+        var unexpected = Arrays.stream(excluded.split(",")).filter(id -> !id.isEmpty() && mods.isLoaded(id)).toList();
+        if (!unexpected.isEmpty()) {
+            throw new IllegalStateException("Unexpected test mods for machineChecks=" + profile + ": " + unexpected);
+        }
+        LogUtils.getLogger().info("MKE_MACHINE_PROFILE {} active={} excluded={}", profile, loaded, excluded);
     }
 
     @GameTest(template = "phase2", batch = "bulkEjectionSocket")

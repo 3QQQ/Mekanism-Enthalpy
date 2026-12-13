@@ -1,0 +1,31 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 18,
+  "favored_biomes": [
+    "minecraft:end_highlands"
+  ],
+  "outputs": [
+    {
+      "item": "mekanism:fluorite_gem",
+      "count": 5,
+      "source": "mekanism:fluorite_ore",
+      "tag": "c:gems/fluorite",
+      "source_tag": "c:ores/fluorite"
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2,
+      "source": "minecraft:amethyst_cluster",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "minecraft:end_stone",
+      "count": 3,
+      "source": "minecraft:end_stone"
+    }
+  ]
+}

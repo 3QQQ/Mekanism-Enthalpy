@@ -4,6 +4,7 @@ import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.menu.MachineAugmentControl;
 import dev.mekenthalpy.upgrade.MachineUpgrades.CompatibleAugment;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
+import dev.mekenthalpy.upgrade.UpgradeTooltips;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -77,6 +79,7 @@ final class GuiAugmentCatalogue extends GuiElement {
             icons = entries == null ? List.of() : entries.stream()
                     .map(entry -> BuiltInRegistries.ITEM.get(entry.item()).getDefaultInstance())
                     .toList();
+            arrangeSlots();
         }
         page = Math.min(page, lastPage());
         for (int index = 0; index < slots.length; index++) {
@@ -85,6 +88,22 @@ final class GuiAugmentCatalogue extends GuiElement {
         previous.visible = next.visible = visible && lastPage() > 0;
         previous.active = page > 0;
         next.active = page < lastPage();
+    }
+
+    private void arrangeSlots() {
+        // A single page has the entire nine-slot width. Paged lists reserve the last column for navigation.
+        boolean paged = lastPage() > 0;
+        int count = Math.min(icons.size(), PAGE_SIZE);
+        int columns = paged ? COLUMNS : count <= COLUMNS + 1 ? count : Math.ceilDiv(count, 2);
+        int top = count > columns ? 0 : SLOT_SIZE / 2;
+        for (int i = 0; i < count; i++) {
+            int row = i / columns;
+            int length = Math.min(columns, count - row * columns);
+            int left = paged ? 0 : (getWidth() - length * SLOT_SIZE) / 2;
+            var slot = slots[i];
+            slot.move(getX() + left + i % columns * SLOT_SIZE - slot.getX(),
+                    getY() + top + row * SLOT_SIZE - slot.getY());
+        }
     }
 
     private int lastPage() {
@@ -142,6 +161,13 @@ final class GuiAugmentCatalogue extends GuiElement {
                 .orElseGet(() -> Component.literal(option.requiredComponent().toString()));
         var lines = new ArrayList<Component>();
         lines.add(icon.getHoverName());
+        for (var line : UpgradeTooltips.details(icon)) {
+            if (line.getContents() instanceof TranslatableContents key
+                    && (key.getKey().startsWith("tooltip.mekenthalpy.stat.mining_")
+                    || key.getKey().startsWith("tooltip.mekenthalpy.stat.requires"))) {
+                lines.add(line);
+            }
+        }
         lines.add(Component.translatable("tooltip.mekenthalpy.stat.component_required", required).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("menu.mekenthalpy.compatible_copies", option.installed(), option.limit()).withStyle(ChatFormatting.GRAY));
         if (icon.is(EnthalpyItems.BULK_EJECTION_AUGMENT.get())) {

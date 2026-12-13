@@ -1,0 +1,15 @@
+{
+  "dimension": "minecraft:the_end",
+  "provider": "mke",
+  "priority": 10,
+  "min_priority": 0,
+  "region_chunks": 4,
+  "sample_y": 64,
+  "rich_capacity": 4096,
+  "legacy_rich_capacity": 20,
+  "recharge_ticks": 1200,
+  "rich_multiplier": 2,
+  "biome_multiplier": 2,
+  "allow_remote": true,
+  "allow_cross_dimension": true
+}

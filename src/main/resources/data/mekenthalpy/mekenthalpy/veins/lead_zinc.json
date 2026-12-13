@@ -1,0 +1,38 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:b",
+  "priority": -90,
+  "weight": 25,
+  "replaces": "mekenthalpy:stratabound_lead",
+  "requires_mod": "alltheores",
+  "outputs": [
+    {
+      "item": "alltheores:raw_zinc",
+      "count": 4,
+      "source": "alltheores:zinc_ore",
+      "tag": "c:raw_materials/zinc",
+      "source_tag": "c:ores/zinc"
+    },
+    {
+      "item": "mekanism:raw_lead",
+      "count": 3,
+      "source": "mekanism:lead_ore",
+      "tag": "c:raw_materials/lead",
+      "source_tag": "c:ores/lead"
+    },
+    {
+      "item": "mekenthalpy:raw_silver",
+      "count": 2,
+      "source": "mekenthalpy:silver_ore",
+      "tag": "c:raw_materials/silver",
+      "source_tag": "c:ores/silver"
+    },
+    {
+      "item": "mekanism:dust_sulfur",
+      "count": 1,
+      "source": "mekenthalpy:sulfur_ore",
+      "tag": "c:dusts/sulfur",
+      "source_tag": "c:ores/sulfur"
+    }
+  ]
+}

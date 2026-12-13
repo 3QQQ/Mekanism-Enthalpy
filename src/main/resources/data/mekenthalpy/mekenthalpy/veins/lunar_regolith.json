@@ -1,0 +1,30 @@
+{
+  "dimension": "stellaris:moon",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 45,
+  "favored_biomes": [
+    "stellaris:moon_desert"
+  ],
+  "requires_mod": "stellaris",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 4,
+      "source": "stellaris:moon_iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "stellaris:moon_cobblestone",
+      "count": 4,
+      "source": "stellaris:moon_stone",
+      "silk": true
+    },
+    {
+      "item": "stellaris:moon_sand",
+      "count": 2,
+      "source": "stellaris:moon_sand"
+    }
+  ]
+}

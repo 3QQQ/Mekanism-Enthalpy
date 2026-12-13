@@ -1,0 +1,12 @@
+{
+  "name": "紫晶辉石矿",
+  "dimension": "minecraft:the_end",
+  "weight": 30,
+  "favored_biomes": ["minecraft:end_midlands"],
+  "cost": "mke_example:medium",
+  "outputs": [
+    { "item": "minecraft:amethyst_shard", "source": "minecraft:amethyst_cluster", "count": 4,
+      "silk": { "item": "minecraft:amethyst_cluster", "count": 1 } },
+    { "item": "minecraft:calcite", "count": 4, "silk": false }
+  ]
+}

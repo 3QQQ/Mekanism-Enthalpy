@@ -1,0 +1,31 @@
+{
+  "dimension": "twilightforest:twilight_forest",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 25,
+  "favored_biomes": [
+    "twilightforest:dark_forest"
+  ],
+  "requires_mod": "twilightforest",
+  "outputs": [
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 4,
+      "source": "minecraft:lapis_ore",
+      "source_tag": "c:ores/lapis",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "twilightforest:torchberries",
+      "count": 2,
+      "source": "twilightforest:torchberry_plant"
+    },
+    {
+      "item": "minecraft:mossy_cobblestone",
+      "count": 4,
+      "source": "minecraft:mossy_cobblestone"
+    }
+  ]
+}

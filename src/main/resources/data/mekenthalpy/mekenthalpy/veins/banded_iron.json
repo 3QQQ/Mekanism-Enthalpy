@@ -1,0 +1,24 @@
+{
+  "dimension": "minecraft:overworld",
+  "cost": "mekenthalpy:a",
+  "priority": -100,
+  "weight": 10,
+  "favored_biomes": [
+    "#minecraft:is_mountain"
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 8,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "minecraft:flint",
+      "count": 2,
+      "source": "minecraft:gravel",
+      "silk": true
+    }
+  ]
+}

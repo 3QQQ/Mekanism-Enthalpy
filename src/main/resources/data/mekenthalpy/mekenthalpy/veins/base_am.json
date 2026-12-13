@@ -1,0 +1,30 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "base": true,
+  "requires_mod": "allthemodium",
+  "outputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 4,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "count": 3,
+      "source": "minecraft:copper_ore",
+      "tag": "c:raw_materials/copper",
+      "source_tag": "c:ores/copper"
+    },
+    {
+      "item": "mekanism:raw_tin",
+      "count": 3,
+      "source": "mekanism:tin_ore",
+      "tag": "c:raw_materials/tin",
+      "source_tag": "c:ores/tin"
+    }
+  ]
+}

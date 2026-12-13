@@ -1,0 +1,28 @@
+{
+  "dimension": "minecraft:the_nether",
+  "cost": "mekenthalpy:b",
+  "priority": -100,
+  "weight": 10,
+  "favored_biomes": [
+    "minecraft:warped_forest"
+  ],
+  "outputs": [
+    {
+      "item": "mekenthalpy:cinnabar",
+      "count": 3,
+      "source": "mekenthalpy:cinnabar_ore",
+      "tag": "c:gems/cinnabar",
+      "source_tag": "c:ores/cinnabar"
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 3,
+      "source": "minecraft:nether_quartz_ore"
+    },
+    {
+      "item": "minecraft:netherrack",
+      "count": 4,
+      "source": "minecraft:netherrack"
+    }
+  ]
+}

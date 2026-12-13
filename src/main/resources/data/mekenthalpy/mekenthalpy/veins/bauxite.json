@@ -1,0 +1,39 @@
+{
+  "dimension": "allthemodium:mining",
+  "cost": "mekenthalpy:b",
+  "priority": -90,
+  "weight": 25,
+  "replaces": "mekenthalpy:laterite",
+  "requires_mod": "alltheores",
+  "outputs": [
+    {
+      "item": "alltheores:raw_aluminum",
+      "count": 4,
+      "source": "alltheores:aluminum_ore",
+      "tag": "c:raw_materials/aluminum",
+      "source_tag": "c:ores/aluminum"
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "count": 3,
+      "source": "minecraft:iron_ore",
+      "tag": "c:raw_materials/iron",
+      "source_tag": "c:ores/iron"
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "count": 2,
+      "source": "minecraft:clay",
+      "silk": {
+        "count": 1
+      }
+    },
+    {
+      "item": "mekenthalpy:raw_nickel",
+      "count": 1,
+      "source": "mekenthalpy:nickel_ore",
+      "tag": "c:raw_materials/nickel",
+      "source_tag": "c:ores/nickel"
+    }
+  ]
+}
