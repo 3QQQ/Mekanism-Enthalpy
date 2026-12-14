@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -209,14 +208,12 @@ public final class VeinRules {
         throw new IllegalStateException("Unreachable empty mining pool");
     }
 
-    public enum Provider { MKE, IE, AUTO, OFF }
-
-    public record Zone(ResourceLocation id, ResourceLocation dimension, int priority, Provider provider, int regionChunks, int sampleY, int richCapacity, int legacyRichCapacity,
+    public record Zone(ResourceLocation id, ResourceLocation dimension, int priority, List<ResourceLocation> providers, int regionChunks, int sampleY, int richCapacity, int legacyRichCapacity,
                        int rechargeTicks, int richMultiplier, int biomeMultiplier, boolean allowRemote, boolean allowCrossDimension,
-                       boolean allowVariants, int minPriority, ResourceLocation ieCost, boolean requireCore) {
+                       boolean allowVariants, int minPriority, ResourceLocation ieCost, boolean requireCore, boolean ieRegion) {
         static Zone parse(ResourceLocation id, JsonObject o) {
             return new Zone(id, key(o, "dimension"), integer(o, "priority", 0, -1_000_000, 1_000_000),
-                    Provider.valueOf(GsonHelper.getAsString(o, "provider", "mke").toUpperCase(Locale.ROOT)),
+                    VeinSources.configured(o),
                     integer(o, "region_chunks", 4, 1, 128),
                     integer(o, "sample_y", 64, -2048, 2047), integer(o, "rich_capacity", 4096, 0, 1_000_000),
                     integer(o, "legacy_rich_capacity", 0, 0, 1_000_000),
@@ -225,11 +222,7 @@ public final class VeinRules {
                     GsonHelper.getAsBoolean(o, "allow_cross_dimension", true), GsonHelper.getAsBoolean(o, "allow_variants", false),
                     integer(o, "min_priority", -1_000_000, -1_000_000, 1_000_000),
                     ResourceLocation.parse(GsonHelper.getAsString(o, "ie_cost", "mekenthalpy:ie")),
-                    GsonHelper.getAsBoolean(o, "require_core", true));
-        }
-
-        public Provider source() {
-            return provider == Provider.AUTO ? (ModList.get().isLoaded("immersiveengineering") ? Provider.IE : Provider.MKE) : provider;
+                    GsonHelper.getAsBoolean(o, "require_core", true), GsonHelper.getAsBoolean(o, "ie_region", false));
         }
     }
 

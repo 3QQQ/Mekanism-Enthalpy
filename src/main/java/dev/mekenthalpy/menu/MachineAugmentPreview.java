@@ -6,6 +6,7 @@ import dev.mekenthalpy.integration.mekanism.NativeBinStorage;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.integration.mekanism.NativeTankCapacity;
+import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.machine.AquaticEntanglerTile;
 import dev.mekenthalpy.machine.BatchComposterTile;
 import dev.mekenthalpy.machine.CollectorTile;
@@ -21,10 +22,10 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.server.level.ServerLevel;
 
 public record MachineAugmentPreview(int sockets, int activeMask, int capacity, int usage, boolean recoveryOnly,
-                                    int fuelDuration, int export, Mode mode, int experience, boolean ejectionSocket) {
+                                    int fuelDuration, int export, Mode mode, int experience, boolean ejectionSocket, int standbyMask) {
     static final int FIELDS = 10;
     static final MachineAugmentPreview EMPTY = new MachineAugmentPreview(0, 0, 1_000, 1_000, true, 1_000, 1_000,
-            Mode.PROCESSOR, 0, false);
+            Mode.PROCESSOR, 0, false, 0);
 
     public enum Mode {
         PROCESSOR, GENERATOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN,
@@ -32,11 +33,13 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
     }
 
     public static MachineAugmentPreview capture(TileEntityMekanism machine) {
-        if (!(machine.getLevel() instanceof ServerLevel)) {
+        if (!(machine.getLevel() instanceof ServerLevel level)) {
             return EMPTY;
         }
         var stats = MachineUpgrades.stats(machine);
         var storage = NativeStorageHolding.kind(machine);
+        int sources = machine instanceof MachineUpgrades.SourceBoostHost host && stats.sourceRateBonus().signum() > 0
+                ? host.extraSources(level) : 0;
         var mode = switch (machine) {
             case mekanism.common.tile.machine.TileEntityDigitalMiner ignored -> Mode.MINER;
             case EnvironmentalGeneratorTile generator -> generator.isWater() ? Mode.RATE_AND_TANK : Mode.RATE_ONLY;
@@ -64,7 +67,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         };
         boolean recovery = !MachineAugmentControl.canEquip(machine);
         var capacity = switch (mode) {
-            case RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier();
+            case RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier(sources);
             case STORAGE_BIN -> NativeBinStorage.ratio(machine);
             case STORAGE_TANK -> NativeTankCapacity.ratio(machine, storage);
             case REACTOR_COOLANT -> stats.processingFluidMultiplier();
@@ -77,20 +80,26 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             case REACTOR_COOLANT -> stats.processingChemicalMultiplier();
             default -> stats.effectiveUsageMultiplier();
         };
+        if (mode == Mode.ENERGY_CUBE) {
+            var holding = BigDecimal.valueOf(Holding.capacityMultiplier(NativeStorageHolding.enchantments(machine)));
+            capacity = capacity.multiply(holding);
+            usage = usage.multiply(holding);
+        }
         var source = MachineAugmentControl.experienceSource(machine);
         int mask = recovery ? 0 : stats.activeAugmentMask();
         if (mask != 0 && machine instanceof mekanism.common.tile.machine.TileEntityDigitalMiner miner) {
             mask = dev.mekenthalpy.upgrade.MinerUpgrades.displayMask(miner, mask, dev.mekenthalpy.miner.MinerBridge.of(miner).snapshot());
         }
-        return new MachineAugmentPreview(recovery ? 0 : stats.slots(), mask,
+        int standby = mask == 0 ? 0 : MachineUpgrades.standbyMask(machine, stats, sources);
+        return new MachineAugmentPreview(recovery ? 0 : stats.slots(), mask & ~standby,
                 recovery ? 1_000 : partsPerThousand(capacity), recovery ? 1_000 : partsPerThousand(usage), recovery,
                 partsPerThousand(stats.fuelDurationMultiplier()), partsPerThousand(stats.exportMultiplier()), mode,
                 source == null ? 0 : source.storedExperience(),
-                !recovery && stats.slots() > 0 && MachineUpgrades.ejectionSocketUsable(machine));
+                !recovery && stats.slots() > 0 && MachineUpgrades.ejectionSocketUsable(machine), standby);
     }
 
     private static int partsPerThousand(BigDecimal value) {
-        return value.movePointRight(3).intValue();
+        return value.movePointRight(3).min(BigDecimal.valueOf(Integer.MAX_VALUE)).intValue();
     }
 
     int[] values() {
@@ -99,15 +108,16 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
     }
 
     byte[] pack() {
-        var buffer = ByteBuffer.allocate(FIELDS * Integer.BYTES);
+        var buffer = ByteBuffer.allocate((FIELDS + (standbyMask == 0 ? 0 : 1)) * Integer.BYTES);
         for (int value : values()) {
             buffer.putInt(value);
         }
+        if (standbyMask != 0) buffer.putInt(standbyMask);
         return buffer.array();
     }
 
     static MachineAugmentPreview unpack(byte[] data) {
-        if (data.length != FIELDS * Integer.BYTES) {
+        if (data.length != FIELDS * Integer.BYTES && data.length != (FIELDS + 1) * Integer.BYTES) {
             return EMPTY;
         }
         var buffer = ByteBuffer.wrap(data);
@@ -121,6 +131,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         int mode = buffer.getInt();
         var modes = Mode.values();
         return new MachineAugmentPreview(sockets, active, capacity, usage, recovery, fuel, export,
-                mode >= 0 && mode < modes.length ? modes[mode] : Mode.PROCESSOR, buffer.getInt(), buffer.getInt() != 0);
+                mode >= 0 && mode < modes.length ? modes[mode] : Mode.PROCESSOR, buffer.getInt(), buffer.getInt() != 0,
+                buffer.hasRemaining() ? buffer.getInt() : 0);
     }
 }

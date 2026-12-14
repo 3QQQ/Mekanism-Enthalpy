@@ -85,7 +85,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         var holder = FluidTankHelper.forSideWithConfig(this);
-        int count = ((RockMelterBlocks.MelterBlock) getBlockHolder().value()).variant().lines();
+        int count = factoryLines(((RockMelterBlocks.MelterBlock) getBlockHolder().value()).variant().lines());
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
             allocated.add(new Line(holder.addTank(AugmentableFluidTank.output(this, RockMeltingRecipe.TANK_CAPACITY, listener))));

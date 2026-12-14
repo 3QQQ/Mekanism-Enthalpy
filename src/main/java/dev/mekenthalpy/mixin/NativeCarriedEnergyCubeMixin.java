@@ -3,6 +3,7 @@ package dev.mekenthalpy.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.item.Holding;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.common.attachments.containers.ComponentBackedContainer;
 import mekanism.common.attachments.containers.energy.AttachedEnergy;
@@ -28,7 +29,16 @@ abstract class NativeCarriedEnergyCubeMixin extends ComponentBackedContainer<Lon
 
     @ModifyReturnValue(method = "getMaxEnergy", at = @At("RETURN"))
     private long mekenthalpy$holdingCapacity(long capacity) {
-        return mekenthalpy$hasHoldingCapacity() ? Holding.capacity(attachedTo, capacity) : capacity;
+        if (NativeStorageHolding.supportsEnergyCube(attachedTo.getItem())) {
+            return Holding.capacity(attachedTo, MachineUpgrades.carriedStorageCapacity(attachedTo, capacity));
+        }
+        return attachedTo.is(Holding.NATIVE_EQUIPMENT) ? Holding.capacity(attachedTo, capacity) : capacity;
+    }
+
+    @ModifyReturnValue(method = {"getInsertRate", "getExtractRate"}, at = @At("RETURN"))
+    private long mekenthalpy$carriedRate(long rate) {
+        if (rate == Long.MAX_VALUE || !NativeStorageHolding.supportsEnergyCube(attachedTo.getItem())) return rate;
+        return Holding.capacity(attachedTo, MachineUpgrades.carriedCubeRate(attachedTo, rate));
     }
 
     @ModifyReturnValue(method = "getNeeded(J)J", at = @At("RETURN"))

@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "mekenthalpy:alternate_storage_blocks/enderium"
+      }
+    }
+  ],
   "type": "mekenthalpy:functional_storage",
   "category": "misc",
   "pattern": [

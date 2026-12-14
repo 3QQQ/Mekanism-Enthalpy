@@ -36,8 +36,12 @@ public final class VeinLedger extends SavedData {
         return widths.getOrDefault(zone.dimension(), 16 * zone.regionChunks());
     }
 
-    public record Binding(UUID owner, ResourceLocation dimension, BlockPos pos, VeinRules.Provider provider, String fingerprint,
-                          boolean verifiedCore) {}
+    void rememberWidth(VeinRules.Zone zone) {
+        if (widths.putIfAbsent(zone.dimension(), width(zone)) == null) setDirty();
+    }
+
+    public record Binding(UUID owner, ResourceLocation dimension, BlockPos pos, BlockPos extraction, ResourceLocation provider,
+                          String fingerprint, boolean verifiedCore, boolean remote) {}
 
     public UUID bind(Binding binding) {
         UUID token = UUID.randomUUID();
@@ -138,7 +142,7 @@ public final class VeinLedger extends SavedData {
         var reserve = new Reserve(base == null ? null : base.id(), special == null ? null : special.id(),
                 zone.richCapacity(), zone.richCapacity(), level.getServer().overworld().getGameTime());
         if (commit) {
-            widths.putIfAbsent(zone.dimension(), width(zone));
+            rememberWidth(zone);
             regions.put(key, reserve);
             setDirty();
         }
@@ -173,9 +177,12 @@ public final class VeinLedger extends SavedData {
             entry.putUUID("owner", binding.owner);
             entry.putString("dimension", binding.dimension.toString());
             entry.putLong("pos", binding.pos.asLong());
-            entry.putString("provider", binding.provider.name());
+            if (!binding.pos.equals(binding.extraction)) entry.putLong("extraction", binding.extraction.asLong());
+            entry.putString("provider", VeinSources.key(binding.provider));
             entry.putString("fingerprint", binding.fingerprint);
             entry.putBoolean("verified_core", binding.verifiedCore);
+            // Before local bindings were supported all saved credentials were remote.
+            if (!binding.remote) entry.putBoolean("local", true);
             tokens.add(entry);
         });
         data.put("bindings", tokens);
@@ -202,9 +209,10 @@ public final class VeinLedger extends SavedData {
         }
         for (Tag value : data.getList("bindings", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) value;
+            var pos = BlockPos.of(row.getLong("pos"));
+            var extraction = row.contains("extraction") ? BlockPos.of(row.getLong("extraction")) : pos;
             ledger.bindings.put(row.getUUID("token"), new Binding(row.getUUID("owner"), ResourceLocation.parse(row.getString("dimension")),
-                    BlockPos.of(row.getLong("pos")), VeinRules.Provider.valueOf(row.getString("provider")), row.getString("fingerprint"),
-                    row.getBoolean("verified_core")));
+                    pos, extraction, VeinSources.id(row.getString("provider")), row.getString("fingerprint"), row.getBoolean("verified_core"), !row.getBoolean("local")));
         }
         return ledger;
     }

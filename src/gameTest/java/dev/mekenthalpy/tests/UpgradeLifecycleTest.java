@@ -119,10 +119,12 @@ public final class UpgradeLifecycleTest {
         var efficiency = EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack(2);
         expect(test, MachineUpgrades.installAugment(restored, socket, efficiency), InstallResult.WRONG_SOCKET);
         expect(test, MachineUpgrades.installAugment(restored, 0, efficiency), InstallResult.INSTALLED);
+        restored.getConfig().getConfig(TransmissionType.ITEM).setEjecting(false);
         var preview = MachineAugmentPreview.capture(restored);
         test.assertTrue(efficiency.getCount() == 1 && preview.sockets() == 1 && preview.ejectionSocket()
-                        && preview.activeMask() == (1 | 1 << socket),
-                "The regular slot and the dedicated socket must both be active");
+                        && preview.activeMask() == 1 && preview.standbyMask() == (1 << socket)
+                        && MachineUpgrades.stats(restored).activeAugmentMask() == (1 | 1 << socket),
+                "Both parts stay fitted while auto-ejection is off. Only the dedicated ejector waits");
 
         var savedAgain = restored.saveWithFullMetadata(level.registryAccess());
         var reloaded = (TileEntityFactory<?>) BlockEntity.loadStatic(restored.getBlockPos(), restored.getBlockState(), savedAgain, level.registryAccess());
@@ -133,6 +135,9 @@ public final class UpgradeLifecycleTest {
         var items = reloaded.getConfig().getConfig(TransmissionType.ITEM);
         items.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
         items.setEjecting(true);
+        var active = MachineAugmentPreview.capture(reloaded);
+        test.assertTrue(active.activeMask() == (1 | 1 << socket) && active.standbyMask() == 0,
+                "The regular slot and the dedicated socket must both be active at a configured outlet");
         var output = ((InventorySlotInfo) items.getSlotInfo(DataType.OUTPUT)).getSlots().getFirst();
         output.setStack(new ItemStack(Items.IRON_INGOT, 64));
         var receiverPos = reloaded.getBlockPos().relative(reloaded.getDirection());

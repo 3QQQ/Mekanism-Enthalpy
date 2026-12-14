@@ -57,6 +57,15 @@ public final class FluidTransposerTile extends ExperienceProducerTile
     private static final MachineRecipeIndex<SingleRecipeInput, FluidTransposingRecipe> RECIPES =
             new MachineRecipeIndex<>(ContainerTransposingRecipes::available, FluidTransposingRecipe.PROCESSING_SIGNATURE);
 
+    private static final ProcessingReturn.Routes<FluidTransposingRecipe> ROUTES = new ProcessingReturn.Routes<>(
+            (first, next) -> first != next && next.input().ingredient().test(first.result())
+                    && first.result().getCount() <= next.maximumInputCount());
+
+    @Override
+    public boolean hasCycleRoute(ServerLevel level) {
+        return ROUTES.available(RECIPES.entries(level));
+    }
+
     private AugmentableMachineEnergy<FluidTransposerTile> energy;
     // Mekanism initializes the tank holder before the item holder during construction.
     private List<Line> lines;
@@ -90,7 +99,7 @@ public final class FluidTransposerTile extends ExperienceProducerTile
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         var holder = FluidTankHelper.forSideWithConfig(this);
-        int count = ((FluidTransposerBlocks.TransposerBlock) getBlockHolder().value()).variant().lines();
+        int count = factoryLines(((FluidTransposerBlocks.TransposerBlock) getBlockHolder().value()).variant().lines());
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
             allocated.add(new Line(holder.addTank(AugmentableFluidTank.input(this, FluidTransposingRecipe.TANK_CAPACITY, this::acceptsFluid, listener)),

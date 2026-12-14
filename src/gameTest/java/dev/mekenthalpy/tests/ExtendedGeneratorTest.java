@@ -2,6 +2,7 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
+import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.menu.MachineAugmentPreview;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
@@ -125,6 +126,55 @@ public final class ExtendedGeneratorTest {
                 LogUtils.getLogger().info("MKE_COMPACT_GENERATOR_OK {} {}", machine.id, fitted);
             }
         }
+        test.succeed();
+    }
+
+    @GameTest(template = "power", batch = "compactTurbineConversion")
+    public static void compactTurbineCreditsTheActualSteamConversion(GameTestHelper test) {
+        var machine = CompactGenerator.TURBINE;
+        if (!ModList.get().isLoaded(machine.mod)) {
+            test.succeed();
+            return;
+        }
+        var baseline = runCompactCycle(test, machine, true, false);
+        var tile = AddonPowerTest.place(test, SOURCE, machine.id);
+        AddonPowerTest.component(test, tile, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack());
+        double nativeMaximum = ((NativeGenerator.SteamTurbine) tile).getMaxProduction();
+        test.assertTrue(new MachineUpgrades.AugmentCatalogue(tile).entries().stream().anyMatch(entry ->
+                entry.item().equals(EnthalpyItems.GENERATOR_EFFICIENCY_AUGMENT.getId())),
+                "Offer steam conversion even at the native condensate capacity limit");
+        AddonPowerTest.augment(test, tile, 0, EnthalpyItems.GENERATOR_EFFICIENCY_AUGMENT.toStack());
+        tile = AddonPowerTest.reloadGenerator(test, tile);
+        var turbine = (NativeGenerator.SteamTurbine) tile;
+        var buffer = MekanismMachineSupport.energy(tile);
+        var steam = tile.getChemicalTanks(null).getFirst();
+        var water = tile.getFluidTanks(null).getFirst();
+        var fuel = MekanismChemicals.STEAM.asStack(machine.fuelAmount);
+        steam.setStack(fuel.copy());
+        AddonPowerTest.tick(test, tile);
+        long actual = buffer.getEnergy();
+        test.assertTrue(baseline.generated > 0 && actual == baseline.generated + baseline.generated / 4
+                && turbine.getProductionRate() == actual && turbine.getMaxProduction() == nativeMaximum * 1.25
+                && machine.fuelAmount - steam.getStored() == baseline.fuelUsed && water.getFluidAmount() == -baseline.waterUsed,
+                "Meter the actual yield exactly once, preserving the steam and condensate transactions " + baseline + " -> " + actual);
+        for (long room : new long[]{0, 1}) {
+            buffer.setEnergy(buffer.getMaxEnergy() - room);
+            AddonPowerTest.tick(test, tile);
+            test.assertTrue(turbine.getProductionRate() == 0 && buffer.getNeeded() == room
+                    && machine.fuelAmount - steam.getStored() == baseline.fuelUsed && water.getFluidAmount() == -baseline.waterUsed,
+                    "Pause without steam loss when the buffer cannot receive one unit of steam");
+        }
+        MachineUpgrades.removeAugment(tile, 0);
+        buffer.setEnergy(0);
+        steam.setStack(fuel);
+        AddonPowerTest.tick(test, tile);
+        test.assertTrue(buffer.getEnergy() == baseline.generated && turbine.getProductionRate() == baseline.generated
+                && turbine.getMaxProduction() == nativeMaximum, "Uninstall returns both meters to the original conversion");
+        steam.setEmpty();
+        AddonPowerTest.tick(test, tile);
+        test.assertTrue(turbine.getProductionRate() == 0, "An empty steam inlet must not show a stale value");
+        LogUtils.getLogger().info("MKE_COMPACT_STEAM_OK {} -> {} MEK units, {} steam, {} water, reload, full and uninstall",
+                baseline.generated, actual, baseline.fuelUsed, -baseline.waterUsed);
         test.succeed();
     }
 

@@ -99,7 +99,8 @@ abstract class NativeEnergyCubeContainerMixin extends BasicEnergyContainer imple
     @Override
     public long outputRate(long nativeRate) {
         if (mekenthalpy$onServer()) {
-            return MachineUpgrades.stats(mekenthalpy$cube).energyTransfer(nativeRate);
+            long upgraded = MachineUpgrades.stats(mekenthalpy$cube).energyTransfer(nativeRate);
+            return Holding.capacity(NativeStorageHolding.enchantments(mekenthalpy$cube), upgraded);
         }
         return mekenthalpy$onClient() && mekenthalpy$clientRate > 0 ? mekenthalpy$clientRate : nativeRate;
     }

@@ -1,10 +1,14 @@
 package dev.mekenthalpy.miner;
 
+import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
+import dev.mekenthalpy.api.mining.VeinSource;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -14,6 +18,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,14 +27,71 @@ import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
 
 /** Optional IE 12.x bridge. Keep IE classes out of signatures and never generate a deposit or a chunk. */
-final class ImmersiveVeins {
+final class ImmersiveVeins implements VeinSource {
     private static boolean warned;
     private static final String ROOT = "blusunrize.immersiveengineering.";
     private static final String EXCAVATOR = ROOT + "api.excavator.";
     private static final String SAMPLE = ROOT + "common.items.CoresampleItem$";
     private static final ResourceLocation CORE = ResourceLocation.parse("immersiveengineering:coresample");
 
-    private ImmersiveVeins() {}
+    @Override
+    public ResourceLocation costId() {
+        return VeinSources.IE;
+    }
+
+    @Override
+    public boolean available(ServerLevel level) {
+        return ModList.get().isLoaded("immersiveengineering") && Access.INSTANCE != null;
+    }
+
+    /** A single pass over known IE deposits, never 4,096 point queries or world generation.
+     * Use the closest point of each deposit's centre inside this region. Only actual IE
+     * columns qualify. Prefer a live deposit, then stable distance and coordinate order. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public BlockPos locate(ServerLevel level, BlockPos origin, int width) {
+        var api = Access.INSTANCE;
+        if (api == null) throw new Unavailable(new IllegalStateException("IE mineral provider missing"));
+        int minX = Math.floorDiv(origin.getX(), width) * width;
+        int minZ = Math.floorDiv(origin.getZ(), width) * width;
+        int maxX = minX + width - 1, maxZ = minZ + width - 1;
+        BlockPos best = null;
+        boolean exhausted = false;
+        long bestDistance = Long.MAX_VALUE;
+        try {
+            // Exact columns take precedence, including overlaps. Moving an existing point to a
+            // nearby vein centre would change IE's mix, failure rate and depletion account.
+            if (!((List<?>) api.all.invoke(api.info.invoke(null, level, origin))).isEmpty()) return origin;
+            var known = (Multimap<ResourceKey<Level>, ?>) api.veins.invoke(null);
+            synchronized (known) {
+                for (var vein : known.get(level.dimension())) {
+                    var centre = (ColumnPos) api.position.invoke(vein);
+                    int x = Math.clamp(centre.x(), minX, maxX);
+                    int z = Math.clamp(centre.z(), minZ, maxZ);
+                    long dx = (long) centre.x() - x, dz = (long) centre.z() - z;
+                    long radius = (int) api.radius.invoke(vein);
+                    if (radius <= 0 || dx * dx + dz * dz >= radius * radius || api.mineral.invoke(vein, level) == null) continue;
+                    boolean empty = (boolean) api.depleted.invoke(vein);
+                    long a = 2L * centre.x() - minX - maxX, b = 2L * centre.z() - minZ - maxZ;
+                    long distance = a * a + b * b;
+                    if (best == null || exhausted && !empty || exhausted == empty && (distance < bestDistance
+                            || distance == bestDistance && (x < best.getX() || x == best.getX() && z < best.getZ()))) {
+                        best = new BlockPos(x, origin.getY(), z);
+                        bestDistance = distance;
+                        exhausted = empty;
+                    }
+                }
+            }
+            return best;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            throw new Unavailable(error);
+        }
+    }
+
+    @Override
+    public Site lookup(ServerLevel level, BlockPos column) {
+        return query(level, column);
+    }
 
     static final class Unavailable extends RuntimeException {
         Unavailable(Throwable cause) {
@@ -56,6 +118,7 @@ final class ImmersiveVeins {
         final Class<?> handler = Class.forName(EXCAVATOR + "ExcavatorHandler");
         final Class<?> vein = Class.forName(EXCAVATOR + "MineralVein");
         final Class<?> mix = Class.forName(EXCAVATOR + "MineralMix");
+        final Method veins = handler.getMethod("getMineralVeinList");
         final Method info = handler.getMethod("getMineralWorldInfo", Level.class, BlockPos.class);
         final Method all = Class.forName(EXCAVATOR + "MineralWorldInfo").getMethod("getAllVeins");
         final Method random = handler.getMethod("getRandomMineral", Level.class, BlockPos.class);
@@ -97,7 +160,13 @@ final class ImmersiveVeins {
     }
 
     record Site(ServerLevel level, BlockPos pos, String fingerprint, Set<ResourceLocation> names, long remaining,
-                List<ItemStack> ores, List<ItemStack> results) {
+                List<ItemStack> ores, List<List<ItemStack>> outcomes, List<ItemStack> contractResults,
+                List<MineralShare> minerals) implements VeinSource.Site {
+        @Override
+        public ResourceLocation mineralId() {
+            return minerals.getFirst().id();
+        }
+
         boolean matches(ItemStack sample) {
             if (!BuiltInRegistries.ITEM.getKey(sample.getItem()).equals(CORE)) return false;
             var api = Access.INSTANCE;
@@ -116,7 +185,8 @@ final class ImmersiveVeins {
         }
 
         /** Preflight every possible result before this point. Draw once, including an exhausted overlap. */
-        Draw draw() {
+        @Override
+        public Draw draw() {
             var api = Access.INSTANCE;
             try {
                 Object vein = api.random.invoke(null, level, pos);
@@ -124,25 +194,26 @@ final class ImmersiveVeins {
                 if ((boolean) api.depleted.invoke(vein)) return null;
                 Object mix = api.mineral.invoke(vein, level);
                 ItemStack stack = (ItemStack) api.ore.invoke(mix, api.rng);
-                if (stack.isEmpty() || api.rng.nextFloat() < api.failure.getFloat(mix)
-                        || api.rng.nextDouble() < (double) api.loss.invoke(vein, pos)) {
+                // Like IE's excavator, an empty ore roll leaves the bucket empty. Only a failed
+                // non-empty ore roll requests spoil. Both failure tests use IE's float RNG.
+                if (!stack.isEmpty() && (api.rng.nextFloat() < api.failure.getFloat(mix)
+                        || api.rng.nextFloat() < (double) api.loss.invoke(vein, pos))) {
                     stack = (ItemStack) api.spoil.invoke(mix, api.rng);
                 }
-                var delivered = stack;
-                if (VeinRules.forbidden(delivered) || results.stream().noneMatch(s -> ItemStack.matches(s, delivered))) {
-                    throw new IllegalStateException("Unrecognized IE mineral output");
-                }
-                return new Draw(vein, delivered.copy());
+                return new Draw(vein, stack.isEmpty() ? List.of() : List.of(stack.copy()));
             } catch (ReflectiveOperationException | RuntimeException error) {
                 throw new Unavailable(error);
             }
         }
     }
 
-    record Draw(Object vein, ItemStack result) {
-        void deplete() {
+    record Draw(Object vein, List<ItemStack> delivery) implements VeinSource.Draw {
+        @Override
+        public boolean deplete() {
             try {
+                if ((boolean) Access.INSTANCE.depleted.invoke(vein)) return false;
                 Access.INSTANCE.debit.invoke(vein);
+                return true;
             } catch (ReflectiveOperationException error) {
                 throw new Unavailable(error);
             }
@@ -188,6 +259,9 @@ final class ImmersiveVeins {
             var ores = new ArrayList<ItemStack>();
             var spoils = new ArrayList<ItemStack>();
             var names = new HashSet<ResourceLocation>();
+            var shares = new HashMap<ResourceLocation, MineralShare>();
+            var everyOre = new ArrayList<ItemStack>();
+            var everySpoil = new ArrayList<ItemStack>();
             var ids = new ArrayList<String>();
             for (var row : rows) {
                 Object vein = ((Pair<?, ?>) row).getFirst();
@@ -195,16 +269,27 @@ final class ImmersiveVeins {
                 var center = (ColumnPos) api.position.invoke(vein);
                 ids.add(name + "@" + center.x() + "," + center.z() + "/" + api.radius.invoke(vein));
                 names.add(name);
-                if ((boolean) api.depleted.invoke(vein)) continue;
+                int weight = (int) ((Pair<?, ?>) row).getSecond();
+                boolean depleted = (boolean) api.depleted.invoke(vein);
+                long stock = capacity <= 0 ? -1 : depleted ? 0 : Math.max(0, (long) capacity - (int) api.used.invoke(vein));
+                shares.merge(name, new MineralShare(name, weight, stock), (a, b) ->
+                        new MineralShare(name, a.weight() + b.weight(), capacity <= 0 ? -1 : a.remaining() + b.remaining()));
                 var mix = api.mineral.invoke(vein, level);
-                api.append(ores, api.outputs.get(mix));
-                api.append(spoils, api.spoils.get(mix));
-                remaining += Math.max(0, (long) capacity - (int) api.used.invoke(vein));
+                int oreStart = everyOre.size(), spoilStart = everySpoil.size();
+                api.append(everyOre, api.outputs.get(mix));
+                api.append(everySpoil, api.spoils.get(mix));
+                if (depleted) continue;
+                ores.addAll(everyOre.subList(oreStart, everyOre.size()));
+                spoils.addAll(everySpoil.subList(spoilStart, everySpoil.size()));
+                remaining += Math.max(0, stock);
             }
             var all = new ArrayList<>(ores);
             all.addAll(spoils);
+            everyOre.addAll(everySpoil);
+            var minerals = shares.values().stream().sorted(Comparator.comparingInt(MineralShare::weight).reversed()
+                    .thenComparing(MineralShare::id)).toList();
             return new Site(level, pos.immutable(), ids.stream().sorted().collect(Collectors.joining(";")), Set.copyOf(names),
-                    capacity <= 0 ? -1 : remaining, ores, all);
+                    capacity <= 0 ? -1 : remaining, ores, all.stream().map(List::of).toList(), everyOre, minerals);
         } catch (ReflectiveOperationException | RuntimeException error) {
             throw new Unavailable(error);
         }

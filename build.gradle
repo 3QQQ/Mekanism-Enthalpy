@@ -142,6 +142,8 @@ neoForge {
     }
 }
 
+apply from: 'gradle/higher-factories.gradle'
+
 if (holdingChecks != null) {
     apply from: 'gradle/holding-checks.gradle'
 }
@@ -219,6 +221,16 @@ tasks.register('virtualMiningExample', Zip) {
     archiveFileName = 'mke-virtual-mining.zip'
     destinationDirectory = layout.buildDirectory.dir('examples')
     from('examples/pack-authoring/mke-virtual-mining')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('oreVariantsExample', Zip) {
+    group = 'build'
+    description = 'Build the optional AllTheOres variants for new End and ATM mining regions.'
+    archiveFileName = 'mke-ore-variants.zip'
+    destinationDirectory = layout.buildDirectory.dir('examples')
+    from('examples/pack-authoring/mke-ore-variants')
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }

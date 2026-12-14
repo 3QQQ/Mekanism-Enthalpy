@@ -21,6 +21,12 @@ public interface NativeGenerator {
     interface ThermalConversion extends NativeGenerator {
     }
 
+    interface SteamTurbine extends ThermalConversion {
+        long getProductionRate();
+
+        double getMaxProduction();
+    }
+
     interface Heat extends LiquidFuel, ThermalConversion {
     }
 

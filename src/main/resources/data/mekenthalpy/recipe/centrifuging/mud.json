@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "minecraft:mud",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:dirt",
+    "count": 1
+  },
+  "liquid": {
+    "id": "minecraft:water",
+    "amount": 125
+  },
+  "ticks": 20,
+  "energy_per_tick": 40
+}

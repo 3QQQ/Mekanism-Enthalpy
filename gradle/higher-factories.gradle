@@ -1,0 +1,98 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// The tier materials follow each addon's own smelting-factory recipe. All block, item
+// and drop templates are ours. This task deliberately needs neither addon on the classpath.
+def factoryBranches = [
+    mekanism_extras: [
+        absolute: ['radiance', 'c:gems/emerald'],
+        supreme: ['thermonuclear', 'c:ingots/netherite'],
+        cosmic: ['shining', 'c:ingots/refined_obsidian'],
+        infinite: ['spectrum', 'c:pellets/plutonium', 'c:pellets/polonium']
+    ],
+    evolvedmekanism: [
+        overclocked: ['hypercharged', 'c:ingots/uranium'],
+        quantum: ['subatomic', 'c:ingots/tin'],
+        dense: ['singular', 'c:ingots/bronze'],
+        multiversal: ['exoversal', 'c:ingots/netherite'],
+        creative: ['creative', 'minecraft:nether_star']
+    ]
+]
+def resourcesRoot = file('src/main/resources')
+def output = layout.buildDirectory.dir('generated/higher-factories')
+def generate = tasks.register('generateHigherFactories') {
+    inputs.property('factoryBranches', factoryBranches)
+    inputs.files(fileTree(resourcesRoot) {
+        include 'assets/mekenthalpy/blockstates/ultimate_*factory.json'
+        include 'assets/mekenthalpy/models/*/ultimate_*factory*.json'
+        include 'data/mekenthalpy/recipe/factory/ultimate/*.json'
+        include 'data/mekenthalpy/advancement/recipes/factory/ultimate/*.json'
+        include 'data/mekenthalpy/loot_table/blocks/ultimate_*factory.json'
+        include 'data/mekenthalpy/tags/block/*_hosts.json'
+    })
+    outputs.dir(output)
+    doLast {
+        def folder = output.get().asFile
+        def root = 'data/mekenthalpy'
+        def data = { String name -> new File(resourcesRoot, name + '.json').getText('UTF-8') }
+        def write = { String name, Object content ->
+            def dest = new File(folder, name + '.json')
+            dest.parentFile.mkdirs()
+            dest.setText((content instanceof String ? content : JsonOutput.toJson(content)) + '\n', 'UTF-8')
+        }
+        def tags = [higher_factories: [], higher_item_factories: [], higher_fluid_factories: []]
+        def filter = ['item', 'fluid'].collectEntries { type ->
+            [(type): new JsonSlurper().parseText(data("${root}/tags/block/${type}_filter_hosts")).values]
+        }
+        def families = new File(resourcesRoot, "${root}/recipe/factory/ultimate").listFiles()
+                .findAll { it.name.endsWith('.json') }.collect { it.name.dropRight(5) }.sort()
+        factoryBranches.each { mod, branch ->
+            def guard = ['neoforge:conditions': [[type: 'neoforge:mod_loaded', modid: mod]]]
+            String previous = 'ultimate'
+            branch.each { tier, materials ->
+                families.each { family ->
+                    String base = "ultimate_${family}_factory"
+                    String block = "${tier}_${family}_factory"
+                    String input = "mekenthalpy:${previous}_${family}_factory"
+                    String id = "mekenthalpy:${block}"
+                    def entry = [id: id, required: false]
+                    tags.higher_factories.add(entry)
+                    filter.each { type, members ->
+                        if (members.contains('mekenthalpy:' + base)) tags["higher_${type}_factories"].add(entry)
+                    }
+                    ['blockstates', 'models/item', 'models/block'].each { path ->
+                        def part = "assets/mekenthalpy/${path}/"
+                        for (String suffix : (path == 'models/block' ? ['', '_active'] : [''])) {
+                            def json = data(part + base + suffix).replace(base, block)
+                            def active = suffix.isEmpty() ? '' : 'active/'
+                            json = json.replace("mekanism:block/factory/front_led/${active}ultimate".toString(),
+                                    "${mod}:block/factory/front_led/${active}${tier}".toString())
+                            write(part + block + suffix, json.stripTrailing())
+                        }
+                    }
+                    def recipe = new JsonSlurper().parseText(data("${root}/recipe/factory/ultimate/${family}"))
+                    recipe.key.A = [tag: "${mod}:alloys/${materials[0]}"]
+                    recipe.key.C = [tag: "c:circuits/${tier}"]
+                    recipe.key.I = tier == 'creative' ? [item: materials[1]] : [tag: materials[1]]
+                    if (materials.size() == 3) {
+                        recipe.key.J = [tag: materials[2]]
+                        recipe.pattern[1] = 'IPJ'
+                    }
+                    recipe.key.P = [item: input]
+                    recipe.result.id = id
+                    write("${root}/recipe/factory/${tier}/${family}", guard + recipe)
+                    def unlock = new JsonSlurper().parseText(data("${root}/advancement/recipes/factory/ultimate/${family}")
+                            .replace('factory/ultimate/', "factory/${tier}/".toString())
+                            .replace("mekenthalpy:elite_${family}_factory".toString(), input))
+                    write("${root}/advancement/recipes/factory/${tier}/${family}", guard + unlock)
+                    def loot = new JsonSlurper().parseText(data("${root}/loot_table/blocks/${base}").replace(base, block))
+                    write("${root}/loot_table/blocks/${block}", guard + loot)
+                }
+                previous = tier
+            }
+        }
+        tags.each { name, entries -> write("${root}/tags/block/${name}", [replace: false, values: entries]) }
+        logger.lifecycle("Generated ${tags.higher_factories.size()} optional factories for ${families.size()} machine families.")
+    }
+}
+sourceSets.main.resources.srcDir(generate)

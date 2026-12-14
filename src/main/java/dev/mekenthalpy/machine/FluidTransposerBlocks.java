@@ -80,6 +80,9 @@ public final class FluidTransposerBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, FluidTransposerTile::new, type -> new TransposerBlock(type, this));
+            }
         }
 
         public TransposerBlock block() {

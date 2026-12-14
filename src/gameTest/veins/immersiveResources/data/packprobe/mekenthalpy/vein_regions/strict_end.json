@@ -1,0 +1,6 @@
+{
+  "dimension": "minecraft:the_end",
+  "priority": 1,
+  "provider": "ie",
+  "require_core": true
+}

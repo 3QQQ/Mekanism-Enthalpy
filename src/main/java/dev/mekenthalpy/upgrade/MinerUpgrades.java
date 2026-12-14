@@ -183,8 +183,10 @@ public final class MinerUpgrades {
             var mining = def.installRules().mining();
             // Only show the copies needed to reach the current quote. A paid cycle can have weaker terms.
             boolean enabled;
-            if (mining.batches().isPresent()) {
-                enabled = view.virtual() && !view.ie() && coveredBatches < view.effects().batches();
+            if (def.specialization().orElse(null) == UpgradeRules.Specialization.VEIN_RESONATOR) {
+                enabled = !view.outsideRange();
+            } else if (mining.batches().isPresent()) {
+                enabled = view.virtual() && !view.external() && coveredBatches < view.effects().batches();
                 coveredBatches = mining.applyParallel(coveredBatches);
             } else if (mining.fortune().isPresent()) {
                 enabled = !view.virtual() && view.effects().fortune() > 0;

@@ -1,8 +1,10 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.miner.MineralShare;
 import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.miner.MinerView;
+import dev.mekenthalpy.miner.VeinSources;
 import dev.mekenthalpy.miner.VirtualMining;
 import dev.mekenthalpy.miner.VirtualMining.Action;
 import java.math.BigDecimal;
@@ -61,7 +63,7 @@ public final class VeinControls {
             if (!view.enabled() || remote && !view.remote()) return "miner.mekenthalpy.wait_resonator";
             if (!view.virtual()) return "miner.mekenthalpy.wait_vein";
         }
-        if (view.ie() && (parallel || conserve || silk)) return "miner.mekenthalpy.wait_native";
+        if (view.external() && (parallel || conserve || silk)) return "miner.mekenthalpy.wait_native";
         if (silk && !view.silkApplied()) return "miner.mekenthalpy.wait_silk";
         if (silk && view.effectiveSilk() == 1) return "miner.mekenthalpy.silk_floor";
         if (conserve && view.basic()) return "miner.mekenthalpy.wait_special";
@@ -99,11 +101,27 @@ public final class VeinControls {
             lines.add(MekanismLang.NEEDED_PER_TICK.translate(EnergyDisplay.of(v.perTick())));
             return lines;
         }
-        lines.add(text(v.remote() ? "remote" : "local").append(" · ").append(v.deposit()).withStyle(ChatFormatting.AQUA));
-        if (!v.target().isEmpty()) lines.add(Component.literal(v.target()).withStyle(ChatFormatting.GRAY));
+        if (v.outsideRange()) lines.add(text("local_distance").withStyle(ChatFormatting.RED));
+        else lines.add(text(v.remote() ? "remote" : "local").append(" · ").append(v.deposit()).withStyle(ChatFormatting.AQUA));
+        lines.add(text(v.source().bound() ? "fixed_source" : "source", v.source().title()).withStyle(ChatFormatting.GRAY));
+        if (!v.target().isEmpty()) {
+            var address = v.target().split(" · ", 2);
+            var line = address.length == 2 ? VeinSources.location(address[0], address[1]) : Component.literal(v.target());
+            lines.add(line.withStyle(ChatFormatting.GRAY));
+        }
+        if (v.source().bound() && !v.remote()) {
+            lines.add(v.rangeDetails().copy().withStyle(v.outsideRange() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        }
+        if (v.outsideRange()) return lines;
+        if (v.source().bound()) lines.add(text("source_locked").withStyle(ChatFormatting.DARK_GRAY));
+        boolean mixed = v.source().minerals().size() > 1;
         if (!v.name().isEmpty()) {
             lines.add(v.stock());
-            if (!v.ie() && !v.basic()) lines.add(text("rich_note").withStyle(ChatFormatting.GRAY));
+            if (mixed) {
+                lines.add(text("mixed").withStyle(ChatFormatting.GOLD));
+                MineralShare.describe(lines, v.source().minerals(), true);
+            }
+            if (!v.external() && !v.basic()) lines.add(text("rich_note").withStyle(ChatFormatting.GRAY));
         }
         if ("locked_job".equals(v.status())) lines.add(text("resume_required").withStyle(ChatFormatting.YELLOW));
         if (v.energy() != 0) {
@@ -117,23 +135,24 @@ public final class VeinControls {
         if (effects.conservation() > 0) lines.add(text("conservation", effects.conservation(), effects.credit()));
         if (v.pendingSilk()) lines.add(text("silk_next").withStyle(ChatFormatting.YELLOW));
         if (v.ie()) lines.add(text("whole_bucket"));
-        if (!v.entries().isEmpty() && !v.ie()) lines.add(text("normal_yield").withStyle(ChatFormatting.GRAY));
+        if (mixed) return lines;
+        if (!v.entries().isEmpty() && !v.external()) lines.add(text("normal_yield").withStyle(ChatFormatting.GRAY));
         int first = Math.max(0, v.selected() - 1) / 8 * 8;
         for (int i = first; i < Math.min(first + 8, v.entries().size()); i++) lines.add(v.entries().get(i).display());
-        if (v.entries().size() > 8) lines.add(text(v.ie() ? "more_ie" : "more", v.entries().size()));
+        if (v.entries().size() > 8) lines.add(text(v.external() ? "more_ie" : "more", v.entries().size()));
         return lines;
     }
 
     /** Use only the text area for hover. Positioning a long tooltip against the entire MEK screen
      * can move its first lines above the window when the GUI scale is high. */
     public static GuiElement info(GuiMekanism<?> gui, Supplier<MinerView> state, boolean config) {
-        return new GuiElement(gui, config ? 9 : 7, config ? 17 : 19, config ? 85 : 77, config ? 53 : 36) {
+        return new GuiElement(gui, config ? 9 : 7, config ? 36 : 19, config ? 85 : 77, config ? 34 : 36) {
             @Override
             public boolean isMouseOver(double x, double y) {
                 if (!super.isMouseOver(x, y)) return false;
                 var v = state.get();
                 if (!v.virtual() && v.effects().fortune() == 0 && !(v.silkApplied() && v.effects().silkCost() < 1)) return false;
-                return config || x < getGuiLeft() + 64 || y >= getGuiTop() + 39;
+                return config || v.virtual() || x < getGuiLeft() + 64 || y >= getGuiTop() + 39;
             }
 
             @Override
@@ -205,7 +224,7 @@ public final class VeinControls {
 
             @Override
             public void updateTooltip(int x, int y) {
-                setTooltip(Tooltip.create(text(pull ? "no_pull" : state.get().ie() ? "silk_ie" : "silk_none")));
+                setTooltip(Tooltip.create(text(pull ? "no_pull" : state.get().external() ? "silk_ie" : "silk_none")));
             }
 
             @Override
@@ -236,15 +255,17 @@ public final class VeinControls {
             public void tick() {
                 super.tick();
                 var v = state.get();
-                boolean edit = v.enabled() && !v.running() && v.paid() == 0;
+                boolean edit = v.enabled() && !v.running() && v.paid() == 0 && !v.outsideRange();
                 visible = switch (action) {
-                    case READ_CORE -> v.ie() && !v.remote();
+                    case SOURCE -> v.source().switchable() && !v.remote();
+                    case READ_CORE -> v.ie() && v.source().needsCore() && !v.remote() && !v.source().bound();
                     case CALIBRATE -> needsCalibration(v);
-                    default -> !v.ie();
+                    default -> !v.external();
                 };
                 active = edit && (action != Action.SELECT || !v.entries().isEmpty());
                 if (!visible) return;
                 setMessage(switch (action) {
+                    case SOURCE -> text("source", v.source().title());
                     case LAYER -> text(v.basic() ? "base" : "special");
                     case READ_CORE -> text("read_core");
                     case CALIBRATE -> text("sample");
@@ -257,6 +278,7 @@ public final class VeinControls {
             @Override
             public void updateTooltip(int x, int y) {
                 var hint = switch (action) {
+                    case SOURCE -> "switch_source";
                     case LAYER -> "layer_hint";
                     case READ_CORE -> "core";
                     case CALIBRATE -> "need_sample";
@@ -264,6 +286,12 @@ public final class VeinControls {
                 };
                 var lines = new ArrayList<Component>();
                 lines.add(text(hint));
+                if (action == Action.SOURCE) {
+                    var v = state.get();
+                    if (v.ie()) lines.add(text(v.source().needsCore() ? "strict_hint" : v.source().regional()
+                            ? "area_hint" : "exact_hint").withStyle(ChatFormatting.GRAY));
+                    if (!active) lines.add(text(v.paid() > 0 ? "locked_job" : "stop_first").withStyle(ChatFormatting.YELLOW));
+                }
                 if (action == Action.CALIBRATE || action == Action.SELECT) {
                     var v = state.get();
                     v.entries().stream().filter(e -> action == Action.SELECT || e.included() && e.locked())
@@ -318,6 +346,6 @@ public final class VeinControls {
     }
 
     private static boolean needsCalibration(MinerView v) {
-        return !v.ie() && v.entries().stream().anyMatch(e -> e.included() && e.locked());
+        return !v.external() && v.entries().stream().anyMatch(e -> e.included() && e.locked());
     }
 }

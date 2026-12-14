@@ -92,6 +92,10 @@ public final class HarvestDeviceTest {
         test.assertTrue(MachineUpgrades.installComponent(device, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                         == MachineUpgrades.InstallResult.INSTALLED && device.tank().getCapacity() == 12_000,
                 "The hive hopper should accept its data-driven storage increase");
+        test.assertTrue(MachineUpgrades.installAugment(device, 0, EnthalpyItems.FLUID_CAPACITY_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED
+                        && MachineUpgrades.installAugment(device, MachineUpgrades.EJECTION_SOCKET, EnthalpyItems.BULK_EJECTION_AUGMENT.toStack())
+                           == MachineUpgrades.InstallResult.INSTALLED && device.tank().getCapacity() == 18_000
+                        && MachineUpgrades.bulkEjection(device).isPresent(), "Honey storage and item output must use separate sockets");
         var outlet = RelativeSide.RIGHT.getDirection(device.getDirection());
         var transposer = (FluidTransposerTile) place(level, pos.relative(outlet, 2), FluidTransposerBlocks.Variant.MACHINE.block());
         var fluid = transposer.getConfig().getConfig(TransmissionType.FLUID);
@@ -117,6 +121,13 @@ public final class HarvestDeviceTest {
                         "Actual pipes must carry two combs and precisely one 250 mB honey dose, got " + chest.countItem(Items.HONEYCOMB)
                                 + " combs, " + device.tank().getFluid() + " held, " + transposer.inputTank().getFluid() + " received and "
                                 + transposer.getInventorySlots(null).get(1).getStack() + " bottled");
+                device.tank().setStack(EnthalpyFluids.HONEY.asStack(17_900));
+                MachineUpgrades.removeAugment(device, 0);
+                var loaded = (HiveHopperTile) BlockEntity.loadStatic(pos, device.getBlockState(),
+                        device.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                loaded.setLevel(level);
+                test.assertTrue(loaded.tank().getCapacity() == 12_000 && loaded.tank().getFluidAmount() == 17_900
+                        && MachineUpgrades.bulkEjection(loaded).isPresent(), "Overfilled honey and remaining ejector survive a reload");
                 test.succeed();
             });
         });

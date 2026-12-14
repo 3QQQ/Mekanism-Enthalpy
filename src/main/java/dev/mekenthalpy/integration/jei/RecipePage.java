@@ -25,6 +25,16 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
     record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip) {
     }
 
+    /** The same whole-stack roll is shown on the recipe and in the two-step preview. */
+    static Component yieldText(ItemStack stack, int weight) {
+        int guaranteed = (weight / CERTAIN) * stack.getCount();
+        int fraction = weight % CERTAIN;
+        if (fraction == 0) return Component.literal("×" + guaranteed);
+        String chance = BigDecimal.valueOf(fraction, 2).stripTrailingZeros().toPlainString();
+        return guaranteed == 0 ? Component.translatable("mekenthalpy.jei.yield_chance", chance, stack.getCount())
+                : Component.translatable("mekenthalpy.jei.yield_extra", guaranteed, chance, stack.getCount());
+    }
+
     static final class Builder {
         private final ResourceLocation id;
         private final List<Slot> slots = new ArrayList<>();
@@ -102,6 +112,10 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             return output.isEmpty() ? this : items(RecipeIngredientRole.OUTPUT, List.of(output), tooltip);
         }
 
+        Builder outputDetails(ItemStack output, Supplier<List<Component>> tooltip) {
+            return itemsWithTooltip(RecipeIngredientRole.OUTPUT, List.of(output), ignored -> tooltip.get());
+        }
+
         Builder output(ItemStack output, int weight) {
             if (weight <= 0 || output.isEmpty()) {
                 return this;
@@ -113,11 +127,7 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             if (fraction == 0) {
                 return output(output.copyWithCount(guaranteed), null);
             }
-            String chance = BigDecimal.valueOf(fraction, 2).stripTrailingZeros().toPlainString();
-            if (guaranteed == 0) {
-                return output(output, Component.translatable("mekenthalpy.jei.yield_chance", chance, amount));
-            }
-            return output(output.copyWithCount(guaranteed), Component.translatable("mekenthalpy.jei.yield_extra", guaranteed, chance, amount));
+            return output(guaranteed == 0 ? output : output.copyWithCount(guaranteed), yieldText(output, weight));
         }
 
         Builder output(FluidStack output) {

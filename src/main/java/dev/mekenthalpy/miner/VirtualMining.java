@@ -35,6 +35,7 @@ public final class VirtualMining {
     public static void register(IEventBus bus) {
         bus.addListener(VirtualMining::network);
         bus.addListener(VeinCatalogue::network);
+        VeinWheel.register(bus);
         NeoForge.EVENT_BUS.addListener(VeinCatalogue::sync);
         NeoForge.EVENT_BUS.addListener(VeinRules::listen);
         NeoForge.EVENT_BUS.addListener(VirtualMining::finishTick);
@@ -86,7 +87,7 @@ public final class VirtualMining {
         ROTATION.clear();
     }
 
-    public enum Action { MODE, LAYER, SELECT, CALIBRATE, READ_CORE, DISCARD }
+    public enum Action { MODE, LAYER, SELECT, CALIBRATE, READ_CORE, DISCARD, SOURCE }
 
     public record Command(int menu, int action) implements CustomPacketPayload {
         private static final Type<Command> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "miner_control"));

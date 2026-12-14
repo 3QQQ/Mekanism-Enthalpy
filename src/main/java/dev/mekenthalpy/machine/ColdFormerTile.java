@@ -131,7 +131,7 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
     }
 
     private int variantLines() {
-        return ((ColdFormerBlocks.FormerBlock) getBlockHolder().value()).variant().lines();
+        return factoryLines(((ColdFormerBlocks.FormerBlock) getBlockHolder().value()).variant().lines());
     }
 
     @Override

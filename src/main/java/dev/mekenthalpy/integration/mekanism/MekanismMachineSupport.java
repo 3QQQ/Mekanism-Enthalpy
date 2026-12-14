@@ -8,6 +8,7 @@ import dev.mekenthalpy.machine.CombustionDynamoTile;
 import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
 import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.FractionatorTile;
+import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.HiveHopperTile;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
@@ -143,6 +144,8 @@ public final class MekanismMachineSupport {
     }
 
     public static ResourceLocation factoryRuleParent(BlockEntity tile) {
+        var higher = HigherFactories.extension(tile.getBlockState().getBlock());
+        if (higher != null) return higher.parent();
         var block = BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock());
         if (!(tile instanceof ForeignFactoryTiming) && !(isNativeFactory(tile) && block.getNamespace().equals("evolvedmekanism"))) {
             return null;
@@ -171,7 +174,7 @@ public final class MekanismMachineSupport {
             return true;
         }
         var tier = Attribute.get(tile.getBlockState(), AttributeTier.class);
-        return supports(tile) && tier != null && tier.tier() instanceof FactoryTier;
+        return supports(tile) && (tier != null && tier.tier() instanceof FactoryTier || HigherFactories.extension(tile.getBlockState().getBlock()) != null);
     }
 
     public static boolean needsCarrying(TileEntityMekanism tile) {
@@ -275,6 +278,9 @@ public final class MekanismMachineSupport {
                 processing.restoreFromItem(input);
             }
             long reserve = MachineUpgrades.restoreCarriedParts(tile, input);
+            if (tile instanceof MinerBridge bridge && !bridge.mekenthalpy$miner().hasSettings()) {
+                bridge.mekenthalpy$miner().bindingInstalled();
+            }
             NativeFactoryWork.restore(tile, input);
             AttachedEnergy attached = input.get(MekanismDataComponents.ATTACHED_ENERGY.get());
             if ((reserve > 0 || isNativeEnergyCube(tile) && attached != null)

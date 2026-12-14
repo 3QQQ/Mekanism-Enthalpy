@@ -92,6 +92,9 @@ public final class InductionReclaimerBlocks {
             tile = TILES.mekBuilder(block, InductionReclaimerTile::new)
                     .clientTicker(TileEntityMekanism::tickClient).serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD).build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, InductionReclaimerTile::new, type -> new ReclaimerBlock(type, this));
+            }
         }
 
         public ReclaimerBlock block() {

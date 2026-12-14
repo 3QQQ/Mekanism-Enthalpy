@@ -145,9 +145,29 @@ public final class AddonTankTest {
                     var contents = medium.on(tile);
                     long base = contents.capacity();
                     test.assertTrue(base > 0 && MekanismMachineSupport.supports(tile) && new ItemStack(tile.getBlockState().getBlock()).is(Holding.CONTAINERS), id + " must support finite storage");
-                    equip(test, tile, medium);
                     long fitted = medium.capacity(base, 3);
+                    boolean capped = medium.capacity(base, 2) == fitted;
+                    if (capped) {
+                        var augment = medium.augment();
+                        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+                                && MachineUpgrades.installAugment(tile, 0, augment) == InstallResult.CAPACITY_LIMIT
+                                && augment.getCount() == 1 && MachineUpgrades.augment(tile, 0).isEmpty(),
+                                "Do not consume a part that cannot increase capacity: " + id);
+                        var heldTank = new ItemStack(tile.getBlockState().getBlock());
+                        test.assertTrue(MachineUpgrades.installCarriedPart(level, heldTank, -1, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+                                && MachineUpgrades.installCarriedPart(level, heldTank, 0, augment) == InstallResult.CAPACITY_LIMIT
+                                && augment.getCount() == 1, "Carried tank must report the same limit");
+                        MachineUpgrades.removeComponent(tile);
+                        // Simulate a previous save or a tier upgrade from a smaller tank. Keep the original removal/overflow assertions.
+                        var lower = place(test, STORAGE.east(), "mekanism:basic_" + medium.tank);
+                        equip(test, lower, medium);
+                        MachineUpgrades.moveInstalledParts(lower, tile);
+                    } else {
+                        equip(test, tile, medium);
+                    }
                     var preview = MachineAugmentPreview.capture(tile);
+                    test.assertTrue(preview.standbyMask() == (capped ? 1 : 0) && preview.activeMask() == (capped ? 0 : 1),
+                            "Only capacity increases count as active: " + id);
                     test.assertTrue(contents.capacity() == fitted && preview.mode() == MachineAugmentPreview.Mode.STORAGE_TANK
                                     && preview.capacity() == (int) Math.round(1_000D * fitted / base), "Installed tank limit and preview disagree on " + id);
                     var other = medium == Medium.FLUID ? Medium.CHEMICAL : Medium.FLUID;

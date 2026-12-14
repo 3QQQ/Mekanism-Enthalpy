@@ -8,6 +8,8 @@ import dev.mekenthalpy.integration.mekanism.ForeignFactoryTiming;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.machine.FractionatorBlocks;
 import dev.mekenthalpy.machine.FractionatorTile;
+import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -59,6 +61,58 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mekenthalpyspeedqa")
 @PrefixGameTestTemplate(false)
 public final class ProcessingThroughputTest {
+    @GameTest(template = "phase2", batch = "linkedThroughput")
+    public static void linkedStacksPayTheSameAsTwoIndependentStages(GameTestHelper test) {
+        checkLinkedStack(test, SolidProcessorBlocks.Variant.CENTRIFUGE, new ItemStack(Items.MUDDY_MANGROVE_ROOTS),
+                new ItemStack(Items.MUD), new ItemStack(Items.DIRT), 125);
+        checkLinkedStack(test, SolidProcessorBlocks.Variant.PYROLYZER,
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:oil_sand"))),
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:bitumen"))),
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:coal_coke"))), 75);
+        test.succeed();
+    }
+
+    private static void checkLinkedStack(GameTestHelper test, SolidProcessorBlocks.Variant machine, ItemStack raw,
+            ItemStack intermediate, ItemStack product, int liquid) {
+        var pos = new BlockPos(1, 1, 1);
+        long separate = 0;
+        for (int step = 0; step < 3; step++) {
+            test.setBlock(pos, Blocks.AIR);
+            test.setBlock(pos, machine.block());
+            SolidProcessorTile tile = test.getBlockEntity(pos);
+            upgrade(test, tile, 8);
+            installComponent(test, tile);
+            for (int i = 0; i < 4; i++) installAmplifier(test, tile, i);
+            var slots = tile.getInventorySlots(null);
+            long start = tile.energy().getMaxEnergy();
+            tile.energy().setEnergy(start);
+            if (step < 2) {
+                slots.getFirst().setStack((step == 0 ? raw : intermediate).copy());
+                tick(test, tile);
+                test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), step == 0 ? intermediate : product),
+                        "The two unlinked reference stages must finish independently");
+                separate += start - tile.energy().getEnergy();
+                continue;
+            }
+            test.assertTrue(MachineUpgrades.installAugment(tile, 4, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack())
+                    == MachineUpgrades.InstallResult.INSTALLED, "Install the cycle in the fifth socket");
+            slots.getFirst().setStack(raw.copyWithCount(64));
+            tick(test, tile);
+            int batches = 64 - slots.getFirst().getCount();
+            test.assertTrue(batches > 1 && slots.get(1).getCount() == batches, "Cycle multiple pairs per tick");
+            int ticks = 1;
+            while (!slots.getFirst().isEmpty() && ticks < 64) {
+                tick(test, tile);
+                ticks++;
+            }
+            long paid = start - tile.energy().getEnergy();
+            test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), product.copyWithCount(64))
+                    && tile.liquid().getFluidAmount() == liquid * 64 && separate > 0 && paid == separate * 64,
+                    "A full stack must match 64 single pairs on " + machine + ", cost " + paid + " vs " + separate * 64);
+            LogUtils.getLogger().info("MKE_LINKED_STACK_OK {} batches={} ticks={} paid={} separate={}", machine, batches, ticks, paid, separate);
+        }
+    }
+
     @GameTest(template = "phase2", batch = "multiBatchProcessing")
     public static void amplifierCountsGiveDistinctThroughputAndLimitEachLane(GameTestHelper test) {
         var pos = new BlockPos(0, 1, 0);

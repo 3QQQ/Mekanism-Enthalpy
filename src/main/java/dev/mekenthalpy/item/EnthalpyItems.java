@@ -54,6 +54,7 @@ public final class EnthalpyItems {
     public static final DeferredItem<Item> ENERGY_EFFICIENCY_AUGMENT =
             ITEMS.registerSimpleItem("energy_efficiency_augment", new Item.Properties());
     public static final DeferredItem<Item> MACHINE_SPEED_AUGMENT = ITEMS.registerSimpleItem("machine_speed_augment");
+    public static final DeferredItem<Item> MULTI_SOURCE_AUGMENT = ITEMS.registerSimpleItem("multi_source_augment");
     public static final DeferredItem<Item> BULK_EJECTION_AUGMENT = ITEMS.registerSimpleItem("bulk_ejection_augment");
     public static final DeferredItem<Item> CHEMICAL_CAPACITY_AUGMENT = ITEMS.registerSimpleItem("chemical_capacity_augment");
     public static final DeferredItem<Item> FACTORY_ENERGY_CAPACITY_AUGMENT = ITEMS.registerSimpleItem("factory_energy_capacity_augment");

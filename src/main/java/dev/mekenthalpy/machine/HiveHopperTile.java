@@ -25,7 +25,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-public final class HiveHopperTile extends EnthalpyConfigurableTile {
+public final class HiveHopperTile extends EnthalpyConfigurableTile implements MachineUpgrades.DeviceTankHost {
     private final MachineRecipeIndex<SingleRecipeInput, HiveHarvestRecipe> recipes =
             new MachineRecipeIndex<>(HiveHarvestRecipe.TYPE, HiveHarvestRecipe.CODEC.codec());
     private IExtendedFluidTank tank;

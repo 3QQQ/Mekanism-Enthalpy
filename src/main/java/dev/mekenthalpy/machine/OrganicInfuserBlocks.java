@@ -80,6 +80,9 @@ public final class OrganicInfuserBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, OrganicInfuserTile::new, type -> new InfuserBlock(type, this));
+            }
         }
 
         public InfuserBlock block() {

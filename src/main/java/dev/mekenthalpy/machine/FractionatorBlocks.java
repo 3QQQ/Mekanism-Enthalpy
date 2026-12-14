@@ -81,6 +81,9 @@ public final class FractionatorBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, FractionatorTile::new, type -> new FractionatorBlock(type, this));
+            }
         }
 
         public FractionatorBlock block() {

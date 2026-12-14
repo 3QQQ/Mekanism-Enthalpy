@@ -294,3 +294,23 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 精妙存储扩容兼容编译时使用 Sophisticated Storage `1.21.1-1.6.24.2256` 和 Sophisticated Core `1.21.1-1.5.44.2506` 的公开发行构件，两者均标注 `All Rights Reserved`。焓能学自有的 Mixin 将扩容加入原生单槽上限计算，通过 Minecraft 的附魔组件传递等级，并为储液罐和产物筛选提示提供中文。玩家按需单独安装两个依赖。 [Sophisticated Storage 发行构件](https://modrinth.com/mod/sophisticated-storage/version/Nvhhh8x5) · [Sophisticated Core 发行构件](https://modrinth.com/mod/sophisticated-core/version/rgBL8ySN)
 
 精妙背包兼容按 P3pp3rF1y 与 Ridanisaurus 的 Sophisticated Backpacks `1.21.1-3.26.23.2263` 核对。联合测试使用 Sophisticated Core `1.21.1-1.5.42.2496` 和 Sophisticated Storage `1.21.1-1.6.20.2239`，三份构件的 `META-INF/neoforge.mods.toml` 均标注 `All Rights Reserved`。MKE 独立实现物品标签与可选 Mixin，运行时读取已安装背包的物品组件并调用精妙核心的单槽上限接口。依赖由玩家另行安装。 [Sophisticated Backpacks 发行页](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks)
+
+## 0.1.3-rc.2 本地开发记录
+
+`multi_source_augment.png` 与 `bulk_ejection_augment.png` 为本项目独立绘制的 16×16 像素图案，沿用自有组件外框与配色。未提取 Thermal 或其他模组的美术素材。离心、热解两步路线和额外源方块加速由焓能学实现。设备形态和适用能力参考 Thermal Foundation 11.0.6.70 内嵌的 Thermal Core 11.0.6.24。
+
+紧凑型工业涡轮机按 Compact Mekanism Machines 0.2.0 发行构件的原生能量接口适配。Evolved Mekanism 1.3.0-fix3 的可选发电注册通过版本和资源来源核对。附属文件均只作独立运行依赖，焓能学未内置其二进制或修改其发行包。
+
+矿脉验证在单独测试服加载 [暮色森林 4.8.3281](https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest/files/7382493)、[天境 1.5.10](https://modrinth.com/mod/aether/version/K5X5qMwG)、Allthemodium 3.1.1、Deeper and Darker 1.4.1、Stellaris 1.4.25 和 AllTheOres 3.2.0 等模组。内置规则仅引用相关注册 ID。独立替换包只含焓能学的区域配置。
+
+## 0.1.3-rc.3 矿源轮盘
+
+手持模式直接接入 Mekanism 10.7.19.85 的 `IGenericRadialModeItem`、`RadialData` 与模式切换消息。焓能学图标使用自身的谐振器贴图，沉浸选项在运行时引用已安装模组提供的 `immersiveengineering:textures/item/drillhead_steel.png`。按 [Immersive Engineering 12.4.2-194](https://modrinth.com/mod/immersiveengineering/version/uNRARSH2) 的 `ExcavatorHandler`、`MineralWorldInfo`、`MineralVein`、`MineralMix` 和 `ExcavatorLogic` 核对功能。第三方类、源文件、图标和测试包均未复制进焓能学 JAR。
+
+## 0.1.3-rc.4 高阶工厂与配置卡
+
+核对本地 NeoForge 1.21.1 的 Mekanism 10.7.19.85、Mekanism Extras 1.4.1 和 Evolved Mekanism 1.3.0-fix3 的分级、安装器与熔炼工厂用料。使用焓能学自己的方块、菜单与模型模板，运行时引用对应附属的 `block/factory/front_led` 模型。未分发这些附属的模型和材质。Mekanism Card 2.4.2 的检查范围为内存卡的配置复制和单点、批量粘贴。GuideME 21.1.17 为测试依赖。上述附属的实现、资源和 JAR 均未打入本模组。
+
+## 0.1.3 无发电模块兼容
+
+核对 Mekanism Extras 1.4.1、1.4.2 的可选机组类和数据包声明，以及 Mekanism 10.7.19.85 的同步扫描行为。仅在对应机组不可用时对原包资源和扫描入口做条件处理，见 ADR-200。未复制原附属的实现或美术。

@@ -29,6 +29,10 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
         super(block, pos, state);
     }
 
+    protected final int factoryLines(int original) {
+        return HigherFactories.lines(getBlockHolder().value(), original);
+    }
+
     protected final void setupEnergyInput(IEnergyContainer energy) {
         var config = configComponent.setupInputConfig(TransmissionType.ENERGY, energy);
         for (var side : EnumUtils.SIDES) {
@@ -74,7 +78,9 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
 
     @Override
     public final boolean supportsProcessingFluidCapacity() {
-        return getFluidTanks(null).stream().anyMatch(tank -> tank instanceof AugmentableFluidTank);
+        var tanks = getFluidTanks(null);
+        return this instanceof MachineUpgrades.DeviceTankHost ? !tanks.isEmpty()
+                : tanks.stream().anyMatch(tank -> tank instanceof AugmentableFluidTank);
     }
 
     @Override
@@ -149,7 +155,11 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
         if (super.isConfigurationDataCompatible(type)) {
             return true;
         }
-        return switch (getConfigurationDataType()) {
+        return sameConfigurationFamily(getConfigurationDataType(), type);
+    }
+
+    public static boolean sameConfigurationFamily(Block target, Block type) {
+        return switch (target) {
             case ColdFormerBlocks.FormerBlock ignored -> type instanceof ColdFormerBlocks.FormerBlock;
             case FluidTransposerBlocks.TransposerBlock ignored -> type instanceof FluidTransposerBlocks.TransposerBlock;
             case FractionatorBlocks.FractionatorBlock ignored -> type instanceof FractionatorBlocks.FractionatorBlock;

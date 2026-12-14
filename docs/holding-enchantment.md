@@ -70,7 +70,7 @@ AE2 普通磁盘可经附魔台或铁砧获得扩容。默认扩容 IV 将 1k �
 
 对照 [NeoEcoAE 21.3.1 的普通盘注册](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/all/NEItems.java)、[MEGA 物品注册](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/integration/megacells/NEMegaItems.java)和[全能盘库存](https://github.com/DancingSnow0517/NeoECOAEExtension/blob/21.3.1/src/main/java/cn/dancingsnow/neoecoae/integration/ae2omnicells/ECOUniversalStorageCell.java)。按不同存储后端独立实现，未分发上游代码及材质。
 
-放置后的能量立方将整体组件与传输线圈计入容量，再计算扩容。能量立方物品的容量按原生档位和扩容计算，装在方块上的部件随物品搬运。MEK 安装器可带着附魔和存量逐级升档。工作台合成升档先迁移附魔再转移存量，目标容器装不下所有资源时暂缓合成。
+0.1.3-rc.4 起，能量立方放置后与物品形态都计入整体组件、线圈和扩容。容量、电池槽的输入输出速率、手持充放电和方块自动输出同步提高。MEK 安装器可带着附魔和存量逐级升档。工作台合成升档先迁移附魔与部件再转移存量，目标容器装不下所有资源时暂缓合成。见[能量立方倍率](energy-coils.md)。
 
 独立储罐在物品栏内也使用已安装的储罐部件。默认强化整合组件、对应介质的扩容增幅和扩容 IV 合计提供 9 倍原容量。服务端组件倍率设置作用于储罐部件，最终结果由介质的数值类型承载。
 

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "#mekenthalpy:higher_factories",
     "mekenthalpy:fractionator",
     "mekenthalpy:basic_fractionating_factory",
     "mekenthalpy:advanced_fractionating_factory",

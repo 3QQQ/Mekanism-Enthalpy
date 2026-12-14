@@ -534,7 +534,9 @@ public final class AddonPowerTest {
 
     @GameTest(template = "power", batch = "cubeCoils")
     public static void highTierCubesTransferTheConfiguredAmountOnTheirActualFaces(GameTestHelper test) {
-        checkCubeOutput(test, "mekanism:ultimate_energy_cube");
+        for (var name : List.of("basic", "advanced", "elite", "ultimate")) {
+            checkCubeOutput(test, "mekanism:" + name + "_energy_cube");
+        }
         for (var family : CubeFamily.values()) {
             if (ModList.get().isLoaded(family.namespace)) {
                 for (String tier : family.tiers) {
@@ -568,14 +570,17 @@ public final class AddonPowerTest {
         component(test, source, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack());
         augment(test, source, 0, EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.toStack());
         long expanded = MathUtils.multiplyClamped(capacity, 9);
-        test.assertTrue(energy.getMaxEnergy() == expanded && energy.extract(Long.MAX_VALUE, Action.SIMULATE, AutomationType.INTERNAL) == baseRate * 2,
+        long offered = baseRate * 10;
+        test.assertTrue(energy.insert(offered, Action.SIMULATE, AutomationType.INTERNAL) == baseRate
+                && energy.getEnergy() == capacity - baseRate, "Battery input limit mismatch for " + id);
+        test.assertTrue(energy.getMaxEnergy() == expanded && energy.extract(Long.MAX_VALUE, Action.SIMULATE, AutomationType.INTERNAL) == baseRate * 9,
                 "Expanded capacity and battery transfer mismatch for " + id);
         energy.setEnergy(expanded);
         tick(test, source);
-        test.assertTrue(target.getEnergy() == baseRate * 3 && energy.getEnergy() == expanded - baseRate * 2,
+        test.assertTrue(target.getEnergy() == baseRate * 10 && energy.getEnergy() == expanded - baseRate * 9,
                 "The actual ejection budget and received energy must match the coil on " + id);
         var preview = MachineAugmentPreview.capture(source);
-        test.assertTrue(preview.mode() == MachineAugmentPreview.Mode.ENERGY_CUBE && preview.capacity() == 9_000 && preview.usage() == 2_000,
+        test.assertTrue(preview.mode() == MachineAugmentPreview.Mode.ENERGY_CUBE && preview.capacity() == 9_000 && preview.usage() == 9_000,
                 "The cube's component window must report real capacity and transfer multipliers");
         MachineUpgrades.removeAugment(source, 0);
         long reserve = energy.getEnergy();
@@ -583,7 +588,7 @@ public final class AddonPowerTest {
                         && energy.extract(19, Action.EXECUTE, AutomationType.MANUAL) == 19 && energy.getEnergy() == reserve - 19,
                 "Discharging above the downgraded capacity must preserve the exact remainder");
         LogUtils.getLogger().info("MKE_CUBE_PORT_OK {} native_j={} expanded_j={} native_j_per_tick={} coil_j_per_tick={}",
-                id, capacity, expanded, baseRate, baseRate * 2);
+                id, capacity, expanded, baseRate, baseRate * 9);
     }
 
     @GameTest(template = "power", batch = "cubeTiers")
@@ -618,6 +623,7 @@ public final class AddonPowerTest {
         long charge = 2_300_000_123L;
         MekanismMachineSupport.energy(source).setEnergy(charge);
         for (String tier : family.tiers) {
+            ItemStack crafted = ItemStack.EMPTY;
             if (installer) {
                 var tool = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(family.id(tier, "_tier_installer"))).orElseThrow().getDefaultInstance();
                 source = (TileEntityMekanism) NativeStorageHoldingTest.upgrade(test, operator, pos, tool);
@@ -636,6 +642,7 @@ public final class AddonPowerTest {
                 var next = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value().assemble(grid, level.registryAccess());
                 test.assertTrue(!next.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(holding, next) == 4
                                 && StorageUtils.getEnergyContainer(next, 0).getEnergy() == charge, "The actual workbench output must carry Holding and charge");
+                crafted = InnovationEquipmentTest.reload(test, next.copy());
                 source = (TileEntityMekanism) NativeStorageHoldingTest.place(test, player, pos, next);
             }
             var id = BuiltInRegistries.BLOCK.getKey(source.getBlockState().getBlock());
@@ -655,6 +662,20 @@ public final class AddonPowerTest {
             long expected = MathUtils.multiplyClamped(((AugmentableEnergyBuffer) restored).nativeCapacity(), 9 * 3);
             test.assertTrue(restored.getMaxEnergy() == expected,
                     "Capacity changed on " + id + " expected=" + expected + " restored=" + restored.getMaxEnergy());
+            // The default tiers all discharge their native buffer in 1,000 ticks.
+            long rate = expected / 1_000;
+            var display = MachineAugmentPreview.capture(source);
+            test.assertTrue(display.capacity() == 27_000 && display.usage() == 27_000
+                    && restored.extract(2 * rate, Action.SIMULATE, AutomationType.INTERNAL) == rate
+                    && restored.insert(2 * rate, Action.SIMULATE, AutomationType.INTERNAL) == rate,
+                    "Holding plus installed parts must scale both ports and their preview on " + id);
+            if (!crafted.isEmpty()) {
+                var battery = StorageUtils.getEnergyContainer(crafted, 0);
+                test.assertTrue(battery.getMaxEnergy() == expected
+                        && battery.extract(2 * rate, Action.EXECUTE, AutomationType.EXTERNAL) == rate
+                        && battery.insert(2 * rate, Action.EXECUTE, AutomationType.EXTERNAL) == rate
+                        && battery.getEnergy() == charge, "Carry both finite transfer budgets through crafting and readback on " + id);
+            }
         }
         LogUtils.getLogger().info("MKE_CUBE_UPGRADE_OK {} path={} tiers={} joules={} holding=4", family.namespace, installer ? "installer" : "crafting", family.tiers.size(), charge);
     }

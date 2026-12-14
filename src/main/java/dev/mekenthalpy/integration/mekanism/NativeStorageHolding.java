@@ -85,7 +85,7 @@ public final class NativeStorageHolding {
 
     public static boolean hasContentCapacity(Item item) {
         var kind = kind(item);
-        return kind == Kind.FLUID || kind == Kind.CHEMICAL || kind == Kind.BIN;
+        return kind != null;
     }
 
     @Nullable

@@ -280,7 +280,8 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         SILK_EFFICIENCY("silk_efficiency"),
         REMOTE_EFFICIENCY("remote_efficiency"),
         PARALLEL_MINING("parallel_mining"),
-        VEIN_CONSERVATION("vein_conservation");
+        VEIN_CONSERVATION("vein_conservation"),
+        MULTI_SOURCE("multi_source");
 
         private static final Codec<Specialization> CODEC = StringRepresentable.fromEnum(Specialization::values);
         private final String id;
@@ -328,7 +329,8 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
     }
 
     record NativeGeneration(Optional<BigDecimal> gasBurnRateMultiplier, Optional<BigDecimal> renewableGenerationMultiplier,
-                            Optional<BigDecimal> moonlightGenerationMultiplier, Optional<BigDecimal> generatorEfficiencyMultiplier) {
+                            Optional<BigDecimal> moonlightGenerationMultiplier, Optional<BigDecimal> generatorEfficiencyMultiplier,
+                            Optional<BigDecimal> sourceRateBonus) {
         private static final MapCodec<NativeGeneration> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
                 Codec.doubleRange(1, 4).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("gas_burn_rate_multiplier").forGetter(NativeGeneration::gasBurnRateMultiplier),
@@ -337,7 +339,9 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 Codec.doubleRange(0, 1).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .optionalFieldOf("moonlight_generation_multiplier").forGetter(NativeGeneration::moonlightGenerationMultiplier),
                 Codec.doubleRange(1, 1.5).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
-                        .optionalFieldOf("generator_efficiency_multiplier").forGetter(NativeGeneration::generatorEfficiencyMultiplier)
+                        .optionalFieldOf("generator_efficiency_multiplier").forGetter(NativeGeneration::generatorEfficiencyMultiplier),
+                Codec.doubleRange(0.01, 1).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
+                        .optionalFieldOf("source_rate_bonus").forGetter(NativeGeneration::sourceRateBonus)
         ).apply(builder, NativeGeneration::new));
     }
 
@@ -505,6 +509,10 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             }
             if ((effect == Specialization.MOONLIGHT_GENERATION) != nativeGeneration.moonlightGenerationMultiplier().isPresent()) {
                 return DataResult.error(() -> "moonlight_generation_multiplier is required only for moonlight_generation");
+            }
+            if ((effect == Specialization.MULTI_SOURCE) != nativeGeneration.sourceRateBonus().isPresent()
+                    || effect == Specialization.MULTI_SOURCE && augment.maxPerMachine != 1) {
+                return DataResult.error(() -> "Only multi_source accepts source_rate_bonus and it requires a single copy");
             }
             if ((effect == Specialization.GENERATOR_THROTTLE) != augment.installRules.throttleMinimumRate().isPresent()) {
                 return DataResult.error(() -> "throttle_minimum_rate is required only for generator_throttle");

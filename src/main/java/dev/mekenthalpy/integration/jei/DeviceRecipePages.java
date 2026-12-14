@@ -49,7 +49,7 @@ final class DeviceRecipePages {
             var page = new RecipePage.Builder(entry.id()).condition(new FluidStack(Fluids.LAVA, 1_000), text("lava_source"));
             blockCondition(page, rule.adjacent().value(), text("adjacent_coolant"));
             rule.below().ifPresent(floor -> blockCondition(page, floor.value(), text("below_device")));
-            page.output(rule.result()).line("interval", rule.ticks()).addTo(pages);
+            page.output(rule.result()).line("interval", rule.ticks()).line("extra_lava").addTo(pages);
         }
     }
 
@@ -57,7 +57,7 @@ final class DeviceRecipePages {
         new RecipePage.Builder(id("water_accumulating/sources"))
                 .condition(new FluidStack(Fluids.WATER, 1_000), text("two_water_sources"))
                 .output(new FluidStack(Fluids.WATER, EnvironmentalGeneratorTile.WATER_PER_TICK))
-                .line("water_rate", EnvironmentalGeneratorTile.WATER_PER_TICK).addTo(pages);
+                .line("water_rate", EnvironmentalGeneratorTile.WATER_PER_TICK).line("extra_water").addTo(pages);
     }
 
     static void hive(Level level, List<RecipePage> pages) {

@@ -43,6 +43,7 @@ import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.WetSieveBlocks;
 import dev.mekenthalpy.recipe.AdaptiveProcessingRule;
 import dev.mekenthalpy.recipe.BulkBrewingRecipe;
@@ -153,6 +154,7 @@ public final class Enthalpy {
         SolidProcessingRecipe.register(modBus);
         BulkBrewingRecipe.register(modBus);
         SolidProcessorBlocks.register(modBus);
+        HigherFactories.register(modBus);
         DynamoFuelRecipe.register(modBus);
         FluidDynamoFuelRecipe.register(modBus);
         CombustionDynamoBlocks.register(modBus);

@@ -50,6 +50,9 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
 
     protected final boolean factory;
     private final int lines;
+    private float scale = 1;
+    private int layoutWidth;
+    private int layoutHeight;
     private final FactoryGridLayout layout;
     private final List<Component> fluidTitles = new ArrayList<>();
 
@@ -70,20 +73,82 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
 
     @Override
     protected void init() {
-        super.init();
+        // Keep native slot coordinates and one uninterrupted row. Shrink only this screen
+        // when an addon tier plus its two banks of tabs would extend past the viewport.
+        int screenWidth = width;
+        int screenHeight = height;
+        scale = lines <= 9 ? 1 : Math.min(1, Math.min(width / (imageWidth + 58F), height / (imageHeight + 8F)));
+        layoutWidth = (int) (screenWidth / scale);
+        layoutHeight = (int) (screenHeight / scale);
+        try {
+            width = layoutWidth;
+            height = layoutHeight;
+            super.init();
+        } finally {
+            width = screenWidth;
+            height = screenHeight;
+        }
         if (factory) {
             // JEI keeps its lower corner buttons even when the item list no longer fits.
-            boolean avoidFooter = ModList.get().isLoaded("jei") && getGuiLeft() < JEI_CORNER_WIDTH + 26;
+            boolean avoidFooter = ModList.get().isLoaded("jei") && getGuiLeft() * scale < JEI_CORNER_WIDTH + 26;
             for (var child : children()) {
                 if (child instanceof GuiElement tab && (tab instanceof GuiEnergyTab || tab instanceof GuiRedstoneControlTab)) {
                     int y = imageHeight - LOWER_TAB_INSET;
                     if (avoidFooter) {
-                        y = Math.min(y, height - getGuiTop() - JEI_FOOTER_HEIGHT - tab.getHeight());
+                        y = Math.min(y, layoutHeight - getGuiTop() - (int) Math.ceil(JEI_FOOTER_HEIGHT / scale) - tab.getHeight());
                     }
                     tab.move(0, y - tab.getRelativeY());
                 }
             }
         }
+    }
+
+    public final float panelScale() {
+        return scale;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (scale == 1) {
+            super.render(graphics, mouseX, mouseY, partialTick);
+            return;
+        }
+        graphics.pose().pushPose();
+        graphics.pose().scale(scale, scale, 1);
+        try {
+            super.render(graphics, (int) (mouseX / scale), (int) (mouseY / scale), partialTick);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    @Override
+    public void renderTransparentBackground(GuiGraphics graphics) {
+        // The world dimmer covers the physical viewport, independently of panel size.
+        graphics.pose().pushPose();
+        graphics.pose().scale(1 / scale, 1 / scale, 1);
+        super.renderTransparentBackground(graphics);
+        graphics.pose().popPose();
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        return super.mouseClicked(x / scale, y / scale, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        return super.mouseReleased(x / scale, y / scale, button);
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        super.mouseMoved(x / scale, y / scale);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        return super.mouseScrolled(x / scale, y / scale, dx, dy);
     }
 
     @Override
@@ -100,7 +165,7 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        boolean handled = super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        boolean handled = super.mouseDragged(mouseX / scale, mouseY / scale, button, deltaX / scale, deltaY / scale);
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && getFocused() instanceof GuiWindow window && window.isDragging()) {
             fitWindowToScreen(window);
         }
@@ -119,8 +184,8 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
             right = Math.max(right, area.getX() + area.getWidth());
             bottom = Math.max(bottom, area.getY() + area.getHeight());
         }
-        int x = viewportShift(left, right, width);
-        int y = viewportShift(top, bottom, height);
+        int x = viewportShift(left, right, layoutWidth);
+        int y = viewportShift(top, bottom, layoutHeight);
         if (x != 0 || y != 0) {
             window.move(x, y);
         }

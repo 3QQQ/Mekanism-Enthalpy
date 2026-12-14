@@ -4,12 +4,19 @@ def groups = [
         generators: ['mekanismgenerators'],
         extended: ['mekanism_extras', 'evolvedmekanism', 'igleelib', 'mekmm', 'mekanismadvancedgenerators', 'mekanismgizmo',
                    'compactmekanismmachines', 'compactmekanismmachinesplus', 'compactfusionhepheastusedition', 'bfr'],
+        extras: ['mekanism_extras'],
+        evolved: ['evolvedmekanism', 'igleelib'],
+        cards: ['mekanism_card', 'guideme'],
         ejection: ['bigstacks', 'evolvedmekanism', 'igleelib'],
         storage: ['sophisticatedcore', 'sophisticatedstorage'],
         reload: ['alltheores', 'almostunified', 'mekanism_extras', 'forgebound', 'forgebound_metallurgy', 'productivemetalworks']
 ]
 def suites = [
         generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
+        factoryOnly: [namespace: 'mekenthalpyfactoryqa', groups: ['extras', 'evolved'], excluded: groups.generators],
+        extras: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extras'], excluded: groups.evolved],
+        evolved: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'evolved'], excluded: groups.extras],
+        cards: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extras', 'evolved', 'cards']],
         extended: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extended']],
         ejection: [namespace: 'mekenthalpyejectqa', groups: ['ejection'], excluded: groups.storage],
         storage: [namespace: 'mekenthalpyejectqa', groups: ['ejection', 'storage']],
@@ -21,8 +28,10 @@ if (suite == null) {
 }
 def directory = file("run/machine-checks/${profile}")
 for (String groupName : suite.groups) {
-    def folder = file("run/machine-deps/${groupName}")
-    def jars = fileTree(folder) { include '*.jar' }
+    def isolated = [extras: ['mekanism_extras-*.jar'], evolved: ['evolved-*.jar', 'igleelib-*.jar']][groupName]
+    def folder = file("run/machine-deps/${isolated ? 'extended' : groupName}")
+    def jars = groupName == 'extras' && project.hasProperty('extrasTestJar')
+            ? files(project.property('extrasTestJar')) : fileTree(folder) { include(isolated ?: ['*.jar']) }
     if (jars.isEmpty()) {
         throw new GradleException("Missing local test JARs in ${folder}. Required mods: ${groups[groupName]}")
     }
@@ -55,6 +64,13 @@ tasks.named('runPhase2GameTestServer') { task ->
         }
     }
 }
+if (profile == 'factoryOnly') {
+    tasks.named('processGameTestResources', ProcessResources) {
+        from('src/gameTest/resources/data/mekenthalpypowerqa/structure/power.nbt') {
+            into 'data/mekenthalpyfactoryqa/structure'
+        }
+    }
+}
 if (profile == 'reload') {
     sourceSets.gameTest.java.srcDir('src/gameTest/machine/reload')
     tasks.named('processGameTestResources', ProcessResources) {
@@ -62,9 +78,9 @@ if (profile == 'reload') {
             into 'data/mekenthalpyreloadqa/structure'
         }
     }
-    tasks.named('runPhase2GameTestServer') {
+    tasks.named('runPhase2GameTestServer') { task ->
         doFirst {
-            def config = new File(directory, 'config/almostunified/unification/materials.json')
+            def config = new File(task.gameDirectory.get().asFile, 'config/almostunified/unification/materials.json')
             if (!config.exists()) {
                 config.parentFile.mkdirs()
                 config.setText('''{
@@ -76,9 +92,9 @@ if (profile == 'reload') {
         }
     }
 } else if (suite.groups.contains('ejection')) {
-    tasks.named('runPhase2GameTestServer') {
+    tasks.named('runPhase2GameTestServer') { task ->
         doFirst {
-            def config = new File(directory, 'config/bigstacks-common.toml')
+            def config = new File(task.gameDirectory.get().asFile, 'config/bigstacks-common.toml')
             if (!config.exists()) {
                 config.parentFile.mkdirs()
                 config.setText('globalMaxStack = 1024\nonlyIncrease = true\n', 'UTF-8')

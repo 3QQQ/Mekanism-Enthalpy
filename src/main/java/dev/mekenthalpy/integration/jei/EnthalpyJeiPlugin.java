@@ -72,7 +72,11 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
             outsideLeft = Math.min(outsideLeft, area.getX());
             outsideRight = Math.max(outsideRight, area.getX() + area.getWidth());
         }
-        return new FactoryGuiProperties(screen.getClass(), outsideLeft, y, outsideRight - outsideLeft, height, screen.width, screen.height);
+        float scale = screen.panelScale();
+        int left = (int) Math.floor(outsideLeft * scale);
+        int top = (int) Math.floor(y * scale);
+        return new FactoryGuiProperties(screen.getClass(), left, top, (int) Math.ceil(outsideRight * scale) - left,
+                (int) Math.ceil((y + height) * scale) - top, screen.width, screen.height);
     }
 
     @Override

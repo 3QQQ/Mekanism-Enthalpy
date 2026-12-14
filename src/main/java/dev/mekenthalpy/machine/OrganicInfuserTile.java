@@ -111,7 +111,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper holder = FluidTankHelper.forSideWithConfig(this);
-        int count = ((OrganicInfuserBlocks.InfuserBlock) getBlockHolder().value()).variant().lines();
+        int count = factoryLines(((OrganicInfuserBlocks.InfuserBlock) getBlockHolder().value()).variant().lines());
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
             allocated.add(new Line(holder.addTank(AugmentableFluidTank.input(this, OrganicInfusingRecipe.TANK_CAPACITY, this::acceptsLiquid, listener))));

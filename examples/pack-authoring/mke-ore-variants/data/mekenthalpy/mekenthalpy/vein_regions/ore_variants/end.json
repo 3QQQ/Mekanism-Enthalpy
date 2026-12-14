@@ -1,0 +1,8 @@
+{
+  "dimension": "minecraft:the_end",
+  "priority": -95,
+  "provider": "mke",
+  "requires_mod": "alltheores",
+  "allow_variants": true,
+  "legacy_rich_capacity": 120
+}

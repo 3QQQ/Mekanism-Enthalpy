@@ -84,6 +84,9 @@ public final class WetSieveBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, WetSieveTile::new, type -> new SieveBlock(type, this));
+            }
         }
 
         public SieveBlock block() {

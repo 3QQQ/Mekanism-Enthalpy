@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#c:storage_blocks/lumium"
+  ],
+  "remove": [
+    "mekenthalpy:lumium_block"
+  ]
+}

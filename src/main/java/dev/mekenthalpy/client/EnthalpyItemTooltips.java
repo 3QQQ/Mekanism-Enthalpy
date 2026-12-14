@@ -2,6 +2,9 @@ package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.mekanism.EnthalpyEnergyDisplay;
+import dev.mekenthalpy.machine.HigherFactories;
+import dev.mekenthalpy.miner.VeinResonatorItem;
+import dev.mekenthalpy.miner.VirtualMining;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.UpgradeTooltips;
 import java.util.List;
@@ -61,6 +64,10 @@ public final class EnthalpyItemTooltips {
             }
             return;
         }
+        if (stack.getItem() instanceof VeinResonatorItem) {
+            lines.add(VirtualMining.text("cycle_hint", MekanismKeyHandler.handModeSwitchKey.getTranslatedKeyMessage())
+                    .withStyle(ChatFormatting.AQUA));
+        }
         var upgrade = UpgradeTooltips.details(stack);
         if (!upgrade.isEmpty()) {
             if (details) {
@@ -78,7 +85,10 @@ public final class EnthalpyItemTooltips {
 
     private static void addMachineDetails(Block block, ItemStack stack, List<Component> lines) {
         var tier = Attribute.get(block, AttributeTier.class);
-        if (tier != null && tier.tier() instanceof FactoryTier factory) {
+        var higher = HigherFactories.extension(block);
+        if (higher != null) {
+            lines.add(info("lanes", higher.tier().lines()));
+        } else if (tier != null && tier.tier() instanceof FactoryTier factory) {
             lines.add(info("lanes", factory.processes));
         }
         var energy = Attribute.get(block, AttributeEnergy.class);

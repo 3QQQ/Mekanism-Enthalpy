@@ -41,6 +41,7 @@ abstract class DigitalMinerConfigMixin extends GuiFilterHolder<MinerFilter<?>, T
         if (!mekenthalpy$veinLayout) return;
         addRenderableWidget(VeinControls.info(this, state::client, true));
         int menuId = getMenu().containerId;
+        addRenderableWidget(VeinControls.choice(this, menuId, state::client, 19, Action.SOURCE));
         addRenderableWidget(VeinControls.choice(this, menuId, state::client, 71, Action.LAYER));
         addRenderableWidget(VeinControls.choice(this, menuId, state::client, 92, Action.SELECT));
         addRenderableWidget(VeinControls.choice(this, menuId, state::client, 92, Action.READ_CORE));
@@ -62,16 +63,19 @@ abstract class DigitalMinerConfigMixin extends GuiFilterHolder<MinerFilter<?>, T
         super.drawForegroundText(graphics, mouseX, mouseY);
         renderTitleTextWithOffset(graphics, 14);
         var v = MinerBridge.of(getMenu().getTileEntity()).client();
-        drawScreenText(graphics, MekanismLang.FILTER_COUNT.translate(getFilterManager().count()), 5);
-        drawScreenText(graphics, v.deposit(), 18);
-        drawScreenText(graphics, v.stock(), 30);
+        if (!v.source().switchable() || v.remote()) {
+            drawScreenText(graphics, VirtualMining.text(v.source().bound() ? "fixed_source" : "source", v.source().title()), 5);
+        }
+        drawScreenText(graphics, v.outsideRange() ? VirtualMining.text("local_distance").withStyle(net.minecraft.ChatFormatting.RED) : v.deposit(), 21);
+        drawScreenText(graphics, v.outsideRange() ? v.rangeDetails() : v.stock(), 32);
         var price = EnergyDisplay.of(v.energy()).getTextComponent();
-        drawScreenText(graphics, v.energy() == 0 || !"idle".equals(v.status()) ? VirtualMining.text(v.status())
+        if (!v.outsideRange()) drawScreenText(graphics, v.energy() == 0 || !"idle".equals(v.status()) ? VirtualMining.text(v.status())
                 : v.effects().batches() > 1 ? VirtualMining.text("cycle_quote", v.effects().batches(), price)
-                : VirtualMining.text(v.ie() ? "per_bucket" : "per_batch", price), 42);
-        if (v.ie()) {
-            drawScreenText(graphics, VirtualMining.text("bucket"), 59);
+                : VirtualMining.text(v.ie() ? "per_bucket" : "per_batch", price), 43);
+        if (v.ie() && !v.outsideRange()) {
+            drawScreenText(graphics, VirtualMining.text(v.source().minerals().size() > 1 ? "mix_mode" : "bucket"), 59);
             if (v.remote()) drawScreenText(graphics, VirtualMining.text("remote"), 80);
+            else if (v.source().bound() || v.source().regional()) drawScreenText(graphics, VirtualMining.text(v.source().bound() ? "local" : "area"), 80);
         }
         drawScreenText(graphics, MekanismLang.MINER_INVERSE.translate(), 36, 102);
         ci.cancel();

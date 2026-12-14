@@ -12,21 +12,29 @@ import dev.mekenthalpy.machine.SolidProcessorBlocks.Variant;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.machine.WetSieveBlocks;
 import dev.mekenthalpy.machine.WetSieveTile;
+import dev.mekenthalpy.menu.MachineAugmentPreview;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
+import mekanism.common.registries.MekanismItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("mekenthalpytest")
 @PrefixGameTestTemplate(false)
@@ -274,6 +282,195 @@ public final class ProcessingAugmentTest {
                                 && infuser.energy().getEnergy() == 0 && infuser.liquid().isEmpty(),
                         "One paid root must fill the last available space, with any excess discarded");
                 test.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "processingAugments", timeoutTicks = 230)
+    public static void growingSaltKeepsASeedAndExportsOnlyTheSurplus(GameTestHelper test) {
+        test.setBlock(MACHINE, Variant.BASIC_CRYSTALLIZING.block());
+        SolidProcessorTile tile = test.getBlockEntity(MACHINE);
+        tile.setSorting(false);
+        equip(test, tile, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack());
+        var slots = tile.getInventorySlots(null);
+        for (int index : new int[]{0, 3, 5}) slots.get(index).setStack(MekanismItems.SALT.asStack());
+        slots.get(1).setStack(MekanismItems.SALT.asStack(63));
+        slots.get(4).setStack(MekanismItems.SALT.asStack(64));
+        tile.liquid().setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(1_500));
+        tile.energy().setEnergy(10_800);
+        int duration = MachineUpgrades.stats(tile).processingTicks(60);
+        test.runAfterDelay(12, () -> {
+            test.assertTrue(tile.progressTicks(0) > 0 && tile.progressTicks(1) == 0 && tile.progressTicks(2) > 0,
+                    "A single free output fits the surplus, a full output must not pay");
+            var saved = restore(test, tile, SolidProcessorTile.class);
+            test.runAfterDelay(2 * duration, () -> {
+                var current = saved.getInventorySlots(null);
+                for (int index : new int[]{0, 3, 5}) {
+                    test.assertTrue(ItemStack.matches(current.get(index).getStack(), MekanismItems.SALT.asStack()),
+                            "One unchanged crystal seed per line after reload");
+                }
+                test.assertTrue(saved.energy().isEmpty() && saved.liquid().isEmpty()
+                                && current.get(1).getCount() == 64 && current.get(4).getCount() == 64 && current.get(6).getCount() == 2,
+                        "Three paid batches, three new salt in independent outputs");
+                test.assertTrue(MachineUpgrades.removeAugment(saved, 0).is(EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.get()),
+                        "Take back the cyclical part");
+                current.get(4).setStack(ItemStack.EMPTY);
+                current.get(6).setStack(MekanismItems.SALT.asStack(64));
+                saved.liquid().setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(500));
+                saved.energy().setEnergy(3_600);
+                test.runAfterDelay(duration + 4, () -> {
+                    test.assertTrue(current.get(3).isEmpty() && current.get(4).getCount() == 2
+                                    && saved.liquid().isEmpty() && saved.energy().isEmpty(),
+                            "Without the augment the original recipe consumes the seed and delivers both items");
+                    test.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "processingAugments")
+    public static void cycleSupportFollowsAvailableRecipes(GameTestHelper test) {
+        for (var variant : java.util.List.of(Variant.CENTRIFUGE, Variant.BASIC_CENTRIFUGING, Variant.PYROLYZER,
+                Variant.BASIC_PYROLYZING, Variant.CRYSTALLIZER, Variant.PRESS)) {
+            test.setBlock(MACHINE, variant.block());
+            SolidProcessorTile tile = test.getBlockEntity(MACHINE);
+            equip(test, tile, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack());
+            var preview = MachineAugmentPreview.capture(tile);
+            test.assertTrue(preview.activeMask() == 1 && preview.standbyMask() == 0,
+                    "Built-in routes must activate the cycle indicator on " + variant);
+            test.assertTrue(MachineUpgrades.removeAugment(tile, 0).is(EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.get()),
+                    "Return the active module once");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "linkedProcessing", timeoutTicks = 220)
+    public static void rootsCycleUsesSeparatePricesAndCanFinishOnePaidPairAfterRemoval(GameTestHelper test) {
+        test.setBlock(MACHINE, Variant.CENTRIFUGE.block());
+        SolidProcessorTile tile = test.getBlockEntity(MACHINE);
+        equip(test, tile, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack());
+        var slots = tile.getInventorySlots(null);
+        slots.getFirst().setStack(new ItemStack(Items.MUDDY_MANGROVE_ROOTS, 3));
+        slots.get(2).setStack(new ItemStack(Items.MANGROVE_ROOTS, 64));
+        tile.energy().setEnergy(4_000);
+        test.runAfterDelay(5, () -> {
+            test.assertTrue(tile.energy().getEnergy() == 4_000 && tile.progressTicks(0) == 0, "Do not start with a full root outlet");
+            slots.get(2).setStack(ItemStack.EMPTY);
+            test.runAfterDelay(46, () -> {
+                var saved = restore(test, tile, SolidProcessorTile.class);
+                var inv = saved.getInventorySlots(null);
+                test.assertTrue(saved.energy().isEmpty() && saved.progressTicks(0) > 0 && inv.get(0).getCount() == 3
+                                && inv.get(1).isEmpty() && inv.get(2).isEmpty() && saved.liquid().isEmpty(),
+                        "The first 4,000 J cannot expose a half-finished order");
+                MachineUpgrades.removeAugment(saved, 0);
+                saved.energy().setEnergy(4_800);
+                test.runAfterDelay(30, () -> {
+                    test.assertTrue(saved.energy().getEnergy() == 4_000 && inv.get(0).getCount() == 2
+                                    && ItemStack.matches(inv.get(1).getStack(), new ItemStack(Items.DIRT))
+                                    && ItemStack.matches(inv.get(2).getStack(), new ItemStack(Items.MANGROVE_ROOTS))
+                                    && FluidStack.matches(saved.liquid().getFluid(), new FluidStack(Fluids.WATER, 125)),
+                            "After removal finish the paid 800 J step exactly once, then stop at the incompatible dirt output");
+                    inv.get(1).setStack(ItemStack.EMPTY);
+                    test.runAfterDelay(47, () -> {
+                        test.assertTrue(saved.energy().isEmpty() && inv.get(0).getCount() == 1 && inv.get(1).getStack().is(Items.MUD)
+                                        && inv.get(2).getCount() == 2 && saved.liquid().getFluidAmount() == 125,
+                                "No second cycle without the augment");
+                        test.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "linkedProcessing", timeoutTicks = 165)
+    public static void installingCyclesOnAStaggeredFactoryFinishesOnlyTheOldPaidLane(GameTestHelper test) {
+        test.setBlock(MACHINE, Variant.BASIC_CENTRIFUGING.block());
+        SolidProcessorTile factory = test.getBlockEntity(MACHINE);
+        factory.setSorting(false);
+        test.assertTrue(MachineUpgrades.installComponent(factory, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
+                == InstallResult.INSTALLED, "Install the integral before the first order");
+        var slots = factory.getInventorySlots(null);
+        slots.get(0).setStack(new ItemStack(Items.MUDDY_MANGROVE_ROOTS, 2));
+        factory.energy().setEnergy(500);
+        test.runAfterDelay(8, () -> {
+            test.assertTrue(factory.progressTicks(0) > 0 && factory.energy().isEmpty(), "The first lane should carry paid work");
+            test.assertTrue(MachineUpgrades.installAugment(factory, 0, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack())
+                    == InstallResult.INSTALLED, "Install the cycle mid-order");
+            slots.get(4).setStack(new ItemStack(Items.MUDDY_MANGROVE_ROOTS, 2));
+            factory.energy().setEnergy(3_500 + 4_800);
+            test.runAfterDelay(5, () -> {
+                test.assertTrue(factory.progressTicks(1) == 0, "A new lane must not prolong a retired single-stage plan");
+                test.runAfterDelay(100, () -> {
+                    test.assertTrue(factory.energy().isEmpty() && slots.get(0).getCount() == 1 && slots.get(4).getCount() == 1
+                            && ItemStack.matches(slots.get(1).getStack(), new ItemStack(Items.MUD))
+                            && ItemStack.matches(slots.get(5).getStack(), new ItemStack(Items.DIRT))
+                            && slots.get(2).getCount() == 1 && slots.get(6).getCount() == 1
+                            && FluidStack.matches(factory.liquid().getFluid(), new FluidStack(Fluids.WATER, 125)),
+                            "Close the first single order once and deliver the next eligible pair from the other line");
+                    test.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "linkedProcessing", timeoutTicks = 275)
+    @SuppressWarnings("removal")
+    public static void pyrolysisLinksKeepSharedOilSpaceAndIndependentTarRollsAcrossTierChange(GameTestHelper test) {
+        test.setBlock(MACHINE, Variant.BASIC_PYROLYZING.block());
+        SolidProcessorTile factory = test.getBlockEntity(MACHINE);
+        equip(test, factory, EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.toStack());
+        factory.setSorting(false);
+        var slots = factory.getInventorySlots(null);
+        for (int index : new int[]{0, 3, 5}) slots.get(index).setStack(stack("mekenthalpy:oil_red_sand", 2));
+        slots.get(4).setStack(new ItemStack(Items.STONE, 64));
+        factory.liquid().setStack(EnthalpyFluids.HEAVY_OIL.asStack(factory.liquid().getCapacity() - 74));
+        factory.energy().setEnergy(12_000);
+        test.runAfterDelay(7, () -> {
+            test.assertTrue(factory.energy().getEnergy() == 12_000 && factory.progressTicks(0) == 0,
+                    "A 74 mB gap cannot start either stage of a 75 mB job");
+            factory.liquid().setStack(FluidStack.EMPTY);
+            test.runAfterDelay(67, () -> {
+                var reg = test.getLevel().registryAccess();
+                var oldWork = factory.saveWithoutMetadata(reg).getCompound(SOLID_WORK).getList("lines", Tag.TAG_COMPOUND);
+                int tar = 0;
+                for (int i : new int[]{0, 2}) {
+                    var state = oldWork.getCompound(i);
+                    int[] draw = state.getIntArray("item_sample");
+                    test.assertTrue(draw.length == 3 && state.getInt("progress") == state.getInt("second_start")
+                                    && state.getInt("progress") > 0, "Each unblocked line reached its second stage");
+                    tar += draw[2];
+                }
+                int expected = tar;
+                test.assertTrue(factory.energy().isEmpty() && factory.liquid().isEmpty() && slots.get(1).isEmpty() && slots.get(6).isEmpty(),
+                        "Neither the coke nor the heavy oil is committed early");
+                var pos = factory.getBlockPos();
+                var player = test.makeMockServerPlayerInLevel();
+                NetworkRegistry.configureMockConnection(player.connection.getConnection());
+                try {
+                    player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2);
+                    var installer = MekanismItems.ADVANCED_TIER_INSTALLER.asStack();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, installer);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+                    test.assertTrue(installer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()
+                                    && test.getLevel().getBlockState(pos).is(Variant.ADVANCED_PYROLYZING.block()), "Upgrade paid factory");
+                } finally {
+                    test.getLevel().getServer().getPlayerList().remove(player);
+                }
+                var advanced = restore(test, (SolidProcessorTile) test.getLevel().getBlockEntity(pos), SolidProcessorTile.class);
+                var inv = advanced.getInventorySlots(null);
+                test.assertTrue(advanced.progressTicks(1) == 0 && inv.get(3).getCount() == 2 && inv.get(4).getCount() == 64
+                                && MachineUpgrades.augment(advanced, 0).is(EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.get()),
+                        "Upgrade preserves module, remaining inputs and the blocked line");
+                advanced.energy().setEnergy(8_000);
+                test.runAfterDelay(47, () -> {
+                    test.assertTrue(advanced.energy().isEmpty() && inv.get(0).getCount() == 1 && inv.get(5).getCount() == 1
+                                    && inv.get(1).getStack().is(stack("mekenthalpy:coal_coke", 1).getItem()) && inv.get(6).getStack().is(stack("mekenthalpy:coal_coke", 1).getItem())
+                                    && inv.get(1).getCount() == 1 && inv.get(6).getCount() == 1 && inv.getLast().getCount() == expected
+                                    && (expected == 0 || inv.getLast().getStack().is(stack("mekenthalpy:tar", 1).getItem()))
+                                    && FluidStack.matches(advanced.liquid().getFluid(), EnthalpyFluids.HEAVY_OIL.asStack(150)),
+                            "Two charges, two coke and the exact two pre-upgrade tar samples");
+                    test.succeed();
+                });
             });
         });
     }

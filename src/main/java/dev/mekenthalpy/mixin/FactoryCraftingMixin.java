@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
+import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.WetSieveTile;
 import java.util.ArrayList;
@@ -39,14 +40,20 @@ abstract class FactoryCraftingMixin {
         var destination = product.getBlock().defaultBlockState();
         var tier = Attribute.get(destination, AttributeTier.class);
         ItemStack source = input.getItem(1, 1);
-        if (tier == null || !(tier.tier() instanceof FactoryTier factoryTier) || !(source.getItem() instanceof BlockItem previous)
+        if (!(source.getItem() instanceof BlockItem previous)
                 || !(product.getBlock() instanceof EntityBlock destinationBlock)) {
             return original.call(input, registries);
         }
         var base = previous.getBlock().defaultBlockState();
-        var upgrade = Attribute.get(base, AttributeUpgradeable.class);
-        if (upgrade == null || upgrade.upgradeResult(base, factoryTier.getBaseTier()).getBlock() != product.getBlock()) {
-            return original.call(input, registries);
+        var higher = HigherFactories.extension(product.getBlock());
+        if (higher != null) {
+            if (!higher.previous().equals(BuiltInRegistries.BLOCK.getKey(previous.getBlock()))) return ItemStack.EMPTY;
+        } else {
+            var upgrade = Attribute.get(base, AttributeUpgradeable.class);
+            if (tier == null || !(tier.tier() instanceof FactoryTier factoryTier) || upgrade == null
+                    || upgrade.upgradeResult(base, factoryTier.getBaseTier()).getBlock() != product.getBlock()) {
+                return original.call(input, registries);
+            }
         }
         if (source.isComponentsPatchEmpty()) {
             return result.copy();

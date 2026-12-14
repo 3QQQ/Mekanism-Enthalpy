@@ -1,6 +1,8 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.miner.MinerBridge;
+import dev.mekenthalpy.miner.VeinResonatorItem;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.menu.MachineAugmentControl;
 import dev.mekenthalpy.menu.MachineAugmentPreview;
@@ -47,6 +49,7 @@ public final class MachineAugmentWindow extends GuiWindow {
     private final GuiAugmentCatalogue catalogue;
     private final MekanismButton compatibilityButton;
     private final boolean trackMinerCounts;
+    private final TileEntityDigitalMiner miner;
     private boolean showingCompatibility;
 
     private MachineAugmentWindow(IGuiWrapper gui, MekanismTileContainer<?> menu, MachineAugmentControl.View parts) {
@@ -69,7 +72,8 @@ public final class MachineAugmentWindow extends GuiWindow {
                 }, null));
         compatibilityButton.setTooltip(Tooltip.create(COMPATIBILITY_TITLE));
         // Miner socket tooltips and the catalogue need the same tier-dependent limits.
-        trackMinerCounts = menu.getTileEntity() instanceof TileEntityDigitalMiner;
+        miner = menu.getTileEntity() instanceof TileEntityDigitalMiner digital ? digital : null;
+        trackMinerCounts = miner != null;
         if (trackMinerCounts) trackCompatibility(true);
     }
 
@@ -251,13 +255,32 @@ public final class MachineAugmentWindow extends GuiWindow {
             var lines = new ArrayList<Component>();
             lines.add(item.getHoverName());
             lines.add(hint);
+            if (item.getItem() instanceof VeinResonatorItem) {
+                var view = menu.getTileEntity() instanceof TileEntityDigitalMiner miner ? MinerBridge.of(miner).client() : null;
+                if (view != null && view.outsideRange()) {
+                    lines.set(1, dev.mekenthalpy.miner.VirtualMining.text("local_distance").withStyle(net.minecraft.ChatFormatting.RED));
+                    lines.add(view.rangeDetails().copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
+                VeinResonatorItem.bindingDetails(item, lines, view != null && view.source().bound() ? view.source().minerals() : List.of());
+            }
             if (index > 0 && parts.active(index) && menu.getTileEntity() instanceof TileEntityDigitalMiner miner) {
                 VeinControls.addActiveEffect(lines, miner, item);
+            }
+            if (parts.active(index) && item.is(EnthalpyItems.MULTI_SOURCE_AUGMENT.get())) {
+                lines.add(metric("device_rate", parts.preview().capacity()).copy().withStyle(net.minecraft.ChatFormatting.AQUA));
+            }
+            if (parts.active(index) && item.is(EnthalpyItems.FLUID_CAPACITY_AUGMENT.get())
+                    && (parts.preview().mode() == MachineAugmentPreview.Mode.RATE_AND_TANK
+                    || parts.preview().mode() == MachineAugmentPreview.Mode.TANK_ONLY)) {
+                lines.add(metric("device_tank", parts.preview().usage()).copy().withStyle(net.minecraft.ChatFormatting.AQUA));
             }
             var options = parts.compatibleAugments();
             var installed = options == null || !(menu.getTileEntity() instanceof TileEntityDigitalMiner) ? null
                     : options.stream().filter(entry -> entry.item().equals(BuiltInRegistries.ITEM.getKey(item.getItem()))).findFirst().orElse(null);
             for (var line : UpgradeTooltips.details(item)) {
+                if (line.getContents() instanceof TranslatableContents target
+                        && (target.getKey().equals("tooltip.mekenthalpy.stat.machines_with_examples")
+                        || target.getKey().equals("tooltip.mekenthalpy.stat.equipment"))) continue;
                 if (installed != null && line.getContents() instanceof TranslatableContents stat
                         && stat.getKey().equals("tooltip.mekenthalpy.stat.install_limit")) {
                     lines.add(Component.translatable("menu.mekenthalpy.compatible_copies", installed.installed(), installed.limit())
@@ -312,6 +335,14 @@ public final class MachineAugmentWindow extends GuiWindow {
 
     private static String slotHint(MachineAugmentControl.View parts, int index) {
         if (!parts.part(index).isEmpty()) {
+            if (index > 0 && (parts.preview().standbyMask() & (1 << (index - 1))) != 0) {
+                if (parts.part(index).is(EnthalpyItems.CYCLICAL_PROCESSING_AUGMENT.get())) return "menu.mekenthalpy.no_cycle_route";
+                if (index == MachineAugmentControl.EJECTION_PART) return "menu.mekenthalpy.no_ejection";
+                if (parts.part(index).is(EnthalpyItems.MULTI_SOURCE_AUGMENT.get())) return "menu.mekenthalpy.no_extra_sources";
+                if (parts.part(index).is(EnthalpyItems.FLUID_CAPACITY_AUGMENT.get())) return "menu.mekenthalpy.tank_at_limit";
+                return parts.preview().mode() == MachineAugmentPreview.Mode.STORAGE_TANK
+                        ? "menu.mekenthalpy.tank_at_limit" : "menu.mekenthalpy.capacity_covered";
+            }
             return index == 0 ? "menu.mekenthalpy.component_remove"
                     : parts.active(index) ? "menu.mekenthalpy.augment_active" : "menu.mekenthalpy.augment_paused";
         }
@@ -327,8 +358,10 @@ public final class MachineAugmentWindow extends GuiWindow {
         super.renderForeground(graphics, mouseX, mouseY);
         drawTitleText(graphics, showingCompatibility ? COMPATIBILITY_TITLE : TITLE, 6);
         if (!showingCompatibility) {
-            graphics.drawString(font(), Component.translatable("menu.mekenthalpy.integral_component"),
-                    relativeX + SLOT_MARGIN + SLOT_SIZE + 5, relativeY + INTEGRAL_Y + 5, 0xFF404040, false);
+            boolean outside = miner != null && MinerBridge.of(miner).client().outsideRange();
+            var label = Component.translatable(outside ? "miner.mekenthalpy.local_distance" : "menu.mekenthalpy.integral_component");
+            graphics.drawString(font(), label, relativeX + SLOT_MARGIN + SLOT_SIZE + 5,
+                    relativeY + INTEGRAL_Y + 5, outside ? 0xFF9F1414 : 0xFF404040, false);
         }
     }
 }

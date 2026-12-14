@@ -2,6 +2,7 @@ package dev.mekenthalpy.item;
 
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
+import dev.mekenthalpy.machine.HigherFactories;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +47,9 @@ public final class EnthalpyCreativeTab {
             order.put(family[0], order.size());
             for (String tier : List.of("basic", "advanced", "elite", "ultimate")) {
                 order.put(tier + "_" + family[1] + "_factory", order.size());
+            }
+            for (var tier : HigherFactories.Tier.values()) {
+                order.put(tier.prefix() + "_" + family[1] + "_factory", order.size());
             }
         }
         for (String id : List.of("combustion_dynamo", "lava_dynamo", "liquid_fuel_dynamo", "food_dynamo", "gem_dynamo",

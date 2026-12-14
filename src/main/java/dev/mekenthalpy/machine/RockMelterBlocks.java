@@ -92,6 +92,9 @@ public final class RockMelterBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, RockMelterTile::new, type -> new MelterBlock(type, this));
+            }
         }
 
         public MelterBlock block() {

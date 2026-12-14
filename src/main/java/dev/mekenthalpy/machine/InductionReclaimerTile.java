@@ -111,7 +111,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         var holder = InventorySlotHelper.forSideWithConfig(this);
         var variant = variant();
-        int count = variant.lines();
+        int count = factoryLines(variant.lines());
         boolean factory = count > 1;
         boolean milling = variant.dryMilling();
         var layout = factoryLayout();

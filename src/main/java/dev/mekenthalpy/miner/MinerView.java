@@ -1,6 +1,8 @@
 package dev.mekenthalpy.miner;
 
 import io.netty.buffer.Unpooled;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,11 +11,67 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /** Menu-only snapshot. It carries no authority and never contains a binding token. */
-public record MinerView(boolean enabled, boolean virtual, boolean running, boolean remote, boolean ie, boolean basic,
+public record MinerView(boolean enabled, boolean virtual, boolean running, boolean remote, boolean external, boolean basic,
                         String status, String name, String label, String target, long balance, long paid, long energy,
                         long perTick, int ticks, int selected, int silkMultiplier, boolean silkAvailable,
-                        boolean silkApplied, boolean pendingSilk, List<Entry> entries, Effects effects) {
-    /** Extra fields trail the RC.3 payload, so its existing reader can still read the common part. */
+                        boolean silkApplied, boolean pendingSilk, List<Entry> entries, Effects effects, Source source) {
+    public record Source(ResourceLocation id, boolean switchable, boolean needsCore, boolean regional,
+                         boolean bound, long horizontalSquared, List<MineralShare> minerals) {
+        Source(ResourceLocation id, boolean switchable, boolean needsCore, boolean regional, boolean bound) {
+            this(id, switchable, needsCore, regional, bound, -1, List.of());
+        }
+
+        Source withDistance(long squared) {
+            return new Source(id, switchable, needsCore, regional, bound, squared, minerals);
+        }
+
+        Source withMinerals(List<MineralShare> entries) {
+            return new Source(id, switchable, needsCore, regional, bound, horizontalSquared, entries);
+        }
+
+        public static final Source DEFAULT = new Source(VeinSources.MKE, false, false, false, false);
+
+        public Component title() {
+            return VeinSources.title(id);
+        }
+
+        static Source read(FriendlyByteBuf buffer, boolean external) {
+            if (!buffer.isReadable()) return external ? new Source(VeinSources.IE, false, true, false, false) : DEFAULT;
+            return new Source(buffer.readResourceLocation(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+                    buffer.readVarLong() - 1, buffer.readList(b -> new MineralShare(b.readResourceLocation(), b.readVarInt(), b.readVarLong())));
+        }
+
+        void write(FriendlyByteBuf buffer) {
+            buffer.writeResourceLocation(id);
+            buffer.writeBoolean(switchable);
+            buffer.writeBoolean(needsCore);
+            buffer.writeBoolean(regional);
+            buffer.writeBoolean(bound);
+            buffer.writeVarLong(horizontalSquared + 1);
+            buffer.writeCollection(minerals, (b, share) -> {
+                b.writeResourceLocation(share.id());
+                b.writeVarInt(share.weight());
+                b.writeVarLong(share.remaining());
+            });
+        }
+    }
+
+    public boolean outsideRange() {
+        return "local_distance".equals(status) || "local_dimension".equals(status);
+    }
+
+    public Component rangeDetails() {
+        if (source.horizontalSquared() < 0) return VirtualMining.text("local_dimension");
+        String distance = BigDecimal.valueOf(Math.sqrt(source.horizontalSquared())).setScale(2, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString();
+        return VirtualMining.text("horizontal_distance", distance, VeinResonatorItem.LOCAL_RADIUS);
+    }
+
+    public boolean ie() {
+        return source.id().equals(VeinSources.IE);
+    }
+
+    /** Preserve the fields of the earlier miner screen packet before the optional effect and source fields. */
     public record Effects(int batches, int conservation, int credit, int fortune, double silkCost, double remoteCost) {
         public static final Effects NONE = new Effects(1, 0, 0, 0, 1, 1);
 
@@ -50,16 +108,18 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
     }
 
     public static final MinerView EMPTY = new MinerView(false, false, false, false, false, false, "idle",
-            "", "", "", 0, 0, 0, 0, 0, 0, 1, false, false, false, List.of(), Effects.NONE);
+            "", "", "", 0, 0, 0, 0, 0, 0, 1, false, false, false, List.of(), Effects.NONE, Source.DEFAULT);
 
     public Component deposit() {
+        if (source.minerals().size() > 1) return MineralShare.summary(source.minerals());
         if (name.isEmpty()) return VirtualMining.text("no_site");
         ResourceLocation id = ResourceLocation.parse(name);
-        return ie ? VirtualMining.mineralName(id) : VeinRules.display(id, label);
+        return VeinSources.deposit(source.id(), id, label);
     }
 
     public Component stock() {
-        return ie ? balance < 0 ? VirtualMining.text("infinite") : VirtualMining.text("remaining", balance)
+        if (name.isEmpty()) return VirtualMining.text(remote ? "remote" : "local");
+        return external ? balance < 0 ? VirtualMining.text("infinite") : VirtualMining.text("remaining", balance)
                 : basic ? VirtualMining.text("base") : balance == 0 && !name.isEmpty() ? VirtualMining.text("normal_only") : VirtualMining.text("rich", balance);
     }
 
@@ -70,7 +130,7 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
             buffer.writeBoolean(virtual);
             buffer.writeBoolean(running);
             buffer.writeBoolean(remote);
-            buffer.writeBoolean(ie);
+            buffer.writeBoolean(external);
             buffer.writeBoolean(basic);
             buffer.writeUtf(status);
             buffer.writeUtf(name);
@@ -94,6 +154,7 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
                 buffer.writeBoolean(row.included);
             }
             effects.write(buffer);
+            source.write(buffer);
             byte[] data = new byte[buffer.readableBytes()];
             buffer.readBytes(data);
             return data;
@@ -106,11 +167,12 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
         if (values.length == 0) return EMPTY;
         var buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(values));
         try {
-            return new MinerView(buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
-                    buffer.readBoolean(), buffer.readBoolean(), buffer.readUtf(), buffer.readUtf(), buffer.readUtf(),
+            boolean enabled = buffer.readBoolean(), virtual = buffer.readBoolean(), running = buffer.readBoolean();
+            boolean remote = buffer.readBoolean(), external = buffer.readBoolean();
+            return new MinerView(enabled, virtual, running, remote, external, buffer.readBoolean(), buffer.readUtf(), buffer.readUtf(), buffer.readUtf(),
                     buffer.readUtf(), buffer.readVarLong(), buffer.readVarLong(), buffer.readVarLong(), buffer.readVarLong(),
                     buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readBoolean(),
-                    buffer.readBoolean(), buffer.readBoolean(), entries(buffer), Effects.read(buffer));
+                    buffer.readBoolean(), buffer.readBoolean(), entries(buffer), Effects.read(buffer), Source.read(buffer, external));
         } finally {
             buffer.release();
         }

@@ -66,7 +66,7 @@
 | Mekanism: MoreMachine 1.4.2 | 大型风力机支持风光发电增幅。大型热力机支持发电效率增幅和扩容储罐构造。大型燃气机支持燃气增压和仅作用于乙烯的发电效率增幅。太阳能热力发电机支持发电效率增幅和工作液罐扩容。 |
 | Mekanism Advanced Generators 2.3.2 | 八档普通板和八档大型板支持整合组件、风光、月光、节流和输出增幅。合成升阶及合并沿用机器部件继承。大板拆成四块普通板之前需先取出部件并放出扩容保留的储能。 |
 | Mekanism Gizmo 0.3.1 | 风力合并机支持整合组件、输出线圈、风光和节流。热力合并机支持整合组件、输出线圈、发电效率和岩浆罐扩容。 [发行版](https://www.curseforge.com/minecraft/mc-mods/mekanism-gizmo/files/9848229) |
-| Compact Mekanism Machines 0.2.0 | x2 至 x532480 的十档压缩风机支持整合组件、输出线圈、风光和节流。紧凑工业汽轮机支持整合组件。紧凑裂变反应堆支持整合组件与冷却侧扩容。两台机组的水罐需低于流体容量上限才能安装流体扩容。 [发行版](https://www.curseforge.com/minecraft/mc-mods/compact-mekanism-machines-unofficial-edition/files/7017871) |
+| Compact Mekanism Machines 0.2.0 | x2 至 x532480 的十档压缩风机支持整合组件、输出线圈、风光和节流。紧凑型工业涡轮机支持整合组件和发电效率增幅。紧凑裂变反应堆支持整合组件与冷却侧扩容。两台机组的水罐需低于流体容量上限才能安装流体扩容。 [发行版](https://www.curseforge.com/minecraft/mc-mods/compact-mekanism-machines-unofficial-edition/files/7017871) |
 | Compact Mekanism Machines Plus 0.4.0 | 紧凑聚变反应堆支持整合组件、工作水和蒸汽罐扩容以及外壳热转电增效。 [发行版](https://www.curseforge.com/minecraft/mc-mods/compact-mekanism-machines-plus/files/7005423) |
 | Compact Fusion Hephaestus Edition 1.4.8 | 紧凑硅岩反应堆支持整合组件、工作水和含钋蒸汽罐扩容。扩容以其服务器配置中的基础容量为准。 [发行版](https://www.curseforge.com/minecraft/mc-mods/compact-fusion-hephaestus-edition/files/9738581) |
 
@@ -82,7 +82,9 @@ MoreMachine 在安装 Mekanism: Generators 时注册这台机组，发电效率�
 
 压缩风机沿用原生压缩倍率，Gizmo 合并机按内置风机的实际数量计算基准。风光与节流增幅在这一步之后结算，原能源页显示实际入账。带组件的风机可通过原配方压缩，合并已存 FE、兼容部件和一件充电物品。槽位冲突时配方阻止合并，原料可取回。
 
-紧凑汽轮机、聚变机和硅岩反应堆的原生出料每刻可处理整个储能缓冲。组件页展示有效的扩容项。发电、燃料、蒸汽与冷凝水仍由各机组原生流程计算。MoreMachine 太阳能热力发电机另可使用化学品扩容，冷钠入口和过热钠出口的默认容量各由 24,000,000 mB 增至 36,000,000 mB。
+0.1.3-rc.2 在紧凑型工业涡轮机计算可用储能空间前调整每单位蒸汽的产电量。硬化整合组件可安装一枚发电效率增幅。默认参数下，在初始蒸汽量 16,000 mB 的测试中，一刻消耗 8 mB 蒸汽并回收 8 mB 水，产电由 204,800,000 J 提升至 256,000,000 J。MEK 选择 FE 显示时对应 81.92 与 102.4 MFE。储能已满或不足以接收一个蒸汽单位时，消耗与新增发电量均为零。面板及能源页签显示同一份实际入账量。MEK 原版多方块工业涡轮机的规则保持原样。
+
+紧凑型工业涡轮机、聚变机和硅岩反应堆的原生出料每刻可处理整个储能缓冲。组件页展示有效的扩容项。发电、燃料、蒸汽与冷凝水仍由各机组原生流程计算。MoreMachine 太阳能热力发电机另可使用化学品扩容，冷钠入口和过热钠出口的默认容量各由 24,000,000 mB 增至 36,000,000 mB。
 
 合并运行实测 Gizmo 风力机用两台原版风机和一台 x8 压缩风机，产电从 600 提升至 750 FE/t。热力合并机用 20 mB 岩浆的当刻产电从 164 提升至 205 FE。压缩配方合并两台风机的 12,345 和 6,789 FE，并读回了增幅和电池。三台紧凑机组都实测了原生加工、扩容、卸件与超容量存档读回。完整附属组合与原生发电模块的回归各通过 32 项，记录见 `run/extended-generator-qa/extended-verified.log` 和 `run/extended-generator-qa/base.log`。
 

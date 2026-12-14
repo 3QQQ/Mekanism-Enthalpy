@@ -5,6 +5,7 @@ import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.machine.WorkbenchBlocks;
 import dev.mekenthalpy.machine.WorkbenchTile;
+import dev.mekenthalpy.menu.MachineAugmentPreview;
 import dev.mekenthalpy.menu.WorkbenchMenu;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
@@ -12,9 +13,11 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.RelativeSide;
+import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismItems;
+import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.TileEntityEnergyCube;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.config.DataType;
@@ -43,6 +46,29 @@ public final class EnergyCoilTest {
     private static final BlockPos MACHINE = new BlockPos(0, 1, 0);
 
     @GameTest(template = "phase2", batch = "energyCoils")
+    public static void factoryCapacityReportsOnlyTheWinningBonus(GameTestHelper test) {
+        test.setBlock(MACHINE, MekanismBlocks.getFactory(FactoryTier.ULTIMATE, FactoryType.SMELTING).get());
+        TileEntityMekanism tile = test.getBlockEntity(MACHINE);
+        var buffer = MekanismMachineSupport.energy(tile);
+        long base = buffer.getMaxEnergy();
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+                        && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.FACTORY_ENERGY_CAPACITY_AUGMENT.toStack()) == InstallResult.INSTALLED
+                        && buffer.getMaxEnergy() == 9 * base, "Standalone factory capacity");
+        test.assertTrue(MachineUpgrades.installAugment(tile, 1, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack()) == InstallResult.INSTALLED,
+                "The coil remains compatible with the factory augment");
+        var preview = MachineAugmentPreview.capture(tile);
+        test.assertTrue(preview.activeMask() == 2 && preview.standbyMask() == 1 && buffer.getMaxEnergy() == 16 * base,
+                "The higher coil bonus wins, subject to the server cap");
+        buffer.setEnergy(buffer.getMaxEnergy());
+        MachineUpgrades.removeAugment(tile, 1);
+        preview = MachineAugmentPreview.capture(tile);
+        test.assertTrue(preview.activeMask() == 1 && preview.standbyMask() == 0
+                        && buffer.getMaxEnergy() == 9 * base && buffer.getEnergy() == 16 * base && buffer.getNeeded() == 0,
+                "Removing the coil resumes the capacity bonus without losing the excess charge");
+        test.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "energyCoils")
     public static void theThreeCoilsUseOneSharedGroupAcrossTheMachineCatalog(GameTestHelper test) {
         var level = test.getLevel();
         var tag = TagKey.create(Registries.BLOCK, ResourceLocation.parse("mekenthalpy:energy_coil_hosts"));
@@ -67,7 +93,8 @@ public final class EnergyCoilTest {
                 test.assertTrue(level.getRecipeManager().byKey(id).isPresent()
                                 && MachineUpgrades.installAugment(tile, 0, part) == InstallResult.INSTALLED && part.isEmpty()
                                 && MekanismMachineSupport.energy(tile).getMaxEnergy() == nativeCapacity * 3 / 2 * coil.capacity
-                                && MachineUpgrades.stats(tile).energyTransfer(20) == 20L * coil.transfer,
+                                && MachineUpgrades.stats(tile).energyTransfer(20) == (tile instanceof TileEntityEnergyCube
+                                    ? 30L * Math.max(coil.capacity, coil.transfer) : 20L * coil.transfer),
                         "Actual advertised capacity and transfer must match across all tagged hosts: " + id + " on " + block);
                 test.assertTrue(ItemStack.matches(MachineUpgrades.removeAugment(tile, 0), coil.part), "Return one physical coil");
             }
@@ -198,7 +225,7 @@ public final class EnergyCoilTest {
         var cube = (TileEntityEnergyCube) BufferIntegrationTest.dismantleAndPlace(test, upgraded);
         var energy = cube.getEnergyContainer();
         test.assertTrue(energy.getEnergy() == 30_000_000 && energy.getMaxEnergy() == 144_000_000
-                        && energy.extract(100_000, Action.SIMULATE, AutomationType.INTERNAL) == 32_000,
+                        && energy.extract(Long.MAX_VALUE, Action.SIMULATE, AutomationType.INTERNAL) == 144_000,
                 "Carrying must restore the full reserve, and simulated battery output reads the new rate without debiting it");
         var targetPos = pos.east(2);
         level.setBlockAndUpdate(targetPos, MekanismBlocks.ULTIMATE_ENERGY_CUBE.get().defaultBlockState());
@@ -216,13 +243,13 @@ public final class EnergyCoilTest {
             test.runAfterDelay(8, () -> {
                 long after = energy.getEnergy();
                 long received = target.getEnergyContainer().getEnergy();
-                test.assertTrue(initial - after == 256_000 && Math.abs(30_000_000 - after - received) <= 32_000,
-                        "The real MEK cable must export at 32,000 J/t while conserving buffered energy, got " + (initial - after));
+                test.assertTrue(initial - after == 1_152_000 && Math.abs(30_000_000 - after - received) <= 144_000,
+                        "The real MEK cable must export at 144,000 J/t while conserving buffered energy, got " + (initial - after));
                 test.assertTrue(MachineUpgrades.removeAugment(cube, 0).is(EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.get())
                                 && energy.getMaxEnergy() == 24_000_000 && energy.getNeeded() == 0 && energy.getEnergy() == after,
                         "Removing the coil must preserve the remaining overflow and prevent further charging");
                 test.runAfterDelay(5, () -> {
-                    test.assertTrue(after - energy.getEnergy() == 80_000, "The native line must drain overflow at the normal upgraded cube rate");
+                    test.assertTrue(after - energy.getEnergy() == 120_000, "The native line must drain overflow at the normal upgraded cube rate");
                     test.succeed();
                 });
             });

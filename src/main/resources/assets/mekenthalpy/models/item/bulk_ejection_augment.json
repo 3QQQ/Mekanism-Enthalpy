@@ -1,4 +1,4 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": {"layer0": "mekenthalpy:item/stabilized_energy_coil_augment"}
+  "textures": {"layer0": "mekenthalpy:item/bulk_ejection_augment"}
 }

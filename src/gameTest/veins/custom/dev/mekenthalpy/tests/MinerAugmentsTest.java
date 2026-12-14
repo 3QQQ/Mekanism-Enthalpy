@@ -239,7 +239,7 @@ public final class MinerAugmentsTest {
         install(test, tile, 2, SILK_EFFICIENCY_AUGMENT.toStack());
         install(test, tile, 3, PARALLEL_MINING_AUGMENT.toStack());
         install(test, tile, 4, VEIN_CONSERVATION_AUGMENT.toStack());
-        test.assertTrue(state.control(owner, VirtualMining.Action.MODE), "Switch to remote");
+        test.assertTrue(state.virtual() && state.snapshot().remote(), "Select the remote target on install");
         owner.setItemInHand(InteractionHand.MAIN_HAND, Items.RAW_COPPER.getDefaultInstance());
         test.assertTrue(state.control(owner, VirtualMining.Action.CALIBRATE), "Use the original copper sample");
         tile.toggleSilkTouch();
@@ -344,7 +344,7 @@ public final class MinerAugmentsTest {
         var state = MinerBridge.of(tile);
         install(test, tile, 0, record(test, end, owner, pos));
         install(test, tile, 1, PARALLEL_MINING_AUGMENT.toStack());
-        test.assertTrue(state.control(owner, VirtualMining.Action.MODE), "Activate test layer");
+        test.assertTrue(state.virtual() && state.snapshot().remote(), "Activate test layer on install");
         tile.getEnergyContainer().setEnergy(4000);
         tile.start();
         test.runAtTickTime(8, () -> {
@@ -376,7 +376,7 @@ public final class MinerAugmentsTest {
             install(test, tile, 2, PARALLEL_MINING_AUGMENT.toStack());
             install(test, tile, 3, VEIN_CONSERVATION_AUGMENT.toStack());
             var state = MinerBridge.of(tile);
-            state.control(owner, VirtualMining.Action.MODE);
+            test.assertTrue(state.virtual(), "The new resonator activated the miner");
             test.assertTrue(state.snapshot().energy() == 12000 && state.snapshot().effects().remoteCost() == 1.5,
                     "Cross-dimensional surcharge only: 4000 x 1.5 x 2");
         }
@@ -410,7 +410,7 @@ public final class MinerAugmentsTest {
         install(test, local, 0, record(test, test.getLevel(), owner, local.getBlockPos().offset(-512, 0, 0)));
         install(test, cross, 0, record(test, nether, owner, new BlockPos(-624, 70, 624)));
         for (var tile : List.of(local, cross)) {
-            test.assertTrue(MinerBridge.of(tile).control(owner, VirtualMining.Action.MODE), "Enter remote mode");
+            test.assertTrue(MinerBridge.of(tile).virtual() && !tile.isRunning(), "Enter remote mode without starting");
         }
         MinerBridge.of(local).control(owner, VirtualMining.Action.LAYER);
         int[] sameFees = {6000, 5000, 4500, 4250, 4125};
@@ -449,7 +449,7 @@ public final class MinerAugmentsTest {
         var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, record(test, end, owner, findDeposit(end, "end_conservation", 132)));
-        test.assertTrue(state.control(owner, VirtualMining.Action.MODE), "Select a fresh rich deposit");
+        test.assertTrue(state.virtual(), "Select a fresh rich deposit on installation");
         int[] rate = {25, 44, 58, 68, 58};
         int[] remainder = {25, 69, 27, 95, 11};
         int[] left = {4095, 4094, 4094, 4093, 4093};

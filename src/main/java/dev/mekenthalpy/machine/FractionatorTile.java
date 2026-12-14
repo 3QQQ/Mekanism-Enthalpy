@@ -92,7 +92,7 @@ public final class FractionatorTile extends ExperienceProducerTile
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper holder = FluidTankHelper.forSideWithConfig(this);
-        int count = ((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines();
+        int count = factoryLines(((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines());
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
             allocated.add(new Line(holder.addTank(AugmentableFluidTank.input(this, CAPACITY, this::acceptsFeed, listener)),
@@ -120,7 +120,7 @@ public final class FractionatorTile extends ExperienceProducerTile
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper holder = InventorySlotHelper.forSideWithConfig(this);
-        int count = ((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines();
+        int count = factoryLines(((FractionatorBlocks.FractionatorBlock) getBlockHolder().value()).variant().lines());
         boolean factory = count > 1;
         chargeSlot = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, factory ? FactoryGridLayout.FLUID_POWER_X : 134,
                 factory ? FactoryGridLayout.FLUID_POWER_Y : SingleMachineLayout.PAIR_BOTTOM_Y);

@@ -1,0 +1,10 @@
+{
+  "dimension": "minecraft:the_end",
+  "priority": 30,
+  "providers": [
+    "mke",
+    "packprobe:missing",
+    "packprobe:external"
+  ],
+  "legacy_rich_capacity": 120
+}

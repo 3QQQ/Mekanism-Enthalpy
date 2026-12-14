@@ -97,7 +97,7 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         var holder = FluidTankHelper.forSideWithConfig(this);
         var block = (WetSieveBlocks.SieveBlock) getBlockHolder().value();
-        int count = block.variant().lines();
+        int count = factoryLines(block.variant().lines());
         var allocated = new ArrayList<Line>(count);
         for (int i = 0; i < count; i++) {
             allocated.add(new Line());

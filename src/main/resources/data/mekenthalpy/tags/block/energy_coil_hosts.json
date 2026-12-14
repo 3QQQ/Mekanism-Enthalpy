@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "#mekenthalpy:higher_factories",
     "#mekenthalpy:addon_energy_cubes",
     "#mekenthalpy:addon_processing_machines",
     "#mekenthalpy:addon_processing_factories",

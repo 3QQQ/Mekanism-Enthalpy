@@ -84,6 +84,9 @@ public final class ColdFormerBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, ColdFormerTile::new, type -> new FormerBlock(type, this));
+            }
         }
 
         public FormerBlock block() {

@@ -145,17 +145,27 @@ public final class NativeStorageHoldingTest {
         try {
             var item = anvil(test, player, holding, new ItemStack(MekanismBlocks.BASIC_ENERGY_CUBE.get()));
             var portable = StorageUtils.getEnergyContainer(item, 0);
+            test.assertTrue(portable.insert(20_000, Action.EXECUTE, AutomationType.EXTERNAL) == 8_000
+                    && portable.extract(20_000, Action.EXECUTE, AutomationType.EXTERNAL) == 12_000,
+                    "Holding IV alone triples both portable rates");
             test.assertTrue(portable.insert(10_000_000, Action.EXECUTE, AutomationType.MANUAL) == 0, "Charge beyond normal held capacity");
             var cube = (TileEntityEnergyCube) place(test, player, pos, item);
             test.assertTrue(cube.getEnergyContainer().getEnergy() == 10_000_000 && cube.getEnergyContainer().getMaxEnergy() == 12_000_000,
                     "Actual block placement must retain the enchantment and exact stored amount");
+            var placed = cube.getEnergyContainer();
+            test.assertTrue(placed.insert(20_000, Action.EXECUTE, AutomationType.INTERNAL) == 8_000
+                    && placed.extract(20_000, Action.EXECUTE, AutomationType.INTERNAL) == 12_000
+                    && placed.insert(200_000, Action.SIMULATE, AutomationType.EXTERNAL) == 0
+                    && placed.extract(200_000, Action.SIMULATE, AutomationType.EXTERNAL) == 200_000,
+                    "Triple the two finite rates and keep external network requests uncapped");
             test.assertTrue(MachineUpgrades.installComponent(cube, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED
                             && MachineUpgrades.installAugment(cube, 0, EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED,
                     "Install real existing parts before the tier migration");
             test.assertTrue(cube.getEnergyContainer().getMaxEnergy() == 108_000_000
-                            && cube.getEnergyContainer().extract(40_000, Action.SIMULATE, AutomationType.INTERNAL) == 8_000,
+                            && cube.getEnergyContainer().extract(200_000, Action.SIMULATE, AutomationType.INTERNAL) == 108_000
+                    && cube.getEnergyContainer().insert(200_000, Action.SIMULATE, AutomationType.INTERNAL) == 92_000,
                     "Holding must triple the nine-fold capacity produced by the integral and coil");
             cube.getEnergyContainer().setEnergy(61_000_000);
             var installers = installers();
@@ -174,13 +184,19 @@ public final class NativeStorageHoldingTest {
                     "Chunk data must retain amounts and capacity above Integer.MAX_VALUE");
 
             var drop = dismantle(test, persisted);
+            var battery = StorageUtils.getEnergyContainer(drop, 0);
+            long rate = persisted.getTier().getOutput() * 27;
+            test.assertTrue(battery.getMaxEnergy() == 256_000_000L * 27
+                    && battery.extract(rate * 2, Action.EXECUTE, AutomationType.EXTERNAL) == rate
+                    && battery.insert(rate * 2, Action.EXECUTE, AutomationType.EXTERNAL) == rate
+                    && battery.getEnergy() == 3_000_000_000L, "Portable capacity, insert and extract must match the placed cube");
             test.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(holding, drop) == 4
                             && StorageUtils.getEnergyContainer(drop, 0).getEnergy() == 3_000_000_000L,
                     "One native loot drop must carry all energy and the enchantment");
             test.setBlock(MENU, Blocks.GRINDSTONE);
             var plain = InnovationEquipmentTest.reload(test, HoldingTest.disenchant(test, player, drop));
             var overfilled = StorageUtils.getEnergyContainer(plain, 0);
-            test.assertTrue(overfilled.getMaxEnergy() == 256_000_000 && overfilled.getEnergy() == 3_000_000_000L
+            test.assertTrue(overfilled.getMaxEnergy() == 2_304_000_000L && overfilled.getEnergy() == 3_000_000_000L
                             && overfilled.getNeeded() == 0 && overfilled.insert(90_000, Action.EXECUTE, AutomationType.MANUAL) == 90_000
                             && overfilled.extract(1_019, Action.SIMULATE, AutomationType.MANUAL) == 1_019
                             && overfilled.getEnergy() == 3_000_000_000L

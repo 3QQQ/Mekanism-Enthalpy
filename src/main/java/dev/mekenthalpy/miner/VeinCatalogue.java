@@ -59,15 +59,16 @@ public final class VeinCatalogue {
         for (var world : server.getAllLevels()) {
             var rules = VeinRules.get(world);
             var zone = rules.zone(world);
-            if (zone == null || zone.source() == VeinRules.Provider.OFF) continue;
-            if (zone.source() == VeinRules.Provider.IE) {
+            if (zone == null) continue;
+            var providers = VeinSources.available(world, zone);
+            if (providers.contains(VeinSources.IE)) {
                 var price = rules.cost(zone.ieCost());
                 if (!coveredIE && price != null) {
                     recipes.addAll(ImmersiveVeins.recipes(world, price));
                     coveredIE = true;
                 }
-                continue;
             }
+            if (!providers.contains(VeinSources.MKE)) continue;
             var base = rules.available(zone).stream().filter(VeinRules.Vein::base)
                     .max(Comparator.comparingInt(VeinRules.Vein::priority)).orElse(null);
             for (var v : rules.available(zone)) {
@@ -98,6 +99,7 @@ public final class VeinCatalogue {
     }
 
     public static void clearClient() {
+        VeinWheel.clearClient();
         INCOMING.clear();
         client = List.of();
         refresh = null;

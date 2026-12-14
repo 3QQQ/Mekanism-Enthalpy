@@ -50,9 +50,11 @@ public final class VirtualMinerTest {
     }
 
     private static void equip(GameTestHelper test, ServerPlayer player, TileEntityDigitalMiner tile, ItemStack part) {
+        boolean bound = dev.mekenthalpy.miner.VeinResonatorItem.token(part) != null;
         test.assertTrue(MachineUpgrades.installAugment(tile, 0, part) == MachineUpgrades.InstallResult.INSTALLED, "Install resonator");
         var miner = MinerBridge.of(tile);
-        test.assertTrue(!miner.virtual() && miner.control(player, VirtualMining.Action.MODE), "Explicit opt-in");
+        if (bound) test.assertTrue(miner.virtual() && !miner.running(), "An idle miner selects its bound site automatically");
+        else test.assertTrue(!miner.virtual() && miner.control(player, VirtualMining.Action.MODE), "Unbound machines retain explicit opt-in");
     }
 
     private static int count(TileEntityDigitalMiner tile, Item item) {

@@ -162,11 +162,12 @@ final class GuiAugmentCatalogue extends GuiElement {
         var lines = new ArrayList<Component>();
         lines.add(icon.getHoverName());
         for (var line : UpgradeTooltips.details(icon)) {
-            if (line.getContents() instanceof TranslatableContents key
-                    && (key.getKey().startsWith("tooltip.mekenthalpy.stat.mining_")
-                    || key.getKey().startsWith("tooltip.mekenthalpy.stat.requires"))) {
-                lines.add(line);
-            }
+            if (line.getContents() instanceof TranslatableContents key && switch (key.getKey()) {
+                case "tooltip.mekenthalpy.stat.component_required", "tooltip.mekenthalpy.stat.install_limit",
+                     "tooltip.mekenthalpy.stat.machines_with_examples", "tooltip.mekenthalpy.stat.equipment" -> true;
+                default -> false;
+            }) continue;
+            lines.add(line);
         }
         lines.add(Component.translatable("tooltip.mekenthalpy.stat.component_required", required).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("menu.mekenthalpy.compatible_copies", option.installed(), option.limit()).withStyle(ChatFormatting.GRAY));

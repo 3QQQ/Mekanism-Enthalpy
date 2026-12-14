@@ -134,6 +134,9 @@ public final class SolidProcessorBlocks {
                     .serverTicker(TileEntityMekanism::tickServer)
                     .withSimple(Capabilities.CONFIG_CARD)
                     .build();
+            if (tier == FactoryTier.ULTIMATE) {
+                HigherFactories.extend(block, SolidProcessorTile::new, type -> new ProcessorBlock(type, this));
+            }
         }
 
         public ProcessorBlock block() {

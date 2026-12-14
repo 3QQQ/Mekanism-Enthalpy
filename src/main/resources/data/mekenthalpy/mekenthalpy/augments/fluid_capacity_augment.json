@@ -9,6 +9,8 @@
     "mekenthalpy:watering_can"
   ],
   "machine_types": [
+    "mekenthalpy:hive_hopper",
+    "mekenthalpy:aqueous_accumulator",
     "mekanismgenerators:bio_generator",
     "mekanismgenerators:heat_generator",
     "mekmm:large_heat_generator",

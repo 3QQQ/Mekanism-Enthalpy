@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "ingredient": {
+    "has_eggplant": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "mekenthalpy:eggplant"
+            "items": "#c:crops/eggplant"
           }
         ]
       }
@@ -14,14 +14,14 @@
   },
   "requirements": [
     [
-      "ingredient"
+      "has_eggplant"
     ]
   ],
   "rewards": {
     "recipes": [
-      "mekenthalpy:cultivation/cooked_eggplant_smelting",
-      "mekenthalpy:cultivation/cooked_eggplant_smoking",
-      "mekenthalpy:cultivation/cooked_eggplant_campfire_cooking"
+      "mekenthalpy:cultivation/eggplant_campfire_cooking",
+      "mekenthalpy:cultivation/eggplant_smelting",
+      "mekenthalpy:cultivation/eggplant_smoking"
     ]
   }
 }

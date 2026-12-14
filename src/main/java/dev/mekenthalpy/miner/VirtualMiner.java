@@ -1,5 +1,6 @@
 package dev.mekenthalpy.miner;
 
+import dev.mekenthalpy.api.mining.VeinSource;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MinerUpgrades;
 import dev.mekenthalpy.upgrade.MinerUpgrades.Terms;
@@ -59,6 +60,12 @@ public final class VirtualMiner {
     private UUID owner;
     private String core = "";
     private String source = "";
+    private MinerView.Source sourceView = MinerView.Source.DEFAULT;
+    private Search search;
+    private BlockPos foundColumn;
+    private BlockPos extraction;
+    private BlockPos paidColumn;
+    private long nextSearch;
     private final Set<ResourceLocation> samples = new HashSet<>();
     private long paid;
     private int worked;
@@ -67,7 +74,7 @@ public final class VirtualMiner {
     private String label = "";
     private String name = "";
     private String target = "";
-    private boolean ie;
+    private boolean external;
     private boolean remote;
     private boolean enabled;
     private long balance;
@@ -118,14 +125,14 @@ public final class VirtualMiner {
             return new MinerView(!part.isEmpty(), false, tile.isRunning(),
                     part.getItem() instanceof VeinResonatorItem resonator && resonator.remote(), false, false,
                     "idle", "", "", "", 0, 0, 0, tile.getEnergyContainer().getEnergyPerTick(), 0, 0,
-                    MekanismConfig.general.minerSilkMultiplier.get(), true, tile.getSilkTouch(), false, List.of(), physical);
+                    MekanismConfig.general.minerSilkMultiplier.get(), true, tile.getSilkTouch(), false, List.of(), physical, MinerView.Source.DEFAULT);
         }
         if (!running && (rules != VeinRules.get(level) || refresh <= level.getGameTime())) prepare(level, false);
         var effects = new MinerView.Effects(terms.batches(), terms.conservation(), conservationCredit, 0,
                 silkApplied ? terms.silkCost() : profile.silkCost(), remoteFactor);
-        return new MinerView(enabled, true, running, remote, ie, basic, status, name, label, target, balance, paid,
+        return new MinerView(enabled, true, running, remote, external, basic, status, name, label, target, balance, paid,
                 quote == null ? 0 : quote.joules, quote == null ? 0 : quote.perTick, quote == null ? 0 : quote.ticks, selected, silkMultiplier, silkAvailable,
-                silkApplied, !ie && !contract.isEmpty() && paidSilk != tile.getSilkTouch(), entries, effects);
+                silkApplied, !external && !contract.isEmpty() && paidSilk != tile.getSilkTouch(), entries, effects, sourceView);
     }
 
     public void invalidate() {
@@ -165,6 +172,38 @@ public final class VirtualMiner {
         worked = 0;
         paidSilk = false;
         paidTerms = Terms.STANDARD;
+        paidColumn = null;
+    }
+
+    /** A newly installed bound resonator selects the virtual plan. Never start mining or cancel a physical search. */
+    public void bindingInstalled() {
+        if (!(tile.getLevel() instanceof ServerLevel level) || tile.isRemoved() || running || tile.isRunning()
+                || !contract.isEmpty() || tile.searcher.state != ThreadMinerSearch.State.IDLE || tile.searcher.isAlive()
+                || tile.hasOverflow() || tile.getToMine() > 0) return;
+        var part = MachineUpgrades.activeResonator(tile, MachineUpgrades.stats(tile));
+        var token = VeinResonatorItem.token(part);
+        if (token == null) return;
+        var binding = VeinLedger.get(level).lookup(token);
+        if (binding == null || !binding.owner().equals(tile.getOwnerUUID())
+                || !(part.getItem() instanceof VeinResonatorItem item) || item.remote() != binding.remote()) return;
+        selected = 0;
+        basic = false;
+        if (virtual) {
+            changed();
+            prepare(level, true);
+        } else {
+            switchMode(level);
+        }
+    }
+
+    private void switchMode(ServerLevel level) {
+        swapFilters(level);
+        virtual = !virtual;
+        source = "";
+        status = "idle";
+        search = null;
+        changed();
+        if (virtual) prepare(level, true);
     }
 
     public boolean control(ServerPlayer actor, VirtualMining.Action action) {
@@ -181,29 +220,44 @@ public final class VirtualMiner {
         if (action == VirtualMining.Action.MODE) {
             if (!virtual && part.isEmpty()) return notify(actor, "component");
             if (!virtual && (tile.hasOverflow() || tile.getToMine() > 0)) return notify(actor, "stop_first");
-            swapFilters(level);
-            virtual = !virtual;
-            source = "";
-            status = "idle";
-            changed();
-            if (virtual) prepare(level, true);
+            switchMode(level);
             return true;
         }
         if (!virtual || part.isEmpty()) return notify(actor, "component");
         if (!Objects.equals(tile.getOwnerUUID(), actor.getUUID())) return notify(actor, "denied");
+        if (action == VirtualMining.Action.SOURCE) {
+            if (!(part.getItem() instanceof VeinResonatorItem resonator) || resonator.remote()
+                    || VeinResonatorItem.token(part) != null) return notify(actor, "source_locked");
+            var zone = VeinRules.get(level).zone(level);
+            if (zone == null) return notify(actor, "disabled");
+            var choices = VeinSources.available(level, zone);
+            if (choices.isEmpty()) return notify(actor, "disabled");
+            var current = VeinResonatorItem.preferred(part);
+            if (current == null) current = source.isEmpty() ? choices.getFirst() : VeinSources.id(source);
+            var next = VeinSources.next(choices, current);
+            if (next.equals(current) || !MachineUpgrades.selectLocalSource(tile, next)) return false;
+            source = VeinSources.key(next);
+            search = null;
+            core = "";
+            basic = false;
+            selected = 0;
+            changed();
+            prepare(level, true);
+            return true;
+        }
         prepare(level, true);
         switch (action) {
             case LAYER -> {
-                if (ie) return false;
+                if (external) return false;
                 basic = !basic;
                 selected = 0;
             }
             case SELECT -> {
-                if (ie || options.isEmpty()) return false;
+                if (external || options.isEmpty()) return false;
                 selected = (selected + 1) % (options.size() + 1);
             }
             case CALIBRATE -> {
-                if (ie) return false;
+                if (external) return false;
                 boolean added = false;
                 for (var product : options) {
                     if (product.sample() && carries(actor, product.normal().item())) added |= samples.add(product.normal().id());
@@ -212,7 +266,7 @@ public final class VirtualMiner {
                 actor.displayClientMessage(VirtualMining.text("calibrated"), true);
             }
             case READ_CORE -> {
-                if (!ie || remote || !VirtualMining.allowed(level, tile.getBlockPos(), actor.getUUID(), false)) return false;
+                if (!sourceView.needsCore() || sourceView.bound() || remote || !VirtualMining.allowed(level, tile.getBlockPos(), actor.getUUID(), false)) return false;
                 try {
                     var site = ImmersiveVeins.query(level, tile.getBlockPos());
                     if (site == null || !(site.matches(actor.getMainHandItem()) || site.matches(actor.getOffhandItem())
@@ -261,7 +315,7 @@ public final class VirtualMiner {
         alternate = current;
     }
 
-    private static String coreKey(ServerLevel level, BlockPos p, ImmersiveVeins.Site site) {
+    private static String coreKey(ServerLevel level, BlockPos p, VeinSource.Site site) {
         return level.dimension().location() + "/" + p.getX() + "/" + p.getZ() + "/" + site.fingerprint();
     }
 
@@ -327,7 +381,7 @@ public final class VirtualMiner {
     }
 
     private record Plan(String fingerprint, String key, VeinRules.Zone zone, VeinLedger.Reserve reserve,
-                        Delivery delivery, ImmersiveVeins.Site site) {
+                        Delivery delivery, VeinSource.Site site) {
         int credits(long time) {
             return delivery != null && delivery.rich ? Math.min(delivery.batches, reserve.balance(time, zone)) : 0;
         }
@@ -337,12 +391,17 @@ public final class VirtualMiner {
                 var stacks = delivery.forCredits(credits(time));
                 return stacks.size() <= 27 && tile.canInsert(stacks);
             }
-            for (var result : site.results()) if (!tile.canInsert(List.of(result))) return false;
+            for (var outcome : site.outcomes()) if (!tile.canInsert(outcome)) return false;
             return true;
         }
     }
 
     private Plan pause(String reason) {
+        if (running && (reason.equals("local_distance") || reason.equals("local_dimension"))) {
+            running = false;
+            tile.setActive(false);
+            tile.markForSave();
+        }
         status = reason;
         return null;
     }
@@ -356,7 +415,9 @@ public final class VirtualMiner {
         conservationCredit = 0;
         silkAvailable = silkApplied = false;
         silkMultiplier = 1;
-        ie = false;
+        external = false;
+        remote = false;
+        sourceView = MinerView.Source.DEFAULT;
         balance = 0;
         quote = null;
         entries = List.of();
@@ -379,38 +440,62 @@ public final class VirtualMiner {
         var world = level;
         var pos = tile.getBlockPos();
         VeinLedger.Binding binding = null;
-        if (remote) {
-            var token = VeinResonatorItem.token(part);
-            if (token == null) return pause("unbound");
+        var token = VeinResonatorItem.token(part);
+        if (token == null && remote) return pause("unbound");
+        if (token != null) {
             binding = ledger.lookup(token);
-            if (binding == null || !binding.owner().equals(owner)) return pause("denied");
+            if (binding == null || !binding.owner().equals(owner) || binding.remote() != remote) return pause("denied");
+            external = !VeinSources.MKE.equals(binding.provider());
+            sourceView = new MinerView.Source(binding.provider(), false, false, false, true);
+            pos = binding.pos();
+            target = binding.dimension() + " · " + pos.toShortString();
+            if (!remote) {
+                if (!binding.dimension().equals(level.dimension().location())) return pause("local_dimension");
+                // Horizontal block coordinates only. A different height or an adjacent region is fine.
+                long dx = (long) pos.getX() - tile.getBlockPos().getX();
+                long dz = (long) pos.getZ() - tile.getBlockPos().getZ();
+                sourceView = sourceView.withDistance(dx * dx + dz * dz);
+                if (sourceView.horizontalSquared() > VeinResonatorItem.LOCAL_RADIUS * VeinResonatorItem.LOCAL_RADIUS) return pause("local_distance");
+            }
             world = level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, binding.dimension()));
             if (world == null) return pause("unavailable");
-            pos = binding.pos();
         }
         var zone = rules.zone(world);
-        if (zone == null || zone.source() == VeinRules.Provider.OFF || remote && (!zone.allowRemote()
-                || level != world && !zone.allowCrossDimension())) return pause("disabled");
+        if (zone == null || remote && (!zone.allowRemote() || level != world && !zone.allowCrossDimension())) return pause("disabled");
         if (!VirtualMining.allowed(world, pos, owner, remote)) return pause("denied");
-        var provider = zone.source();
-        ie = provider == VeinRules.Provider.IE;
-        if (binding != null && binding.provider() != provider || !source.isEmpty() && !source.equals(provider.name())) return pause("changed");
-        if (source.isEmpty() && commit) {
-            source = provider.name();
+        var choices = VeinSources.available(world, zone);
+        var provider = binding == null ? VeinResonatorItem.preferred(part) : binding.provider();
+        if (provider == null && !source.isEmpty()) provider = VeinSources.id(source);
+        if (provider == null) {
+            if (choices.isEmpty()) return pause("disabled");
+            provider = choices.getFirst();
+        }
+        external = !VeinSources.MKE.equals(provider);
+        var key = VeinSources.key(provider);
+        sourceView = new MinerView.Source(provider, binding == null && !remote && !choices.isEmpty() && (choices.size() > 1 || !choices.contains(provider)),
+                VeinSources.core(provider, zone), VeinSources.regional(provider, zone), binding != null).withDistance(sourceView.horizontalSquared());
+        if (!choices.contains(provider)) return pause(zone.providers().contains(provider) ? "unavailable" : "disabled");
+        if (!contract.isEmpty() && !source.isEmpty() && !key.equals(source)) return pause("changed");
+        if (commit && !source.equals(key)) {
+            source = key;
             tile.markForSave();
         }
-        String address = world.dimension().location() + " · " + pos.toShortString();
-        target = address;
-        var prefix = owner + "/" + address + "/" + remote + "/" + provider;
         Plan plan;
-        if (ie) {
-            try {
-                plan = immersive(level, world, pos, zone, binding, prefix);
-            } catch (ImmersiveVeins.Unavailable ex) {
-                return pause("unavailable");
-            }
-        } else {
-            plan = deposit(level, world, pos, zone, binding, prefix, commit);
+        try {
+            var point = binding != null ? binding.extraction() : localColumn(world, pos, zone, provider);
+            if (point == null) return pause("empty");
+            if (!VeinSources.validColumn(world, pos, point, provider, zone)) return pause("changed");
+            if (!point.equals(pos) && !VirtualMining.allowed(world, point, owner, remote)) return pause("denied");
+            extraction = point;
+            String column = world.dimension().location() + " · " + point.toShortString();
+            if (binding == null) target = column;
+            var prefix = owner + "/" + column + "/" + remote + "/" + key;
+            plan = external ? external(level, world, point, zone, binding, prefix, provider)
+                    : deposit(level, world, point, zone, binding, prefix, commit);
+        } catch (RuntimeException | LinkageError error) {
+            if (!external) throw error;
+            VeinSources.report(provider, error);
+            return pause("unavailable");
         }
         if (plan == null) return null;
         if (quote == null) return pause("disabled");
@@ -420,12 +505,30 @@ public final class VirtualMiner {
         return plan;
     }
 
+    private record Search(ResourceLocation provider, ResourceLocation dimension, BlockPos origin, VeinRules.Zone zone) {}
+
+    private BlockPos localColumn(ServerLevel world, BlockPos pos, VeinRules.Zone zone, ResourceLocation provider) {
+        if (!external) return pos;
+        // Old paid IE orders have no stored column. Their only valid target was the exact machine column.
+        if (!contract.isEmpty()) return paidColumn == null ? pos : paidColumn;
+        if (!VeinSources.regional(provider, zone)) return pos;
+        var key = new Search(provider, world.dimension().location(), pos, zone);
+        if (!key.equals(search) || foundColumn == null && world.getGameTime() >= nextSearch) {
+            foundColumn = VeinSources.locate(world, pos, provider, zone);
+            nextSearch = world.getGameTime() + 100;
+            search = key;
+        }
+        return foundColumn;
+    }
+
     private Plan deposit(ServerLevel level, ServerLevel world, BlockPos pos, VeinRules.Zone zone,
                          VeinLedger.Binding binding, String prefix, boolean commit) {
         var reserve = VeinLedger.get(level).region(world, pos, rules, zone, commit);
         if (reserve == null) return pause("empty");
         var first = reserve.layer(false) == null ? reserve.layer(true) : reserve.layer(false);
         if (binding != null && !binding.fingerprint().equals(String.valueOf(first))) return pause("changed");
+        // A custom region may supply only the base layer. The card still points to a valid deposit.
+        if (!basic && first != null && reserve.layer(false) == null) basic = true;
         var id = reserve.layer(basic);
         if (id == null) return pause("empty");
         var vein = rules.existing(zone, id);
@@ -519,32 +622,42 @@ public final class VirtualMiner {
         return accepted != tile.getInverse();
     }
 
-    private Plan immersive(ServerLevel level, ServerLevel world, BlockPos pos, VeinRules.Zone zone,
-                           VeinLedger.Binding binding, String prefix) {
-        var site = ImmersiveVeins.query(world, pos);
+    private Plan external(ServerLevel level, ServerLevel world, BlockPos pos, VeinRules.Zone zone,
+                          VeinLedger.Binding binding, String prefix, ResourceLocation provider) {
+        var site = VeinSources.lookup(provider, world, pos);
         if (site == null) return pause("empty");
-        name = site.names().stream().sorted().findFirst().orElseThrow().toString();
+        if (site instanceof ImmersiveVeins.Site nativeSite) sourceView = sourceView.withMinerals(nativeSite.minerals());
+        name = site.mineralId().toString();
+        label = site.mineralId().getPath();
         balance = site.remaining();
         if (balance == 0) return pause("exhausted");
         if (binding != null && !binding.fingerprint().equals(site.fingerprint())) return pause("changed");
-        if (zone.requireCore() && (binding == null ? !coreKey(world, pos, site).equals(core) : !binding.verifiedCore())) return pause("core");
-        var cost = rules.cost(zone.ieCost());
+        if (sourceView.needsCore() && (binding == null ? !coreKey(world, pos, site).equals(core) : !binding.verifiedCore())) return pause("core");
+        var cost = rules.cost(VeinSources.costId(provider, zone));
         if (cost == null) return pause("disabled");
-        // IE always uses one real attempt. Only the remote link can affect this price.
+        // External sites own their single attempt and reserve. Only the remote link affects this price.
         double link = !remote ? 1 : level != world ? cost.cross() : cost.same();
         var current = Terms.of(upgrades.current(), false, false, false, link > 1);
         if (!contract.isEmpty() && !paidTerms.available(current, silkMultiplier)) return pause("locked_job");
         terms = contract.isEmpty() ? current : paidTerms;
         remoteFactor = terms.remoteMultiplier(link);
         quote = Quote.of(tile, cost, remote, level != world, false, terms);
-        if (site.results().stream().anyMatch(VeinRules::forbidden)) return pause("denied");
+        if (!VeinSources.allowedDrops(site)) return pause("denied");
         if (site.ores().stream().noneMatch(ore -> matches(ore, null))) return pause("no_match");
         entries = site.ores().stream().limit(27).map(ore -> new MinerView.Entry(BuiltInRegistries.ITEM.getKey(ore.getItem()),
                 ore.getCount(), null, true)).toList();
         String key = world.dimension().location() + "/" + site.fingerprint();
-        String fingerprint = prefix + "/" + key + "/" + quote + "/" + site.results();
-        if (!terms.equals(Terms.STANDARD)) fingerprint += "/" + terms;
-        return new Plan(hash(fingerprint), key, zone, null, null, site);
+        if (!provider.equals(VeinSources.IE)) key = provider + "/" + key;
+        // Depletion of one overlapping vein changes the live drops but does not reprice another paid bucket.
+        var pool = site instanceof ImmersiveVeins.Site ie ? ie.contractResults() : site.outcomes();
+        var start = prefix + "/" + key + "/" + quote + "/";
+        var suffix = terms.equals(Terms.STANDARD) ? "" : "/" + terms;
+        String fingerprint = hash(start + pool + suffix);
+        if (site instanceof ImmersiveVeins.Site && !contract.isEmpty() && !contract.equals(fingerprint)
+                && contract.equals(hash(start + site.outcomes().stream().flatMap(List::stream).toList() + suffix))) {
+            fingerprint = contract; // Older releases signed only the remaining live pools.
+        }
+        return new Plan(fingerprint, key, zone, null, null, site);
     }
 
     private static String hash(String value) {
@@ -582,12 +695,19 @@ public final class VirtualMiner {
         if (available > 0) paid += power.extract(available, Action.EXECUTE, AutomationType.INTERNAL);
         worked = Math.min(quote.ticks - 1, worked + 1);
         if (contract.isEmpty()) {
+            paidColumn = external ? extraction : null;
             paidSilk = tile.getSilkTouch();
             paidTerms = terms;
         }
         contract = plan.fingerprint;
         status = available < due ? "limited" : "working";
         tile.markForSave();
+        return true;
+    }
+
+    private static boolean sameDelivery(List<ItemStack> expected, List<ItemStack> actual) {
+        if (expected.size() != actual.size()) return false;
+        for (int i = 0; i < expected.size(); i++) if (!ItemStack.matches(expected.get(i), actual.get(i))) return false;
         return true;
     }
 
@@ -618,8 +738,14 @@ public final class VirtualMiner {
                     // this empty attempt once; never reuse its paid progress to roll another vein.
                     deliver = List.of();
                 } else {
-                    draw.deplete();
-                    deliver = List.of(draw.result());
+                    var result = draw.delivery().stream().map(ItemStack::copy).toList();
+                    if (!result.isEmpty() && (plan.site.outcomes().stream().noneMatch(option -> sameDelivery(option, result))
+                            || !tile.canInsert(result)) || !draw.deplete()) {
+                        stop();
+                        status = "unavailable";
+                        return;
+                    }
+                    deliver = result;
                     if (balance > 0) balance--;
                 }
             } else {
@@ -631,7 +757,9 @@ public final class VirtualMiner {
                     conservationCredit = plan.reserve.conservationCredit();
                 }
             }
-        } catch (ImmersiveVeins.Unavailable error) {
+        } catch (RuntimeException | LinkageError error) {
+            if (plan.site == null) throw error;
+            VeinSources.report(sourceView.id(), error);
             stop();
             status = "unavailable";
             return;
@@ -662,6 +790,7 @@ public final class VirtualMiner {
         tag.putString("contract", contract);
         tag.putString("core", core);
         tag.putString("source", source);
+        if (paidColumn != null) tag.putLong("paid_column", paidColumn.asLong());
         if (owner != null) tag.putUUID("owner", owner);
         if (alternate != null) tag.put("alternate", alternate.copy());
         var list = new ListTag();
@@ -683,6 +812,9 @@ public final class VirtualMiner {
         worked = contract.isEmpty() ? 0 : Math.max(0, tag.getInt("worked"));
         core = tag.getString("core");
         source = tag.getString("source");
+        paidColumn = !contract.isEmpty() && tag.contains("paid_column", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("paid_column")) : null;
+        search = null;
+        foundColumn = null;
         alternate = tag.contains("alternate", Tag.TAG_COMPOUND) ? tag.getCompound("alternate").copy() : null;
         samples.clear();
         for (var value : tag.getList("samples", Tag.TAG_STRING)) {

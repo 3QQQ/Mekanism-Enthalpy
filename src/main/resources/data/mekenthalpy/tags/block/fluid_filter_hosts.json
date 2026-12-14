@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "#mekenthalpy:higher_fluid_factories",
     "mekenthalpy:advanced_brewing_factory",
     "mekenthalpy:advanced_cold_forming_factory",
     "mekenthalpy:advanced_crystallizing_factory",

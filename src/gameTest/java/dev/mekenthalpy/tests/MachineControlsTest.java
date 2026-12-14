@@ -17,6 +17,7 @@ import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -211,6 +212,51 @@ public final class MachineControlsTest {
                     && !player.getRecipeBook().contains(id("atomic_integral_component")), "One component reveals only its next tier");
         } finally {
             test.getLevel().getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "recipeDiscovery")
+    @SuppressWarnings("removal")
+    public static void ordinaryRecipesUnlockFromInventoryChanges(GameTestHelper test) {
+        var level = test.getLevel();
+        var manager = level.getRecipeManager();
+        var player = test.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        try {
+            var inventory = player.getInventory();
+            var eggplant = BuiltInRegistries.ITEM.get(id("eggplant")).getDefaultInstance();
+            inventory.setItem(0, eggplant);
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, eggplant);
+            for (String method : java.util.List.of("smelting", "smoking", "campfire_cooking")) {
+                test.assertTrue(player.getRecipeBook().contains(id("cultivation/eggplant_" + method)), "Eggplant must unlock " + method);
+            }
+            test.assertTrue(!player.getRecipeBook().contains(id("bulk_ejection_augment")), "Unrelated parts stay locked");
+            var pipe = BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekanism:basic_logistical_transporter")).getDefaultInstance();
+            inventory.setItem(0, pipe);
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, pipe);
+            test.assertTrue(player.getRecipeBook().contains(id("bulk_ejection_augment")), "Transporter reveals bulk ejection");
+            for (var item : BuiltInRegistries.ITEM) {
+                var sample = item.getDefaultInstance();
+                if (sample.isEmpty()) continue;
+                inventory.setItem(0, sample);
+                CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, sample);
+            }
+            for (var holder : manager.getRecipes()) {
+                var recipe = holder.value();
+                if (!holder.id().getNamespace().equals("mekenthalpy") || recipe.isSpecial()
+                        || !BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType()).getNamespace().equals("minecraft")) continue;
+                test.assertTrue(!recipe.isIncomplete(), "Recipe with no valid input was loaded: " + holder.id());
+                test.assertTrue(player.getRecipeBook().contains(holder.id()), "Missing ingredient-based unlock: " + holder.id());
+            }
+            for (var entry : level.getServer().getAdvancements().getAllAdvancements()) {
+                if (!entry.id().getNamespace().equals("mekenthalpy")) continue;
+                for (var reward : entry.value().rewards().recipes()) {
+                    test.assertTrue(manager.byKey(reward).isPresent(), "Unknown recipe reward in " + entry.id() + ": " + reward);
+                }
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
         }
         test.succeed();
     }

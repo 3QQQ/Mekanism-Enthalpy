@@ -6,6 +6,9 @@ import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.ExperienceSource;
+import dev.mekenthalpy.miner.MinerBridge;
+import dev.mekenthalpy.miner.VeinResonatorItem;
+import dev.mekenthalpy.miner.VirtualMining;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.CompatibleAugment;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
@@ -152,16 +155,27 @@ public final class MachineAugmentControl {
             }
             menu.setCarried(removed);
         } else if (canEquip(machine)) {
+            boolean local = carried.getItem() instanceof VeinResonatorItem card && !card.remote();
             var result = MachineUpgrades.installMachinePart(machine, carried, slot - 1);
             if (result == MachineUpgrades.InstallResult.INSTALLED) {
                 // Give menu synchronization a fresh cursor value after the one-item install.
                 menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried.copy());
+                if (local) warnAboutRange(player, machine);
             } else {
                 player.displayClientMessage(UpgradeTooltips.installationFailure(player.serverLevel(), carried, result), true);
             }
         } else {
             player.displayClientMessage(Component.translatable("message.mekenthalpy.recovery_only"), true);
         }
+    }
+
+    private static boolean warnAboutRange(ServerPlayer player, TileEntityMekanism tile) {
+        if (!(tile instanceof MinerBridge miner)) return false;
+        var view = miner.mekenthalpy$miner().snapshot();
+        if (!view.outsideRange()) return false;
+        player.displayClientMessage(VirtualMining.text("local_distance").append(" · ").append(view.rangeDetails())
+                .withStyle(net.minecraft.ChatFormatting.RED), true);
+        return true;
     }
 
     /** Route native upgrade-slot pickup and shift-click from the player's inventory through the same installation rules. */
@@ -191,7 +205,9 @@ public final class MachineAugmentControl {
             var left = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
             if (fromInventory) slot.setByPlayer(left);
             else menu.setCarried(left);
-            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", source.getHoverName()), true);
+            if (!(source.getItem() instanceof VeinResonatorItem card && !card.remote() && warnAboutRange(serverPlayer, tile))) {
+                player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", source.getHoverName()), true);
+            }
         } else {
             player.displayClientMessage(UpgradeTooltips.installationFailure(serverPlayer.serverLevel(), source, result), true);
         }

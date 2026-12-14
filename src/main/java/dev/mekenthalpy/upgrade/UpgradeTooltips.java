@@ -9,8 +9,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import mekanism.common.block.prefab.BlockTile;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -23,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
@@ -74,6 +78,7 @@ public final class UpgradeTooltips {
     private static Map<ResourceLocation, List<Component>> describe(ServerLevel level) {
         var rules = UpgradeRules.current(level);
         var details = new HashMap<ResourceLocation, List<Component>>();
+        var examples = new MachineExamples(rules);
         var limits = UpgradeServerConfig.limits();
         rules.components().forEach((id, rule) -> {
             var lines = new ArrayList<Component>();
@@ -90,7 +95,7 @@ public final class UpgradeTooltips {
                 multiplier(lines, "equipment_transfer", BigDecimal.valueOf(profile.transferMultiplier()));
             });
             rule.satchelRows().ifPresent(rows -> lines.add(stat("satchel_slots", rows * 9)));
-            addTargets(lines, rule.machineTypes(), rule.machineTags(), Set.of());
+            examples.append(lines, id, rule.machineTypes(), rule.machineTags());
             details.put(id, lines);
         });
         rules.augments().forEach((id, rule) -> {
@@ -101,8 +106,11 @@ public final class UpgradeTooltips {
                     case SEED_RECOVERY, SAWDUST_RECOVERY, KNOWLEDGE_CONCENTRATOR, CYCLICAL_PROCESSING, BYPRODUCT_OVERFLOW,
                             GAS_BURN_RATE, GENERATOR_EFFICIENCY, RENEWABLE_GENERATION, MOONLIGHT_GENERATION ->
                             lines.add(Component.translatable("tooltip.mekenthalpy." + effect.getSerializedName() + "_augment").withStyle(ChatFormatting.GRAY));
-                    case ITEM_FILTER, FLUID_FILTER ->
-                            lines.add(Component.translatable("tooltip.mekenthalpy.ingress_filter").withStyle(ChatFormatting.GRAY));
+                    case ITEM_FILTER, FLUID_FILTER -> {
+                        lines.add(Component.translatable("tooltip.mekenthalpy.ingress_filter").withStyle(ChatFormatting.GRAY));
+                        lines.add(stat("filter_group"));
+                    }
+                    case ENERGY_CAPACITY -> lines.add(stat("capacity_highest"));
                     default -> { }
                 }
             });
@@ -166,6 +174,11 @@ public final class UpgradeTooltips {
                 multiplier(lines, "fuel_yield", effect.fuelEnergyMultiplier());
             });
             var nativeGeneration = install.nativeGeneration();
+            nativeGeneration.sourceRateBonus().ifPresent(value -> {
+                lines.add(stat("source_bonus", percent(value)));
+                lines.add(stat("source_water"));
+                lines.add(stat("source_lava"));
+            });
             nativeGeneration.gasBurnRateMultiplier().ifPresent(value -> multiplier(lines, "gas_burn_rate", value));
             nativeGeneration.generatorEfficiencyMultiplier().ifPresent(value -> multiplier(lines, "generator_efficiency", value));
             nativeGeneration.renewableGenerationMultiplier().ifPresent(value -> multiplier(lines, "generation", value));
@@ -176,23 +189,48 @@ public final class UpgradeTooltips {
             if (!required.all().isEmpty()) lines.add(stat("requires", names(required.all())));
             if (!required.any().isEmpty()) lines.add(stat("requires_any", names(required.any().stream().sorted().toList())));
             if (!required.conflicts().isEmpty()) lines.add(stat("conflicts", names(required.conflicts())));
-            addTargets(lines, rule.machineTypes(), install.machineTags(), install.equipmentTypes());
+            examples.append(lines, id, rule.machineTypes(), install.machineTags());
+            addEquipment(lines, install.equipmentTypes());
             details.put(id, lines);
         });
         return details;
     }
 
-    private static void addTargets(List<Component> lines, Set<ResourceLocation> machines, Set<TagKey<Block>> tags, Set<ResourceLocation> equipment) {
-        var targets = new HashSet<>(machines);
-        for (var tag : tags) {
-            BuiltInRegistries.BLOCK.getTag(tag).ifPresent(blocks -> blocks.forEach(block -> targets.add(BuiltInRegistries.BLOCK.getKey(block.value()))));
+    /** A tag selects candidates. The actual installation check also inspects capabilities and server limits.
+     * Keep a handful of detached machine probes only for the duration of a data sync. */
+    private record MachineExamples(UpgradeRules rules, Map<ResourceLocation, Optional<BlockEntity>> probes) {
+        MachineExamples(UpgradeRules rules) {
+            this(rules, new HashMap<>());
         }
-        var knownMachines = targets.stream().filter(BuiltInRegistries.BLOCK::containsKey).sorted().toList();
-        if (!knownMachines.isEmpty()) {
-            var examples = names(knownMachines.subList(0, Math.min(3, knownMachines.size())));
-            lines.add(knownMachines.size() > 3 ? stat("machines_with_examples", Component.translatable(
-                    "tooltip.mekenthalpy.targets_more", examples, knownMachines.size() - 3)) : stat("machines_with_examples", examples));
+
+        void append(List<Component> lines, ResourceLocation part, Set<ResourceLocation> machines, Set<TagKey<Block>> tags) {
+            var targets = new HashSet<>(machines);
+            for (var tag : tags) {
+                BuiltInRegistries.BLOCK.getTag(tag).ifPresent(blocks -> blocks.forEach(block -> targets.add(BuiltInRegistries.BLOCK.getKey(block.value()))));
+            }
+            var item = BuiltInRegistries.ITEM.get(part).getDefaultInstance();
+            var accepted = targets.stream().sorted().filter(id -> accepts(id, item)).limit(3).toList();
+            if (!accepted.isEmpty()) lines.add(stat("machines_with_examples", names(accepted)));
         }
+
+        private boolean accepts(ResourceLocation id, ItemStack part) {
+            try {
+                return probes.computeIfAbsent(id, key -> {
+                    if (BuiltInRegistries.BLOCK.get(key) instanceof BlockTile<?, ?> block && BuiltInRegistries.ITEM.containsKey(key)) {
+                        return Optional.ofNullable(block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState()));
+                    }
+                    return Optional.empty();
+                }).filter(host -> MachineUpgrades.acceptsExample(host, rules, part)).isPresent();
+            } catch (RuntimeException error) {
+                // Some optional blocks need a world during construction. Their placed menu still has the authoritative list.
+                probes.put(id, Optional.empty());
+                com.mojang.logging.LogUtils.getLogger().debug("Cannot inspect {} as a detached machine", id, error);
+                return false;
+            }
+        }
+    }
+
+    private static void addEquipment(List<Component> lines, Set<ResourceLocation> equipment) {
         if (!equipment.isEmpty()) {
             var ordered = equipment.stream().sorted().toList();
             var examples = names(ordered.subList(0, Math.min(3, ordered.size())));

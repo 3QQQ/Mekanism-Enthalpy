@@ -8,6 +8,7 @@ import java.util.List;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.client.gui.element.GuiDigitalSwitch;
 import mekanism.client.gui.element.button.MekanismButton;
+import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.tab.GuiVisualsTab;
 import mekanism.client.gui.machine.GuiDigitalMiner;
 import mekanism.common.MekanismLang;
@@ -36,6 +37,10 @@ abstract class DigitalMinerScreenMixin extends GuiMekanism<MekanismTileContainer
     private List<Component> mekenthalpy$status(List<Component> original) {
         var view = MinerBridge.of(getMenu().getTileEntity()).client();
         if (!view.virtual()) return original;
+        if (view.outsideRange()) {
+            return List.of(VirtualMining.text("local_distance").withStyle(net.minecraft.ChatFormatting.RED),
+                    view.rangeDetails(), view.source().title());
+        }
         return List.of(VirtualMining.text(view.status()), view.deposit(), view.stock());
     }
 
@@ -51,12 +56,16 @@ abstract class DigitalMinerScreenMixin extends GuiMekanism<MekanismTileContainer
     private void mekenthalpy$buttons(CallbackInfo ci) {
         var view = MinerBridge.of(getMenu().getTileEntity()).client();
         if (view.virtual()) {
-            startButton.active = view.enabled() && !view.running();
+            startButton.active = view.enabled() && !view.running() && !view.outsideRange();
             stopButton.active = view.running();
             configButton.active = !view.running() && view.paid() == 0;
         }
         for (var child : children()) {
             if (child instanceof GuiVisualsTab visuals) visuals.visible = !view.virtual();
+            // The native green tick here only confirms that no physical replacement block is missing.
+            if (child instanceof GuiSlot slot && slot.getRelativeX() == 64 && slot.getRelativeY() == 21) {
+                slot.visible = !view.virtual();
+            }
             if (child instanceof GuiDigitalSwitch toggle && toggle.getRelativeX() == 57) {
                 if (view.virtual()) toggle.setTooltip(VeinControls.silkHint(view));
                 else toggle.setTooltip(MekanismLang.MINER_SILK);

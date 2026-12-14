@@ -19,6 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -27,10 +29,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ImmersiveMinerTest {
     @GameTest(template = "phase2", batch = "veins", timeoutTicks = 120)
     public static void exactCoreAndRemoteBindingsShareNativeDepletion(GameTestHelper test) {
-        var world = test.getLevel();
-        var owner = MinerOwner.create(test);
-        var local = new BlockPos(2, 1, 2);
-        var pos = test.absolutePos(local);
+        // A separate region rule retains the original exact-column, mandatory-core behaviour.
+        var world = test.getLevel().getServer().getLevel(Level.END);
+        var owner = new FakePlayer(world, MinerOwner.create(test).getGameProfile());
+        var pos = new BlockPos(40, 104, 40);
+        world.setChunkForced(2, 2, true);
+        world.getChunk(pos);
         var mineral = ResourceLocation.parse("immersiveengineering:mineral/galena");
         var vein = new MineralVein(new ColumnPos(pos.getX(), pos.getZ()), mineral, 16);
         var all = ExcavatorHandler.getMineralVeinList().get(world.dimension());
@@ -42,8 +46,8 @@ public final class ImmersiveMinerTest {
         ExcavatorHandler.resetCache();
         ExcavatorHandler.addVein(world.dimension(), vein);
         vein.setDepletion(cap - 2);
-        test.setBlock(local, MekanismBlocks.DIGITAL_MINER.get());
-        var tile = (TileEntityDigitalMiner) test.getBlockEntity(local);
+        world.setBlockAndUpdate(pos, MekanismBlocks.DIGITAL_MINER.get().defaultBlockState());
+        var tile = (TileEntityDigitalMiner) world.getBlockEntity(pos);
         tile.setOwnerUUID(owner.getUUID());
         owner.setPos(pos.getCenter());
         MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
@@ -73,9 +77,15 @@ public final class ImmersiveMinerTest {
                 "IE mineral results must not be reinterpreted as a silk batch");
         tile.getEnergyContainer().setEnergy(4000);
         tile.start();
+        // GameTestServer does not tick out-of-structure End block entities reliably. Drive the real
+        // MEK ticker here, keeping the normal end-of-tick settlement and all world checks.
+        test.onEachTick(() -> {
+            if (miner.running()) TileEntityDigitalMiner.tickServer(world, pos, tile.getBlockState(), tile);
+        });
         test.runAtTickTime(10, () -> {
             test.assertTrue(vein.getDepletion() == cap - 1 && count(tile) == 1 && tile.getEnergyContainer().isEmpty(),
-                    "One bucket for 4000 J including spoil: " + miner.snapshot());
+                    "One bucket for 4000 J including spoil: " + miner.snapshot() + " energy=" + tile.getEnergyContainer().getEnergy()
+                            + " loaded=" + world.hasChunkAt(pos) + " world=" + world.getGameTime());
             tile.stop();
             MachineUpgrades.removeAugment(tile, 0);
             var remote = EnthalpyItems.REMOTE_VEIN_RESONATOR.toStack();
@@ -104,6 +114,8 @@ public final class ImmersiveMinerTest {
                 test.succeed();
             } finally {
                 tile.stop();
+                world.removeBlock(pos, false);
+                world.setChunkForced(2, 2, false);
                 all.remove(vein);
                 all.addAll(previous);
                 ExcavatorHandler.resetCache();

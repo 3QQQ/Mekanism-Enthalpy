@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["custom_machine"],
-  "machine_types": ["mekanism:digital_miner", "mekanism:ultimate_smelting_factory", "mekanism:ultimate_enriching_factory", "mekanism:ultimate_crushing_factory", "mekanism:ultimate_sawing_factory", "mekanism:ultimate_compressing_factory", "mekanism:ultimate_combining_factory", "mekanism:ultimate_purifying_factory", "mekanism:ultimate_injecting_factory", "mekanism:ultimate_infusing_factory"],
+  "machine_types": ["mekenthalpy:hive_hopper", "mekenthalpy:igneous_extruder", "mekanism:digital_miner", "mekanism:ultimate_smelting_factory", "mekanism:ultimate_enriching_factory", "mekanism:ultimate_crushing_factory", "mekanism:ultimate_sawing_factory", "mekanism:ultimate_compressing_factory", "mekanism:ultimate_combining_factory", "mekanism:ultimate_purifying_factory", "mekanism:ultimate_injecting_factory", "mekanism:ultimate_infusing_factory"],
   "machine_tags": ["mekenthalpy:item_filter_hosts", "mekenthalpy:storage_bins"],
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 1,

@@ -14,6 +14,7 @@ import dev.mekenthalpy.machine.FarmingDeviceBlocks;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FractionatorBlocks;
 import dev.mekenthalpy.machine.HarvestDeviceBlocks;
+import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.RockMelterBlocks;
@@ -35,6 +36,7 @@ import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import dev.mekenthalpy.recipe.ReclaimingSawingRecipe;
 import dev.mekenthalpy.recipe.RockMeltingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe;
+import dev.mekenthalpy.recipe.SolidRecipeLink;
 import dev.mekenthalpy.recipe.WetSievingRecipe;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -76,6 +78,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 
 enum RecipeCatalog {
     VIRTUAL_MINING("virtual_mining", () -> List.of(MekanismBlocks.DIGITAL_MINER.get(),
@@ -139,7 +142,7 @@ enum RecipeCatalog {
     }
 
     List<ItemLike> machines() {
-        return machines.get();
+        return HigherFactories.includeExtensions(machines.get());
     }
 
     Component title(ItemLike icon) {
@@ -201,7 +204,11 @@ enum RecipeCatalog {
             });
             case ROCK_MELTER -> rockMelting(level, pages);
             case PRESS -> AdaptivePressingRecipes.recipes(level.getRecipeManager()).forEach(holder -> solid(holder, pages));
-            case CENTRIFUGE, PYROLYZER, CRYSTALLIZER -> holders(level, processor.type()).forEach(holder -> solid(holder, pages));
+            case CENTRIFUGE, PYROLYZER -> {
+                var sources = holders(level, processor.type());
+                sources.forEach(source -> solid(source, pages, SolidRecipeLink.find(sources, source, RecipeHolder::value)));
+            }
+            case CRYSTALLIZER -> holders(level, processor.type()).forEach(holder -> solid(holder, pages));
             case BREWER -> {
                 AdaptiveBrewingRecipes.recipes(level).forEach(holder -> solid(holder, pages));
                 holders(level, BulkBrewingRecipe.TYPE.get()).forEach(holder -> brewing(level, holder, pages));
@@ -397,6 +404,11 @@ enum RecipeCatalog {
     }
 
     private static void solid(RecipeHolder<SolidProcessingRecipe> holder, List<RecipePage> pages) {
+        solid(holder, pages, null);
+    }
+
+    private static void solid(RecipeHolder<SolidProcessingRecipe> holder, List<RecipePage> pages,
+            @Nullable SolidRecipeLink<RecipeHolder<SolidProcessingRecipe>> link) {
         var recipe = holder.value();
         if (recipe.resumeOnly()) {
             return;
@@ -410,12 +422,37 @@ enum RecipeCatalog {
         recipe.fluidInput().ifPresent(page::input);
         recipe.mold().ifPresent(page::catalyst);
         recipe.reagent().ifPresent(page::input);
-        page.output(recipe.primary(), recipe.itemYields().map(SolidProcessingRecipe.YieldRules::primary).orElse(10_000));
+        if (link == null) {
+            page.output(recipe.primary(), recipe.itemYields().map(SolidProcessingRecipe.YieldRules::primary).orElse(10_000));
+        } else {
+            page.outputDetails(recipe.primary(), () -> linkedOutput(recipe, link));
+        }
         recipe.secondary().ifPresent(output -> page.output(output,
                 recipe.itemYields().map(SolidProcessingRecipe.YieldRules::secondary).orElse(10_000)));
         recipe.itemYields().flatMap(SolidProcessingRecipe.YieldRules::shared).ifPresent(output -> page.output(output.stack(), output.weight()));
         recipe.liquid().ifPresent(page::output);
         page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+    }
+
+    private static List<Component> linkedOutput(SolidProcessingRecipe first, SolidRecipeLink<RecipeHolder<SolidProcessingRecipe>> link) {
+        var second = link.target().value();
+        var output = link.products();
+        long energy = (long) first.ticks() * first.energyPerTick() + (long) second.ticks() * second.energyPerTick();
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable("mekenthalpy.jei.cycle_result",
+                cycleStack(output.primary(), output.itemYields().map(SolidProcessingRecipe.YieldRules::primary).orElse(10_000))));
+        output.secondary().ifPresent(stack -> lines.add(Component.translatable("mekenthalpy.jei.cycle_byproduct",
+                cycleStack(stack, output.itemYields().map(SolidProcessingRecipe.YieldRules::secondary).orElse(10_000)))));
+        output.itemYields().flatMap(SolidProcessingRecipe.YieldRules::shared).ifPresent(shared ->
+                lines.add(Component.translatable("mekenthalpy.jei.cycle_byproduct", cycleStack(shared.stack(), shared.weight()))));
+        output.liquid().ifPresent(fluid -> lines.add(Component.translatable("mekenthalpy.jei.cycle_fluid",
+                fluid.getHoverName(), fluid.getAmount())));
+        lines.add(Component.translatable("mekenthalpy.jei.cycle_cost", first.ticks() + second.ticks(), EnergyDisplay.of(energy).getTextComponent()));
+        return lines;
+    }
+
+    private static Component cycleStack(ItemStack stack, int weight) {
+        return stack.getHoverName().copy().append(" ").append(RecipePage.yieldText(stack, weight));
     }
 
     private static void brewing(Level level, RecipeHolder<BulkBrewingRecipe> holder, List<RecipePage> pages) {
