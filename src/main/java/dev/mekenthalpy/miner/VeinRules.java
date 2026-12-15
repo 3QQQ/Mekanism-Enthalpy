@@ -51,6 +51,8 @@ public final class VeinRules {
     private final Map<ResourceLocation, Zone> zones;
     private final Map<ResourceLocation, Cost> costs;
     private final Map<ResourceLocation, Vein> veins;
+    private final Map<ResourceLocation, VeinVariation> profiles = new HashMap<>();
+    private final Map<ResourceLocation, List<Product>> companions = new HashMap<>();
     // The tags of a completed reload are bound by the time the first server query arrives.
     private final Map<ResourceLocation, Optional<List<Product>>> products = new HashMap<>();
     private final Map<ResourceLocation, List<Vein>> eligible = new HashMap<>();
@@ -105,7 +107,15 @@ public final class VeinRules {
                 }
             }
         }
-        return new VeinRules(Map.copyOf(zones), costs, veins);
+        var result = new VeinRules(Map.copyOf(zones), costs, veins);
+        for (var profile : read(resources, "vein_profiles", VeinVariation::parse).values()) {
+            for (var id : profile.veins()) {
+                if (result.profiles.putIfAbsent(id, profile) != null) {
+                    throw new IllegalArgumentException("Multiple profiles for vein " + id);
+                }
+            }
+        }
+        return result;
     }
 
     private static <T> Map<ResourceLocation, T> read(ResourceManager resources, String directory, BiFunction<ResourceLocation, JsonObject, T> parse) {
@@ -154,6 +164,32 @@ public final class VeinRules {
             }
             return Optional.of(List.copyOf(result));
         }).orElse(List.of());
+    }
+
+    public VeinVariation profile(Vein vein) {
+        return vein.base() ? null : profiles.get(vein.id());
+    }
+
+    public List<Product> associates(Vein vein) {
+        return companions.computeIfAbsent(vein.id(), ignored -> {
+            var profile = profile(vein);
+            var base = products(vein);
+            if (profile == null || base.size() >= 27) return List.of();
+            var seen = new java.util.HashSet<ResourceLocation>();
+            for (var product : base) {
+                seen.add(product.normal().id());
+                seen.add(product.precise().id());
+            }
+            var result = new ArrayList<Product>();
+            for (var output : profile.associates()) {
+                var candidate = output.resolve();
+                if (candidate == null || seen.contains(candidate.normal().id()) || seen.contains(candidate.precise().id())) continue;
+                seen.add(candidate.normal().id());
+                seen.add(candidate.precise().id());
+                result.add(candidate);
+            }
+            return List.copyOf(result);
+        });
     }
 
     public List<Vein> available(Zone zone) {
@@ -226,7 +262,16 @@ public final class VeinRules {
         }
     }
 
-    public record Cost(int ticks, long joules, long minimum, double same, double cross, double referenceRate, int silkOverride) {
+    public record Cost(int ticks, long joules, long minimum, double same, double cross, double referenceRate, int silkOverride,
+                       int speedMultiplier) {
+        public Cost(int ticks, long joules, long minimum, double same, double cross, double referenceRate, int silkOverride) {
+            this(ticks, joules, minimum, same, cross, referenceRate, silkOverride, 1);
+        }
+
+        public int displayTicks() {
+            return Math.ceilDiv(ticks, speedMultiplier);
+        }
+
         public int silkMultiplier() {
             return silkOverride == 0 ? MekanismConfig.general.minerSilkMultiplier.get() : silkOverride;
         }
@@ -237,7 +282,8 @@ public final class VeinRules {
             if (minimum > energy) throw new IllegalArgumentException("minimum_joules exceeds joules");
             return new Cost(integer(o, "ticks", 0, 1, 10_000_000), energy, minimum,
                     number(o, "same_dimension", 1.5), number(o, "cross_dimension", 2), number(o, "reference_rate", 4),
-                    o.has("silk_multiplier") ? integer(o, "silk_multiplier", 0, 1, Integer.MAX_VALUE) : 0);
+                    o.has("silk_multiplier") ? integer(o, "silk_multiplier", 0, 1, Integer.MAX_VALUE) : 0,
+                    integer(o, "speed_multiplier", 1, 1, 1024));
         }
     }
 

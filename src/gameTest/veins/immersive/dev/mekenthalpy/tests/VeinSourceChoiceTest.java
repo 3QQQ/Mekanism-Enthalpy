@@ -133,8 +133,14 @@ public final class VeinSourceChoiceTest {
                 test.assertTrue(binding.pos().equals(home) && binding.extraction().equals(point)
                         && binding.provider().equals(VeinSources.IE) && !binding.verifiedCore(), "Store both authorized columns");
                 item.changeMode(owner, owner.getMainHandItem(), 1, DisplayChange.NONE);
-                test.assertTrue(!item.survey(owner, HAND, home) && token.equals(VeinResonatorItem.token(remote)),
-                        "An unconfirmed change must not destroy the existing remote token");
+                test.assertTrue(VeinResonatorItem.token(remote) == null && VeinLedger.get(level).lookup(token) != null,
+                        "The second source starts unlinked without destroying the original");
+                test.assertTrue(item.survey(owner, HAND, home), "Save a second provider on the same card");
+                var mkeToken = VeinResonatorItem.token(remote);
+                test.assertTrue(!token.equals(mkeToken) && VeinLedger.get(level).lookup(mkeToken).provider().equals(VeinSources.MKE),
+                        "The MKE destination has its own credential");
+                item.changeMode(owner, remote, 1, DisplayChange.NONE);
+                test.assertTrue(token.equals(VeinResonatorItem.token(remote)), "Switch back without a new survey");
                 fit(test, restored, remote);
                 test.assertTrue(state.snapshot().ie() && state.snapshot().energy() == 6000
                         && !state.control(owner, VirtualMining.Action.SOURCE), "A remote machine must use its actual bound source");
@@ -288,6 +294,78 @@ public final class VeinSourceChoiceTest {
         });
     }
 
+    private static <M extends mekanism.api.radial.mode.IRadialMode> void pick(GameTestHelper test, ServerPlayer owner,
+            ItemStack card, VeinResonatorItem item, mekanism.api.radial.RadialData<M> wheel, int number) {
+        var mode = wheel.fromNetworkRepresentation(number);
+        test.assertTrue(mode != null, "Registered radial provider");
+        item.setMode(card, owner, wheel, mode);
+        if (VeinResonatorItem.token(card) != null) {
+            test.assertTrue(mode.equals(item.getMode(card, item.getRadialData(card))), "Selected and displayed source agree");
+        }
+    }
+
+    @GameTest(template = "phase2", batch = "twoBoundSources")
+    public static void localCardRetainsTwoPointsAndOnlyUsesTheActiveOne(GameTestHelper test) {
+        var level = test.getLevel();
+        var owner = MinerOwner.create(test);
+        var tile = place(test, owner);
+        var state = MinerBridge.of(tile);
+        var iePoint = tile.getBlockPos().above(6);
+        var mkePoint = iePoint.east(3);
+        var pool = ExcavatorHandler.getMineralVeinList().get(level.dimension());
+        var before = List.copyOf(pool);
+        var oldIE = level.getBlockState(iePoint);
+        var oldMke = level.getBlockState(mkePoint);
+        pool.clear();
+        try {
+            level.setBlockAndUpdate(iePoint, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(mkePoint, Blocks.STONE.defaultBlockState());
+            insert(level, iePoint.getX(), iePoint.getZ(), 12);
+            var item = EnthalpyItems.VEIN_RESONATOR.get();
+            var card = new ItemStack(item);
+            owner.setItemInHand(HAND, card);
+            owner.setPos(iePoint.getCenter());
+            pick(test, owner, card, item, item.getRadialData(card), 1);
+            test.assertTrue(item.survey(owner, HAND, iePoint), "Record actual IE deposit");
+            var ie = VeinResonatorItem.token(card);
+            item.changeMode(owner, card, 1, DisplayChange.NONE);
+            fit(test, tile, card);
+            test.assertTrue(state.virtual() && state.snapshot().status().equals("unbound")
+                    && !state.control(owner, VirtualMining.Action.SOURCE), "A missing second link must not mine a local fallback");
+            card = MachineUpgrades.removeAugment(tile, 0);
+            owner.setItemInHand(HAND, card);
+            owner.setPos(mkePoint.getCenter());
+            test.assertTrue(item.survey(owner, HAND, mkePoint), "Record MKE independently");
+            var mke = VeinResonatorItem.token(card);
+            fit(test, tile, card);
+            test.assertTrue(!state.snapshot().ie() && state.snapshot().target().endsWith(mkePoint.toShortString()), "Active MKE point");
+            var saved = tile.saveWithFullMetadata(level.registryAccess());
+            var restored = (TileEntityDigitalMiner) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), saved, level.registryAccess());
+            level.setBlockEntity(restored);
+            card = MachineUpgrades.removeAugment(restored, 0);
+            owner.setItemInHand(HAND, card);
+            pick(test, owner, card, item, item.getRadialData(card), 1);
+            test.assertTrue(ie.equals(VeinResonatorItem.token(card)), "No new token on a wheel switch");
+            fit(test, restored, card);
+            var ieView = MinerBridge.of(restored).snapshot();
+            test.assertTrue(ieView.ie() && ieView.target().endsWith(iePoint.toShortString()), "The IE point survives a machine save");
+            card = MachineUpgrades.removeAugment(restored, 0);
+            owner.setItemInHand(HAND, card);
+            pick(test, owner, card, item, item.getRadialData(card), 0);
+            test.assertTrue(mke.equals(VeinResonatorItem.token(card)), "The MKE point survives a round trip");
+            var ledger = VeinLedger.get(level);
+            test.assertTrue(ledger.lookup(ie).pos().equals(iePoint) && ledger.lookup(mke).pos().equals(mkePoint),
+                    "Both ledger entries stay independent");
+            test.succeed();
+        } finally {
+            pool.clear();
+            pool.addAll(before);
+            ExcavatorHandler.resetCache();
+            level.setBlockAndUpdate(iePoint, oldIE);
+            level.setBlockAndUpdate(mkePoint, oldMke);
+        }
+    }
+
     @GameTest(template = "phase2", batch = "regionEdges")
     public static void negativeEdgesCheckBothPermissionsAndKeepOldTokensUntilConfirmed(GameTestHelper test) {
         var level = test.getLevel().getServer().getLevel(Level.NETHER);
@@ -326,11 +404,23 @@ public final class VeinSourceChoiceTest {
             test.assertTrue(ledger.lookup(old).extraction().equals(edge) && level.hasChunkAt(edge) == loaded,
                     "Floor division and clipping must preserve the native boundary without loading the other chunk");
             item.changeMode(owner, owner.getMainHandItem(), 1, DisplayChange.NONE);
-            test.assertTrue(!item.survey(owner, HAND, origin) && old.equals(VeinResonatorItem.token(remote)),
-                    "First click previews the MKE target");
-            test.assertTrue(item.survey(owner, HAND, origin) && ledger.lookup(old) == null
-                    && ledger.lookup(VeinResonatorItem.token(remote)).provider().equals(VeinSources.MKE),
-                    "Second click retires the old token and binds the new source");
+            test.assertTrue(item.survey(owner, HAND, origin), "First binding for MKE needs no replacement confirmation");
+            var mke = VeinResonatorItem.token(remote);
+            test.assertTrue(ledger.lookup(old).provider().equals(VeinSources.IE)
+                    && ledger.lookup(mke).provider().equals(VeinSources.MKE), "Both providers remain bound");
+            test.assertTrue(!item.survey(owner, HAND, origin) && mke.equals(VeinResonatorItem.token(remote)),
+                    "Replacing a binding for the same provider still requires confirmation");
+            test.assertTrue(item.survey(owner, HAND, origin) && ledger.lookup(mke) == null && ledger.lookup(old) != null,
+                    "Confirmation retires only the active source");
+            var replacement = VeinResonatorItem.token(remote);
+            owner.setShiftKeyDown(true);
+            item.use(level, owner, HAND);
+            test.assertTrue(ledger.lookup(replacement) != null, "Unlink requires a second click");
+            item.use(level, owner, HAND);
+            test.assertTrue(ledger.lookup(replacement) == null && ledger.lookup(old) != null
+                    && VeinResonatorItem.token(remote) == null && VeinResonatorItem.hasBindings(remote), "Clear only MKE");
+            item.changeMode(owner, remote, -1, DisplayChange.NONE);
+            test.assertTrue(old.equals(VeinResonatorItem.token(remote)), "The IE target remains on this same card");
         } finally {
             pool.clear();
             pool.addAll(saved);

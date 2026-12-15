@@ -1,0 +1,14 @@
+{
+  "block.sushigocrafting.avocado_sapling": "牛油果树苗",
+  "block.sushigocrafting.cucumber_crop": "黄瓜种子",
+  "block.sushigocrafting.rice_crop": "稻种",
+  "block.sushigocrafting.sesame_crop": "芝麻种子",
+  "block.sushigocrafting.soy_crop": "大豆种子",
+  "block.sushigocrafting.wasabi_crop": "山葵种子",
+  "item.sushigocrafting.avocado": "牛油果",
+  "item.sushigocrafting.cucumber": "黄瓜",
+  "item.sushigocrafting.rice": "稻米",
+  "item.sushigocrafting.sesame_seed": "芝麻",
+  "item.sushigocrafting.soy_bean": "大豆",
+  "item.sushigocrafting.wasabi_root": "山葵根"
+}

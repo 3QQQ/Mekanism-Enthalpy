@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["timed_custom_machine"],
-  "machine_tags": ["mekenthalpy:addon_processing_machines", "mekenthalpy:addon_processing_factories"],
+  "machine_tags": ["mekenthalpy:me_single_processors", "mekenthalpy:addon_processing_machines", "mekenthalpy:addon_processing_factories"],
   "machine_types": [
     "mekanism:precision_sawmill",
     "mekanism:energized_smelter",

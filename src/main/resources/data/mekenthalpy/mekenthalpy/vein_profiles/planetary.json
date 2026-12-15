@@ -1,0 +1,23 @@
+{
+  "veins": [
+    "mekenthalpy:lunar_desh",
+    "mekenthalpy:lunar_ice",
+    "mekenthalpy:lunar_regolith",
+    "mekenthalpy:martian_ice",
+    "mekenthalpy:martian_iron",
+    "mekenthalpy:martian_tharsite",
+    "mekenthalpy:mercurian_iron",
+    "mekenthalpy:mercurian_solerium",
+    "mekenthalpy:venusian_corronium",
+    "mekenthalpy:venusian_gold",
+    "mekenthalpy:venusian_sulfur"
+  ],
+  "grades": [80, 100, 100, 120],
+  "spread": 1,
+  "associates": [
+    {"item": "mekenthalpy:raw_nickel", "count": 1, "source": "mekenthalpy:nickel_ore", "tag": "c:raw_materials/nickel", "source_tag": "c:ores/nickel"},
+    {"item": "minecraft:raw_iron", "count": 1, "source": "minecraft:iron_ore", "tag": "c:raw_materials/iron", "source_tag": "c:ores/iron"},
+    {"item": "minecraft:raw_copper", "count": 1, "source": "minecraft:copper_ore", "tag": "c:raw_materials/copper", "source_tag": "c:ores/copper"},
+    {"item": "mekanism:dust_sulfur", "count": 1, "source": "mekenthalpy:sulfur_ore", "tag": "c:dusts/sulfur", "source_tag": "c:ores/sulfur"}
+  ]
+}

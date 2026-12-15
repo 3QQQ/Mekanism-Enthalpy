@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["custom_machine"],
-  "machine_tags": ["mekenthalpy:fluid_storage_tanks", "mekenthalpy:addon_generators_with_fluid_tanks", "mekenthalpy:multiblock_generators"],
+  "machine_tags": ["mekenthalpy:me_single_processors", "mekenthalpy:fluid_storage_tanks", "mekenthalpy:addon_generators_with_fluid_tanks", "mekenthalpy:multiblock_generators"],
   "equipment_types": [
     "mekenthalpy:fluid_minecart",
     "mekenthalpy:fluid_reservoir",

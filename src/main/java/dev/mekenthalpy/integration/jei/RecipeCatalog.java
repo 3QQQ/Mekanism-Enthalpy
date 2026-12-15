@@ -328,15 +328,19 @@ enum RecipeCatalog {
         var page = new RecipePage.Builder(holder.id());
         if (recipe.retainSeed()) {
             page.retainedInput(recipe.seed());
+        } else if (recipe.allowSeedRecovery() && recipe.seed().count() == 1 && recipe.seed().ingredient().test(recipe.harvest())) {
+            page.recoverableSeed(recipe.seed());
         } else {
             page.input(recipe.seed());
         }
         var yields = recipe.yields(OrganicCatalystRecipe.NEUTRAL);
         recipe.nutrient().ifPresent(ingredient -> page.input(ingredient, Component.translatable("mekenthalpy.jei.organic_nutrient_required")));
-        page.input(recipe.liquid());
+        page.irrigation(recipe.liquid());
         if (recipe.nutrient().isEmpty()) {
             page.optionalCatalyst(options, stack -> catalystPreview(recipe, catalysts, stack));
         }
+        int alternate = recipe.alternateChance();
+        if (alternate != 0) page.exclusiveOutputs().line("organic_choice", percentOfUnits(OrganicCatalystRecipe.UNIT - alternate), percentOfUnits(alternate));
         outputUnits(page, recipe.harvest(), yields.harvest());
         recipe.cultivation().flatMap(OrganicInfusingRecipe.Cultivation::seedReturn)
                 .ifPresent(seed -> outputUnits(page, seed.stack(), yields.seedReturn()));
@@ -349,6 +353,11 @@ enum RecipeCatalog {
         lines.add(Component.translatable("mekenthalpy.jei.organic_catalyst_optional"));
         catalysts.stream().filter(catalyst -> catalyst.ingredient().test(stack)).findFirst().ifPresent(catalyst -> {
             var yields = recipe.yields(catalyst);
+            int alternate = recipe.alternateChance();
+            if (alternate != 0) {
+                lines.add(Component.translatable("mekenthalpy.jei.organic_choice",
+                        percentOfUnits(OrganicCatalystRecipe.UNIT - alternate), percentOfUnits(alternate)));
+            }
             previewYield(lines, recipe.harvest(), yields.harvest());
             previewYield(lines, recipe.seedReturn(), yields.seedReturn());
             previewYield(lines, recipe.byproduct(), yields.byproduct());

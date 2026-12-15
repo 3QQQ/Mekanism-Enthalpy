@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "mekenergistics:me_antiprotonic_nucleosynthesizer", "required": false},
+    {"id": "mekenergistics:me_chemical_crystallizer", "required": false},
+    {"id": "mekenergistics:me_chemical_dissolution_chamber", "required": false},
+    {"id": "mekenergistics:me_chemical_infuser", "required": false},
+    {"id": "mekenergistics:me_chemical_oxidizer", "required": false},
+    {"id": "mekenergistics:me_chemical_washer", "required": false},
+    {"id": "mekenergistics:me_chemixer", "required": false},
+    {"id": "mekenergistics:me_electrolytic_separator", "required": false},
+    {"id": "mekenergistics:me_formulaic_assemblicator", "required": false},
+    {"id": "mekenergistics:me_isotopic_centrifuge", "required": false},
+    {"id": "mekenergistics:me_large_antiprotonic_nucleosynthesizer", "required": false},
+    {"id": "mekenergistics:me_large_chemical_infuser", "required": false},
+    {"id": "mekenergistics:me_large_electrolytic_separator", "required": false},
+    {"id": "mekenergistics:me_large_rotary_condensentrator", "required": false},
+    {"id": "mekenergistics:me_large_solar_neutron_activator", "required": false},
+    {"id": "mekenergistics:me_nutritional_liquifier", "required": false},
+    {"id": "mekenergistics:me_painting_machine", "required": false},
+    {"id": "mekenergistics:me_pigment_extractor", "required": false},
+    {"id": "mekenergistics:me_pigment_mixer", "required": false},
+    {"id": "mekenergistics:me_planting_station", "required": false},
+    {"id": "mekenergistics:me_pressurized_reaction_chamber", "required": false},
+    {"id": "mekenergistics:me_rotary_condensentrator", "required": false},
+    {"id": "mekenergistics:me_solar_neutron_activator", "required": false},
+    {"id": "mekenergistics:me_solidification_chamber", "required": false},
+    {"id": "mekenergistics:me_thermalizer", "required": false}
+  ]
+}

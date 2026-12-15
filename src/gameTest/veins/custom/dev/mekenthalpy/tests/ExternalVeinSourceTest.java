@@ -78,6 +78,17 @@ public final class ExternalVeinSourceTest {
         test.setBlock(local, MekanismBlocks.DIGITAL_MINER.get());
         var tile = (TileEntityDigitalMiner) test.getBlockEntity(local);
         tile.setOwnerUUID(owner.getUUID());
+        var endToken = VeinResonatorItem.token(part);
+        visitor.setItemInHand(hand, ItemStack.EMPTY);
+        owner.setPos(tile.getBlockPos().getCenter());
+        owner.setItemInHand(hand, part);
+        item.changeMode(owner, part, 1, mekanism.common.item.interfaces.IModeItem.DisplayChange.NONE);
+        test.assertTrue(item.survey(owner, hand, tile.getBlockPos()), "Record MKE in the home dimension");
+        var localToken = VeinResonatorItem.token(part);
+        test.assertTrue(VeinLedger.get(level).lookup(localToken).provider().equals(VeinSources.MKE), "Separate MKE record");
+        item.changeMode(owner, part, 1, mekanism.common.item.interfaces.IModeItem.DisplayChange.NONE);
+        test.assertTrue(endToken.equals(VeinResonatorItem.token(part)) && VeinLedger.get(level).lookup(localToken) != null,
+                "Select the bound End-only adapter outside its survey dimension without evicting MKE");
         MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
         MachineUpgrades.installAugment(tile, 0, part);
         var state = MinerBridge.of(tile);

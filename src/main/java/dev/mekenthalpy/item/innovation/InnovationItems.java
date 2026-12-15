@@ -47,7 +47,7 @@ public final class InnovationItems {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> POTION_VOLUME =
             number("field_potion_volume", Integer.MAX_VALUE);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HARDENED = flag("field_hardened");
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<EquipmentIntegral>> INTEGRAL =
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<EquipmentIntegral>> INTEGRAL =
             COMPONENTS.registerComponentType("field_integral", builder -> builder.persistent(EquipmentIntegral.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(EquipmentIntegral.CODEC)));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> QUIVER_AMMO =

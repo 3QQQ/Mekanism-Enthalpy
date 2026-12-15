@@ -239,13 +239,58 @@ final class ImmersiveVeins implements VeinSource {
                 }
                 if (!outputs.isEmpty() && outputs.stream().noneMatch(o -> VeinRules.forbidden(o.stack()))) {
                     cards.add(new VeinCatalogue.Card(holder.id(), "", holder.id().getPath(), true, false, false,
-                            cost.ticks(), cost.joules(), 1, api.failure.getFloat(mix), List.copyOf(outputs)));
+                            cost.displayTicks(), cost.joules(), 1, api.failure.getFloat(mix), List.copyOf(outputs)));
                 }
             } catch (ReflectiveOperationException | RuntimeException error) {
                 LogUtils.getLogger().warn("Skipping unavailable IE mineral preview {}", holder.id(), error);
             }
         }
         return cards;
+    }
+
+    // Take a read-only snapshot. Asking IE for an info object for every screen pixel would
+    // populate its global column cache and repeatedly traverse the whole dimension.
+    @SuppressWarnings("unchecked")
+    static List<ImmersiveSurvey.Body> bodies(ServerLevel level, int x0, int z0, int span) {
+        var api = Access.INSTANCE;
+        if (api == null) throw new Unavailable(new IllegalStateException("IE mineral provider missing"));
+        try {
+            var known = (Multimap<ResourceKey<Level>, ?>) api.veins.invoke(null);
+            var bodies = new ArrayList<ImmersiveSurvey.Body>();
+            int capacity = api.capacity.getInt(null);
+            synchronized (known) {
+                for (var vein : known.get(level.dimension())) {
+                    var center = (ColumnPos) api.position.invoke(vein);
+                    int radius = (int) api.radius.invoke(vein);
+                    long dx = (long) center.x() - Math.clamp(center.x(), x0, x0 + span - 1);
+                    long dz = (long) center.z() - Math.clamp(center.z(), z0, z0 + span - 1);
+                    if (radius <= 0 || dx * dx + dz * dz >= (long) radius * radius) continue;
+                    var mix = api.mineral.invoke(vein, level);
+                    var name = (ResourceLocation) api.name.invoke(vein);
+                    var ores = new ArrayList<ItemStack>();
+                    var spoils = new ArrayList<ItemStack>();
+                    if (mix != null) {
+                        api.append(ores, api.outputs.get(mix));
+                        api.append(spoils, api.spoils.get(mix));
+                    }
+                    long stock = stock(api, capacity, vein);
+                    boolean blocked = stock != 0 && (ores.stream().anyMatch(VeinRules::forbidden)
+                            || spoils.stream().anyMatch(VeinRules::forbidden));
+                    var products = ores.stream().limit(27).map(stack -> new ProspectorSurvey.Output(
+                            BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), stack.getCount(), false, false)).toList();
+                    bodies.add(new ImmersiveSurvey.Body(center.x(), center.z(), radius, mix == null ? null : name,
+                            stock, products, blocked));
+                }
+            }
+            return bodies;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            throw new Unavailable(error);
+        }
+    }
+
+    private static long stock(Access api, int capacity, Object vein) throws ReflectiveOperationException {
+        if (capacity <= 0) return -1;
+        return (boolean) api.depleted.invoke(vein) ? 0 : Math.max(0, (long) capacity - (int) api.used.invoke(vein));
     }
 
     static Site query(ServerLevel level, BlockPos pos) {
@@ -270,15 +315,14 @@ final class ImmersiveVeins implements VeinSource {
                 ids.add(name + "@" + center.x() + "," + center.z() + "/" + api.radius.invoke(vein));
                 names.add(name);
                 int weight = (int) ((Pair<?, ?>) row).getSecond();
-                boolean depleted = (boolean) api.depleted.invoke(vein);
-                long stock = capacity <= 0 ? -1 : depleted ? 0 : Math.max(0, (long) capacity - (int) api.used.invoke(vein));
+                long stock = stock(api, capacity, vein);
                 shares.merge(name, new MineralShare(name, weight, stock), (a, b) ->
                         new MineralShare(name, a.weight() + b.weight(), capacity <= 0 ? -1 : a.remaining() + b.remaining()));
                 var mix = api.mineral.invoke(vein, level);
                 int oreStart = everyOre.size(), spoilStart = everySpoil.size();
                 api.append(everyOre, api.outputs.get(mix));
                 api.append(everySpoil, api.spoils.get(mix));
-                if (depleted) continue;
+                if (stock == 0) continue;
                 ores.addAll(everyOre.subList(oreStart, everyOre.size()));
                 spoils.addAll(everySpoil.subList(spoilStart, everySpoil.size()));
                 remaining += Math.max(0, stock);

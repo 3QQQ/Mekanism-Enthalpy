@@ -26,6 +26,11 @@ final class VeinRecipePages {
                     Component tip;
                     if (card.ie()) {
                         tip = VirtualMining.text(value.spoil() ? "spoil" : "ore", percent(value.chance()));
+                    } else if (value.associate()) {
+                        tip = VirtualMining.text("companion_option");
+                    } else if (value.min() != value.max()) {
+                        tip = VirtualMining.text("yield_range", value.min(), value.max(), value.min() * card.multiplier(),
+                                value.max() * card.multiplier());
                     } else if (value.sample()) {
                         tip = VirtualMining.text("sample_only");
                     } else if (card.multiplier() > 1) {

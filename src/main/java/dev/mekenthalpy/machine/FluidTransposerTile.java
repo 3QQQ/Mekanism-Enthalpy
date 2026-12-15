@@ -280,6 +280,37 @@ public final class FluidTransposerTile extends ExperienceProducerTile
                 .map(floor -> stats.fluidInput(ingredient.amount(), floor)).orElse(ingredient.amount())).orElse(0);
     }
 
+    @Override
+    public ItemStack insertItem(int slot, ItemStack stack, Direction side, Action action) {
+        if (lines.size() > 1 && slot >= 0 && slot < lines.size() && groupedFace(side)
+                && getLevel() instanceof ServerLevel level && !stack.isEmpty()) {
+            var line = lines.get(slot);
+            if (getInventorySlot(slot, side) != line.inputItem || !line.inputItem.hasSpaceFor(stack)) return stack;
+            var recipes = RECIPES.entries(level);
+            int rank = intakePriority(line, stack, recipes);
+            if (rank < 0) return stack;
+            if (rank == 0) {
+                for (var other : lines) {
+                    if (other != line && other.inputItem.hasSpaceFor(stack)
+                            && intakePriority(other, stack, recipes) > rank) return stack;
+                }
+            }
+        }
+        return super.insertItem(slot, stack, side, action);
+    }
+
+    private static int intakePriority(Line line, ItemStack stack, List<MachineRecipeIndex.Entry<FluidTransposingRecipe>> recipes) {
+        if (line.inputTank.isEmpty()) return 0;
+        int rank = -1;
+        for (var entry : recipes) {
+            var recipe = entry.holder().value();
+            if (!recipe.input().ingredient().test(stack)) continue;
+            if (recipe.fluidInput().isEmpty()) rank = 0;
+            else if (recipe.acceptsInputFluid(line.inputTank.getFluid())) return 1;
+        }
+        return rank;
+    }
+
     private boolean acceptsItem(ItemStack stack) {
         return !(getLevel() instanceof ServerLevel level) || RECIPES.entries(level).stream()
                 .anyMatch(entry -> entry.holder().value().input().ingredient().test(stack));

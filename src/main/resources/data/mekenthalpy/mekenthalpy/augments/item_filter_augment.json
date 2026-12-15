@@ -1,6 +1,7 @@
 {
   "machine_kinds": ["custom_machine", "magic_machine"],
   "machine_tags": [
+    "mekenthalpy:me_single_processors",
     "mekenthalpy:item_filter_hosts"
   ],
   "equipment_types": ["mekenthalpy:flux_magnet", "mekenthalpy:satchel"],

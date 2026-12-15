@@ -36,6 +36,7 @@ public final class VirtualMining {
         bus.addListener(VirtualMining::network);
         bus.addListener(VeinCatalogue::network);
         VeinWheel.register(bus);
+        ProspectorSurvey.register(bus);
         NeoForge.EVENT_BUS.addListener(VeinCatalogue::sync);
         NeoForge.EVENT_BUS.addListener(VeinRules::listen);
         NeoForge.EVENT_BUS.addListener(VirtualMining::finishTick);

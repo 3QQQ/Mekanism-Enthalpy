@@ -10,6 +10,9 @@ import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.crafting.TagFluidIngredient;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -22,7 +25,19 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         return lines.get(index).get();
     }
 
-    record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip) {
+    // Keep the machine's consumption rules separate from how JEI renders each ingredient.
+    enum PatternUse { NORMAL, SETUP, RECOVER_SEED, SKIP }
+
+    record Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip,
+                List<FluidStack> otherFluids, PatternUse patternUse) {
+        Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip,
+                List<FluidStack> otherFluids) {
+            this(role, items, fluids, tooltip, otherFluids, PatternUse.NORMAL);
+        }
+
+        Slot(RecipeIngredientRole role, List<ItemStack> items, List<FluidStack> fluids, Function<ItemStack, List<Component>> tooltip) {
+            this(role, items, fluids, tooltip, List.of());
+        }
     }
 
     /** The same whole-stack roll is shown on the recipe and in the two-step preview. */
@@ -40,6 +55,7 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         private final List<Slot> slots = new ArrayList<>();
         private final List<Supplier<Component>> lines = new ArrayList<>();
         private boolean missingInput;
+        private boolean exclusiveOutputs;
 
         Builder(ResourceLocation id) {
             this.id = id;
@@ -69,6 +85,21 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             return fluids(RecipeIngredientRole.INPUT, List.of(input.getFluids()), tooltip);
         }
 
+        Builder irrigation(SizedFluidIngredient input) {
+            if (input.ingredient() instanceof TagFluidIngredient tag && tag.tag().equals(FluidTags.WATER)) {
+                var options = List.of(input.getFluids());
+                var water = options.stream().filter(s -> s.getFluid() == Fluids.WATER).findFirst();
+                if (water.isPresent()) {
+                    var other = options.stream().filter(s -> !s.isEmpty() && s.getFluid() != Fluids.WATER).map(FluidStack::copy).toList();
+                    var tip = other.stream().anyMatch(s -> s.getFluid() != Fluids.FLOWING_WATER)
+                            ? Component.translatable("mekenthalpy.jei.organic_water_tag") : null;
+                    slots.add(new Slot(RecipeIngredientRole.INPUT, List.of(), List.of(water.get().copy()), fixedTooltip(tip), other));
+                    return this;
+                }
+            }
+            return input(input);
+        }
+
         Builder input(FluidStack input) {
             return input(input, null);
         }
@@ -92,12 +123,23 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             return fluids(RecipeIngredientRole.CATALYST, List.of(fluid), tooltip);
         }
 
+        Builder exclusiveOutputs() {
+            exclusiveOutputs = true;
+            return this;
+        }
+
         Builder optionalCatalyst(List<ItemStack> options, Function<ItemStack, List<Component>> tooltip) {
-            return options.isEmpty() ? this : itemsWithTooltip(RecipeIngredientRole.CATALYST, options, tooltip);
+            return options.isEmpty() ? this : itemsWithTooltip(RecipeIngredientRole.CATALYST, options, tooltip, PatternUse.SKIP);
         }
 
         Builder catalyst(Ingredient catalyst) {
             return items(RecipeIngredientRole.CATALYST, List.of(catalyst.getItems()), Component.translatable("mekenthalpy.jei.reused"));
+        }
+
+        Builder recoverableSeed(SizedIngredient seed) {
+            // Ordinary processing consumes it. The ME template needs seed recovery to avoid
+            // depending on its own output; keep the normal JEI input role for other uses.
+            return itemsWithTooltip(RecipeIngredientRole.INPUT, List.of(seed.getItems()), null, PatternUse.RECOVER_SEED);
         }
 
         Builder retainedInput(SizedIngredient ingredient) {
@@ -127,7 +169,8 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
             if (fraction == 0) {
                 return output(output.copyWithCount(guaranteed), null);
             }
-            return output(guaranteed == 0 ? output : output.copyWithCount(guaranteed), yieldText(output, weight));
+            return itemsWithTooltip(RecipeIngredientRole.OUTPUT, List.of(guaranteed == 0 ? output : output.copyWithCount(guaranteed)),
+                    fixedTooltip(yieldText(output, weight)), guaranteed == 0 ? PatternUse.SKIP : PatternUse.NORMAL);
         }
 
         Builder output(FluidStack output) {
@@ -142,9 +185,15 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         private Builder itemsWithTooltip(RecipeIngredientRole role, List<ItemStack> options, Function<ItemStack, List<Component>> tooltip) {
+            return itemsWithTooltip(role, options, tooltip, role == RecipeIngredientRole.CATALYST ? PatternUse.SETUP : PatternUse.NORMAL);
+        }
+
+        private Builder itemsWithTooltip(RecipeIngredientRole role, List<ItemStack> options, Function<ItemStack, List<Component>> tooltip,
+                PatternUse use) {
             var items = options.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
             missingInput |= role != RecipeIngredientRole.OUTPUT && items.isEmpty();
-            slots.add(new Slot(role, items, List.of(), tooltip));
+            slots.add(new Slot(role, items, List.of(), tooltip, List.of(),
+                    exclusiveOutputs && role == RecipeIngredientRole.OUTPUT ? PatternUse.SKIP : use));
             return this;
         }
 

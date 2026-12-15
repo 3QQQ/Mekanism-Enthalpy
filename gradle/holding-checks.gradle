@@ -3,6 +3,8 @@ def profile = providers.gradleProperty('holdingChecks').get()
 def groups = [
         backpacks: ['backpacks'],
         ae2: ['ae2'],
+        packaged: ['ae2', 'packaged'],
+        meFactories: ['ae2', 'meFactories'],
         ae2Addons: ['ae2', 'ae2Addons'],
         apothic: ['ae2', 'ae2Addons', 'apothic']
 ]
@@ -10,14 +12,21 @@ if (!groups.containsKey(profile)) {
     throw new GradleException("Unknown holdingChecks profile '${profile}'. Choose one of ${groups.keySet()}.")
 }
 for (String groupName : groups[profile]) {
-    def directory = file("run/holding-deps/${groupName}")
-    def libraries = fileTree(directory) { include '*.jar' }
+    def directory = groupName == 'packaged' && project.hasProperty('packagedModsDir') ?
+            file(project.property('packagedModsDir')) : file("run/holding-deps/${groupName}")
+    def libraries = fileTree(directory) {
+        if (groupName == 'packaged') {
+            include 'ae2ltpp-*.jar', 'ae2lt-*.jar', 'ae2wtlib-*.jar', 'thunderbolt-*.jar', 'ldlib2-*.jar'
+        } else {
+            include '*.jar'
+        }
+    }
     if (libraries.isEmpty()) {
         throw new GradleException("Missing optional test dependencies in ${directory}. See docs/holding-enchantment.md.")
     }
     dependencies.add('gameTestRuntimeOnly', libraries)
     dependencies.add('gameTestCompileOnly', libraries.matching {
-        include 'appliedenergistics2-*.jar', 'sophisticatedbackpacks-*.jar'
+        include 'appliedenergistics2-*.jar', 'sophisticatedbackpacks-*.jar', 'mekenergistics-*.jar'
     })
     // Apothic replaces the vanilla enchanting table used by the stock AE2 suite.
     if (profile != 'apothic' || groupName != 'ae2') {

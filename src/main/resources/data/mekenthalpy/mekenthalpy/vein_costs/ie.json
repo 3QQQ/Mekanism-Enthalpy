@@ -1,5 +1,6 @@
 {
   "ticks": 160,
+  "speed_multiplier": 8,
   "joules": 576000,
   "minimum_joules": 460800,
   "same_dimension": 1.5,

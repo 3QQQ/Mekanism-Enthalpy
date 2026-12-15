@@ -1,5 +1,8 @@
 package dev.mekenthalpy.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.EnumMap;
 import java.util.Map;
@@ -12,6 +15,8 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.FluidSlotInfo;
+import mekanism.common.tile.component.config.slot.ISlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.util.InventoryUtils;
 import net.minecraft.core.Direction;
@@ -41,6 +46,19 @@ abstract class BulkItemEjectorMixin {
 
     @Shadow private IItemHandler getHandler(Direction side) {
         throw new AssertionError("Mixin shadow not applied");
+    }
+
+    // A combined port exposes both tank groups for capabilities. The native ejector drains
+    // with INTERNAL access, so its view must contain only product tanks, never incoming feed.
+    @WrapOperation(method = "eject", at = @At(value = "INVOKE",
+            target = "Lmekanism/common/tile/component/config/ConfigInfo;getSlotInfo(Lmekanism/common/tile/component/config/DataType;)Lmekanism/common/tile/component/config/slot/ISlotInfo;"))
+    private ISlotInfo mekenthalpy$productTanksOnly(ConfigInfo config, DataType type, Operation<ISlotInfo> original) {
+        var view = original.call(config, type);
+        if (type == DataType.INPUT_OUTPUT && tile instanceof EnthalpyConfigurableTile && view instanceof FluidSlotInfo
+                && config.getSlotInfo(DataType.OUTPUT) instanceof FluidSlotInfo output) {
+            return output;
+        }
+        return view;
     }
 
     @Inject(method = "outputItems", at = @At("HEAD"), cancellable = true)

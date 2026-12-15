@@ -16,17 +16,21 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
                         long perTick, int ticks, int selected, int silkMultiplier, boolean silkAvailable,
                         boolean silkApplied, boolean pendingSilk, List<Entry> entries, Effects effects, Source source) {
     public record Source(ResourceLocation id, boolean switchable, boolean needsCore, boolean regional,
-                         boolean bound, long horizontalSquared, List<MineralShare> minerals) {
+                         boolean bound, long horizontalSquared, List<MineralShare> minerals, int grade) {
         Source(ResourceLocation id, boolean switchable, boolean needsCore, boolean regional, boolean bound) {
-            this(id, switchable, needsCore, regional, bound, -1, List.of());
+            this(id, switchable, needsCore, regional, bound, -1, List.of(), 0);
         }
 
         Source withDistance(long squared) {
-            return new Source(id, switchable, needsCore, regional, bound, squared, minerals);
+            return new Source(id, switchable, needsCore, regional, bound, squared, minerals, grade);
         }
 
         Source withMinerals(List<MineralShare> entries) {
-            return new Source(id, switchable, needsCore, regional, bound, horizontalSquared, entries);
+            return new Source(id, switchable, needsCore, regional, bound, horizontalSquared, entries, grade);
+        }
+
+        Source withGrade(int value) {
+            return new Source(id, switchable, needsCore, regional, bound, horizontalSquared, minerals, value);
         }
 
         public static final Source DEFAULT = new Source(VeinSources.MKE, false, false, false, false);
@@ -38,7 +42,7 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
         static Source read(FriendlyByteBuf buffer, boolean external) {
             if (!buffer.isReadable()) return external ? new Source(VeinSources.IE, false, true, false, false) : DEFAULT;
             return new Source(buffer.readResourceLocation(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
-                    buffer.readVarLong() - 1, buffer.readList(b -> new MineralShare(b.readResourceLocation(), b.readVarInt(), b.readVarLong())));
+                    buffer.readVarLong() - 1, buffer.readList(b -> new MineralShare(b.readResourceLocation(), b.readVarInt(), b.readVarLong())), buffer.isReadable() ? buffer.readVarInt() : 0);
         }
 
         void write(FriendlyByteBuf buffer) {
@@ -53,6 +57,7 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
                 b.writeVarInt(share.weight());
                 b.writeVarLong(share.remaining());
             });
+            buffer.writeVarInt(grade);
         }
     }
 
@@ -95,13 +100,19 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
         return Math.max(1, silkMultiplier * effects.silkCost);
     }
 
-    public record Entry(ResourceLocation item, int count, ResourceLocation sample, boolean included) {
+    public record Entry(ResourceLocation item, int count, ResourceLocation sample, boolean included, int maximum, boolean associate) {
+        public Entry(ResourceLocation item, int count, ResourceLocation sample, boolean included) {
+            this(item, count, sample, included, count, false);
+        }
+
         public boolean locked() {
             return sample != null;
         }
 
         public Component display() {
-            var result = VirtualMining.text("entry", BuiltInRegistries.ITEM.get(item).getDescription(), count);
+            var result = VirtualMining.text("entry", BuiltInRegistries.ITEM.get(item).getDescription(),
+                    count == maximum ? Integer.toString(count) : count + "–" + maximum);
+            if (associate) result = VirtualMining.text("companion", result);
             if (locked()) return VirtualMining.text("requires", result, BuiltInRegistries.ITEM.get(sample).getDescription());
             return included ? result : result.withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
         }
@@ -152,6 +163,8 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
                 buffer.writeVarInt(row.count);
                 buffer.writeNullable(row.sample, FriendlyByteBuf::writeResourceLocation);
                 buffer.writeBoolean(row.included);
+                buffer.writeVarInt(row.maximum);
+                buffer.writeBoolean(row.associate);
             }
             effects.write(buffer);
             source.write(buffer);
@@ -184,7 +197,7 @@ public record MinerView(boolean enabled, boolean virtual, boolean running, boole
         var list = new ArrayList<Entry>(size);
         for (int i = 0; i < size; i++) {
             list.add(new Entry(buffer.readResourceLocation(), buffer.readVarInt(),
-                    buffer.readNullable(FriendlyByteBuf::readResourceLocation), buffer.readBoolean()));
+                    buffer.readNullable(FriendlyByteBuf::readResourceLocation), buffer.readBoolean(), buffer.readVarInt(), buffer.readBoolean()));
         }
         return List.copyOf(list);
     }

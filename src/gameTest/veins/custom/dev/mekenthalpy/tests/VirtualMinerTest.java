@@ -5,6 +5,7 @@ import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.miner.VeinLedger;
 import dev.mekenthalpy.miner.VeinRules;
+import dev.mekenthalpy.miner.VirtualMiner;
 import dev.mekenthalpy.miner.VirtualMining;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.common.block.attribute.Attribute;
@@ -365,7 +366,7 @@ public final class VirtualMinerTest {
     }
 
     @GameTest(template = "phase2", batch = "veins")
-    public static void defaultReserveProvidesAnEightHourRunAndRechargesByGameTime(GameTestHelper test) {
+    public static void defaultSpeedKeepsTheBatchPriceAndRechargeInterval(GameTestHelper test) {
         var end = test.getLevel().getServer().getLevel(Level.END);
         var rules = VeinRules.get(end);
         var zone = rules.zone(end);
@@ -373,10 +374,25 @@ public final class VirtualMinerTest {
         var reserve = VeinLedger.get(end).region(end, new BlockPos(65, 64, -1), rules, zone, false);
         test.assertTrue(reserve != null && reserve.balance(now, zone) == 4096 && zone.rechargeTicks() == 1200,
                 "Use the actual built-in reserve and recovery interval");
+        var tile = miner(test, MinerOwner.create(test), true);
+        tile.getComponent().addUpgrades(mekanism.api.Upgrade.SPEED, 8);
+        tile.getComponent().addUpgrades(mekanism.api.Upgrade.ENERGY, 8);
+        int duration = 16;
+        var price = VirtualMiner.Quote.of(tile, rules.cost(ResourceLocation.parse("mekenthalpy:a")), false, false);
+        test.assertTrue(price.ticks() == duration && price.joules() == 3_200_000 && price.perTick() == 200_000,
+                "Atomic A-tier job should run eight times faster at the original price " + price);
+        for (var entry : java.util.Map.of("a", 16, "b", 24, "c", 32, "d", 48, "ie", 2).entrySet()) {
+            var cost = rules.cost(ResourceLocation.parse("mekenthalpy:" + entry.getKey()));
+            var quote = VirtualMiner.Quote.of(tile, cost, false, false);
+            test.assertTrue(cost.speedMultiplier() == 8 && quote.ticks() == entry.getValue() && quote.joules() == cost.joules(),
+                    "Expected original joules and faster first delivery for " + entry.getKey() + ": " + quote);
+        }
+        test.assertTrue(rules.cost(ResourceLocation.parse("packprobe:cheap")).speedMultiplier() == 1,
+                "An existing pack's own price file keeps its original speed");
         int batches = 0;
-        while (batches < 5000 && reserve.spend(now + 128L * (batches + 1), zone)) batches++;
-        test.assertTrue(batches == 4584, "A 128-tick job should run rich for 4584 cycles including recovery: " + batches);
-        long endTime = now + batches * 128L;
+        while (batches < 5000 && reserve.spend(now + (long) duration * (batches + 1), zone)) batches++;
+        test.assertTrue(batches == 4151, "A 16-tick job should run rich for 4151 cycles including recovery: " + batches);
+        long endTime = now + (long) batches * duration;
         test.assertTrue(reserve.balance(endTime, zone) == 0 && reserve.balance(endTime + 1200, zone) == 1,
                 "One credit after another 1200 game ticks");
         LogUtils.getLogger().info("MKE_VEINS_RESERVE_OK capacity=4096 jobs={} durationTicks={}", batches, endTime - now);

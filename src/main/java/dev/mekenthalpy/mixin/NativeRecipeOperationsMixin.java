@@ -3,6 +3,7 @@ package dev.mekenthalpy.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.mekenthalpy.integration.mekanism.ExternalMachineBatch;
 import dev.mekenthalpy.integration.mekanism.ForeignFactoryTiming;
+import dev.mekenthalpy.integration.mekanism.MeSingleMachine;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.IntSupplier;
@@ -23,6 +24,11 @@ abstract class NativeRecipeOperationsMixin {
     @ModifyReturnValue(method = "createNewCachedRecipe", at = @At("RETURN"))
     private CachedRecipe<?> mekenthalpy$useProgressMachineOperations(CachedRecipe<?> cache) {
         if (cache != null && handler instanceof TileEntityMekanism tile && MekanismMachineSupport.supportsProcessingBoost(tile)) {
+            if (MeSingleMachine.continuous(tile)) {
+                var nativeLimit = ((NativeRecipeOperationsAccessor) cache).mekenthalpy$baselineOperations();
+                cache.setBaselineMaxOperations(() -> MeSingleMachine.operations(tile, nativeLimit.getAsInt()));
+                return cache;
+            }
             IntSupplier operations = switch (tile) {
                 case TileEntityProgressMachine<?> machine -> machine::getOperationsPerTick;
                 case ForeignFactoryTiming factory -> factory::mekenthalpy$operationsPerTick;

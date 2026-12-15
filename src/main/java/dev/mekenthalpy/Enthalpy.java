@@ -77,6 +77,7 @@ import dev.mekenthalpy.upgrade.UpgradeTooltips;
 import mekanism.api.MekanismAPI;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import org.slf4j.Logger;
@@ -93,6 +94,9 @@ public final class Enthalpy {
         CultivationBlocks.register(modBus);
         CultivationEffects.register(modBus);
         EnthalpyItems.register(modBus);
+        if (ModList.get().isLoaded("ae2ltpp")) {
+            dev.mekenthalpy.integration.ae2lt.PackagedProcessing.register(modBus);
+        }
         CultivationItems.register(modBus);
         InnovationItems.register(modBus);
         FieldArmor.register(modBus);

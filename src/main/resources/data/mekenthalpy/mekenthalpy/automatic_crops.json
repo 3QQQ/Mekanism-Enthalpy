@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "water": 250,
+  "ticks": 500,
+  "energy_per_tick": 100,
+  "retain_seed": true
+}

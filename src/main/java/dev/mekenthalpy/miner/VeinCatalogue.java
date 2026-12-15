@@ -23,14 +23,19 @@ public final class VeinCatalogue {
 
     private VeinCatalogue() {}
 
-    public record Yield(ItemStack stack, boolean sample, double chance, boolean spoil) {}
+    public record Yield(ItemStack stack, boolean sample, double chance, boolean spoil, int min, int max, boolean associate) {
+        public Yield(ItemStack stack, boolean sample, double chance, boolean spoil) {
+            this(stack, sample, chance, spoil, stack.getCount(), stack.getCount(), false);
+        }
+    }
 
     public record Card(ResourceLocation id, String dimension, String name, boolean ie, boolean base, boolean silk,
                        int ticks, long energy, int multiplier, double fail, List<Yield> outputs) {
         private static Card read(RegistryFriendlyByteBuf buffer) {
             return new Card(buffer.readResourceLocation(), buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(),
                     buffer.readBoolean(), buffer.readBoolean(), buffer.readVarInt(), buffer.readVarLong(), buffer.readVarInt(), buffer.readDouble(),
-                    buffer.readList(b -> new Yield(ItemStack.STREAM_CODEC.decode(buffer), b.readBoolean(), b.readDouble(), b.readBoolean())));
+                    buffer.readList(b -> new Yield(ItemStack.STREAM_CODEC.decode(buffer), b.readBoolean(), b.readDouble(), b.readBoolean(),
+                            b.readVarInt(), b.readVarInt(), b.readBoolean())));
         }
 
         private void write(RegistryFriendlyByteBuf buffer) {
@@ -49,6 +54,9 @@ public final class VeinCatalogue {
                 b.writeBoolean(product.sample);
                 b.writeDouble(product.chance);
                 b.writeBoolean(product.spoil);
+                b.writeVarInt(product.min);
+                b.writeVarInt(product.max);
+                b.writeBoolean(product.associate);
             });
         }
     }
@@ -76,13 +84,24 @@ public final class VeinCatalogue {
                 var price = rules.cost(v.costId());
                 var products = rules.products(v);
                 int rich = v.base() || zone.richCapacity() == 0 ? 1 : zone.richMultiplier();
+                var candidates = rules.associates(v);
+                var profile = rules.profile(v);
                 for (boolean silk : new boolean[]{false, true}) {
-                    if (silk && (products.stream().noneMatch(VeinRules.Product::canSilk)
+                    if (silk && (products.stream().noneMatch(VeinRules.Product::canSilk) && candidates.stream().noneMatch(VeinRules.Product::canSilk)
                             || price.joules() > Long.MAX_VALUE / price.silkMultiplier())) continue;
-                    var outputs = products.stream().map(p -> new Yield(p.result(silk).stack(), p.sample(), 1, false)).toList();
+                    var outputs = new ArrayList<Yield>();
+                    for (var product : products) {
+                        var item = product.result(silk).stack();
+                        var range = profile == null || product.sample() ? VeinVariation.Range.fixed(item.getCount()) : profile.catalogueRange(item.getCount());
+                        outputs.add(new Yield(item, product.sample(), 1, false, range.min(), range.max(), false));
+                    }
+                    for (var option : candidates) {
+                        var item = option.result(silk).stack();
+                        outputs.add(new Yield(item, option.sample(), 1, false, item.getCount(), item.getCount(), true));
+                    }
                     long energy = silk ? price.joules() * price.silkMultiplier() : price.joules();
                     recipes.add(new Card(v.id(), zone.dimension().toString(), v.name(), false, v.base(), silk,
-                            price.ticks(), energy, rich, 0, outputs));
+                            price.displayTicks(), energy, rich, 0, outputs));
                 }
             }
         }
@@ -106,7 +125,7 @@ public final class VeinCatalogue {
     }
 
     static void network(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToClient(Page.TYPE, Page.CODEC, (packet, context) -> {
+        event.registrar("4").playToClient(Page.TYPE, Page.CODEC, (packet, context) -> {
             if (packet.first) INCOMING.clear();
             INCOMING.addAll(packet.cards);
             if (packet.last) {

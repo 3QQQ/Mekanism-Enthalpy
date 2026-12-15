@@ -60,6 +60,9 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
         if (recipe.retainSeed && (recipe.seed.count() != 1 || recipe.cultivation.flatMap(Cultivation::seedReturn).isPresent())) {
             return DataResult.error(() -> "A retained seed must be one item without a seed return output");
         }
+        if (recipe.alternateChance() > 0 && recipe.cultivation.flatMap(Cultivation::byproduct).isEmpty()) {
+            return DataResult.error(() -> "An alternate harvest requires a second item");
+        }
         return DataResult.success(recipe);
     });
     public static final Codec<OrganicInfusingRecipe> PROCESSING_SIGNATURE = CODEC.codec().xmap(Function.identity(), recipe -> recipe.resumeOnly
@@ -84,6 +87,18 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
 
     public ItemStack byproduct() {
         return cultivation.flatMap(Cultivation::byproduct).map(Product::stack).orElse(ItemStack.EMPTY);
+    }
+
+    public int alternateChance() {
+        return cultivation.map(Cultivation::alternateChance).orElse(0);
+    }
+
+    /** Select a single branch first. Fertilizer and bonus rolls only change the selected stack. */
+    public Counts sample(Counts weights, RandomSource random) {
+        int chance = alternateChance();
+        if (chance == 0) return weights.sample(random);
+        boolean second = random.nextInt(UNIT) < chance;
+        return new Counts(second ? 0 : weights.harvest(), weights.seedReturn(), second ? weights.byproduct() : 0).sample(random);
     }
 
     public int experienceHundredths() {
@@ -156,13 +171,18 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
         return TYPE.get();
     }
 
-    public record Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int experience) {
+    public record Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int experience, int alternateChance) {
+        public Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int experience) {
+            this(harvestWeight, seedReturn, byproduct, experience, 0);
+        }
+
         private static final Cultivation FIXED = new Cultivation(UNIT, Optional.empty(), Optional.empty(), 0);
         private static final Codec<Cultivation> CODEC = RecordCodecBuilder.create(builder -> builder.group(
                 YIELD.optionalFieldOf("harvest_per_10000", UNIT).forGetter(Cultivation::harvestWeight),
                 Product.CODEC.optionalFieldOf("seed_return").forGetter(Cultivation::seedReturn),
                 Product.CODEC.optionalFieldOf("byproduct").forGetter(Cultivation::byproduct),
-                Codec.intRange(0, 1_000).optionalFieldOf("experience_hundredths", 0).forGetter(Cultivation::experience)
+                Codec.intRange(0, 1_000).optionalFieldOf("experience_hundredths", 0).forGetter(Cultivation::experience),
+                Codec.intRange(0, UNIT - 1).optionalFieldOf("alternate_per_10000", 0).forGetter(Cultivation::alternateChance)
         ).apply(builder, Cultivation::new));
     }
 

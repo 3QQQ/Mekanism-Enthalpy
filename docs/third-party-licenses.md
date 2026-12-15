@@ -314,3 +314,52 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 ## 0.1.3 无发电模块兼容
 
 核对 Mekanism Extras 1.4.1、1.4.2 的可选机组类和数据包声明，以及 Mekanism 10.7.19.85 的同步扫描行为。仅在对应机组不可用时对原包资源和扫描入口做条件处理，见 ADR-200。未复制原附属的实现或美术。
+
+## 0.1.4-rc.1 本地自动种植试验
+
+参考工业先锋 1.21 分支的播种与收割判定，使用 Mystical Agriculture 8.0.29 的公开作物访问方法。Cucumber、神秘农业、农夫乐事与潘马斯农场由独立测试环境提供。实现与规则文件独立编写，未引入第三方源文件、纹理或二进制构件。[参考与验证记录](automatic-crops.md#实现参考)
+
+## 0.1.4-rc.2 作物识别与 JEI
+
+在本地读取第三方模组注册表、作物类签名和成熟掉落数据，使用运行时物品 ID 做配方适配。为测试中缺失中文的神秘农业、Herbs & Harvest 和两个潘马斯模组独立编写简体中文条目。使用 JEI 19.32.0.359 检查配方布局与查询。第三方测试包、图标、原版语言文件和测试客户端探针未打入成品。各模组版本见[自动种植说明](automatic-crops.md)。
+
+## 0.1.4-rc.3 植物与收获规则
+
+读取本地测试环境中第三方作物的方块状态、掉落表、标签和世界生成配置，按 NeoForge 注册表查询结果独立编写通用规则。针对种植页涉及的少量缺失译名补充简体中文。未分发第三方模组、第三方美术或第三方脚本。覆盖边界详见[自动种植说明](automatic-crops.md)。
+
+## 0.1.4-rc.5 ME 工厂与样板转移
+
+在本地检查 [Mek Energistics](https://www.curseforge.com/minecraft/mc-mods/mek-energistics) 3.0.7 的方块类型、菜单、侧栏公开边界和安装器调用顺序，独立编写可选适配。该版本模组元数据标注 MIT。按本地包元数据，Mekanism Extras 1.4.1 标注 MIT，AdvancedAE 1.6.12 和 ExtendedAE 2.2.43 标注 LGPL-3.0，AE2LT 2.1.2-beta4 与封包扩展 1.2.2-beta3 标注 GNU LGPL 3.0。AE2 19.2.20、Applied Mekanistics 1.6.3 的元数据指向各自仓库，本次仅调用本地安装的运行时接口并验证机器行为。JEI 19.32.0.359 用于检查处理样板转移。上述包、源码、美术和测试截图均未嵌入焓能学 JAR。
+
+## 0.1.4-rc.6 ME 单机兼容
+
+通过本地 Mekanism 10.7.19.85 源码及 Mek Energistics 3.0.7、More Machines 1.4.2、Evolved Mekanism 1.3.0-fix3 的类签名与运行行为核对容器创建、配方缓存和消耗接口。新增代码为本项目的运行时适配与自动化测试。未复制或分发第三方源码、美术或模组包。
+
+## 0.1.4-rc.7 ME 样板存档与固化仓输入
+
+依照本地 Mek Energistics 3.0.7 的运行时接口和实际读档结果，独立编写两处可选 Mixin。通过已有的输入布局和端口进行模拟及投料，未复制输入路由实现。实测用的第三方模组、存档、样板数据和独立服夹具均未打入焓能学 JAR。
+
+## 0.1.4-rc.8 矿脉探测仪与工匠工作台
+
+功能调查参考 GTCEu Modern 的 1.21 分支，包括[手持探矿仪](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/common/item/behavior/ProspectorScannerBehavior.java)、[地图和列表](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/common/mui/widgets/prospector/ProspectorMapHandler.java)与[路标管理](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/integration/map/WaypointManager.java)。按本项目已有的服务端矿区数据和绑定权限独立实现，无 GT 前置、源码或资源。探测仪物品图标为本项目新绘的 16×16 像素图。
+
+通过本地 Mekanism 10.7.19.85 的改造台界面、槽位和按钮接口核对布局与交互。面板运行时使用已安装的 MEK 原生控件及背景。可选路标接口通过本地 Xaero Minimap 26.4.2、JourneyMap 6.0.1、FTB Chunks 2101.1.24 的实际方法和本地保存结果验证，不嵌入它们的 JAR、地图数据、贴图或第三方实现。
+
+## 0.1.4-rc.9 探测仪界面
+
+参考 GTCEu Modern 1.21 分支中[探测仪面板](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/common/item/behavior/ProspectorScannerBehavior.java)、[矿物筛选列表](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/common/mui/widgets/prospector/ProspectorMapHandler.java)及[地图显示](https://github.com/GregTechCEu/GregTech-Modern/blob/1.21/src/main/java/com/gregtechceu/gtceu/common/mui/widgets/prospector/ProspectorMapTexture.java)的交互设计。以项目自身的矿区数据独立编写色点绘制和控件，在运行时读取游戏中的物品图标和色彩。没有引入 GT 的代码、纹理或运行依赖。
+
+## 0.1.4-rc.10 探测仪与沉浸工程投影
+
+- 运行时调用 Mekanism 10.7.19.85 提供的 GuiMekanism、GuiInnerScreen、GuiElement 和 GuiUtils，使用已安装模组的面板、内屏、按钮、侧栏与文本配色。焓能学的 JAR 未打包这些材质。
+- 通过本地 Immersive Engineering 1.21.1-12.4.2-194 和上游 1.21.1 的 [ExcavatorHandler](https://github.com/BluSunrize/ImmersiveEngineering/blob/1.21.1/src/api/java/blusunrize/immersiveengineering/api/excavator/ExcavatorHandler.java)、[MineralVein](https://github.com/BluSunrize/ImmersiveEngineering/blob/1.21.1/src/api/java/blusunrize/immersiveengineering/api/excavator/MineralVein.java) 及 [MineralWorldInfo](https://github.com/BluSunrize/ImmersiveEngineering/blob/1.21.1/src/api/java/blusunrize/immersiveengineering/api/excavator/MineralWorldInfo.java) 核对圆形边界、整数权重和余量。继续通过可选接口读取，投影、渲染和测试独立实现，未引入上游的源码或图像。
+
+## 0.1.4-rc.11 封包供应器
+
+本次检查 [AE2](https://modrinth.com/mod/ae2/version/7Ac6mXbf) 19.2.20、[AE2 Lightning Tech](https://modrinth.com/mod/ae2-lightning-tech/version/KYzEhdFY) 2.1.2-beta4 和 [AE2LT Packaged Pattern Provider](https://github.com/AE2-Lightning-Tech-Reborn/AE2LT-Packaged-Pattern-Provider-Reborn) 1.2.2-beta3 的实际构件。Gradle 按 Modrinth 文件版本锁定，仅作编译依赖。使用公开的实体加工、适配器注册、核心物品、原料投递及回库过滤接口。适配代码与配方由本项目编写，物品模型叠用本项目现有末影合金齿轮和原子整合组件图层，未复制上游源码、模型或纹理，也未把这些依赖打入 JAR。
+
+| 编译依赖 | 构件元数据中的协议声明 | SHA-1 |
+| --- | --- | --- |
+| AE2 19.2.20 | See GitHub repository for details | `6ea9ea3e1c036a1f036173f3f38d4f7badaf1d28` |
+| AE2 Lightning Tech 2.1.2-beta4 | GNU LGPL 3.0 | `f930e7c29a0527679e6ff86bd269ba7dcdef1318` |
+| AE2LT Packaged Pattern Provider 1.2.2-beta3 | GNU LGPL 3.0 | `d6c77907103303f6f2121bcfef39e6482fa6cc09` |

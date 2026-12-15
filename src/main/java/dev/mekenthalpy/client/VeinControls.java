@@ -116,6 +116,7 @@ public final class VeinControls {
         if (v.source().bound()) lines.add(text("source_locked").withStyle(ChatFormatting.DARK_GRAY));
         boolean mixed = v.source().minerals().size() > 1;
         if (!v.name().isEmpty()) {
+            if (v.source().grade() > 0) lines.add(text("grade", v.source().grade()).withStyle(ChatFormatting.GOLD));
             lines.add(v.stock());
             if (mixed) {
                 lines.add(text("mixed").withStyle(ChatFormatting.GOLD));
@@ -169,15 +170,15 @@ public final class VeinControls {
 
     /** The tab changes mode; MEK's own Config and Back buttons continue to open the two native menus. */
     public static GuiInsetElement<TileEntityDigitalMiner> tab(GuiMekanism<?> gui, MekanismTileContainer<TileEntityDigitalMiner> menu, int y) {
-        var tab = new GuiInsetElement<TileEntityDigitalMiner>(null, gui, menu.getTileEntity(), gui.getXSize(), y, 26, 18, false) {
+        var tab = new AdaptiveMachineTab<>(gui, menu.getTileEntity(), y) {
             private final ItemStack local = EnthalpyItems.VEIN_RESONATOR.toStack();
             private final ItemStack remote = EnthalpyItems.REMOTE_VEIN_RESONATOR.toStack();
 
             @Override
             public void tick() {
-                super.tick();
                 var v = MinerBridge.of(dataSource).client();
                 visible = v.enabled() || v.virtual();
+                super.tick();
             }
 
             @Override

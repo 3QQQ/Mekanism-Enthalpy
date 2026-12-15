@@ -9,6 +9,28 @@ import mekanism.common.inventory.slot.InputInventorySlot;
 import net.minecraft.world.item.ItemStack;
 
 final class SealableInputSlot extends InputInventorySlot {
+    // Only a grouped automation face may reassign an uncommitted ingredient. Ordinary slot
+    // edits, manual extraction and dedicated ports all pin the stack to its current role.
+    private boolean grouped;
+
+    @Override
+    public void onContentsChanged() {
+        grouped = false;
+        super.onContentsChanged();
+    }
+
+    boolean hasSpaceFor(ItemStack stack) {
+        return !sealed() && getCount() < getLimit(stack) && (isEmpty() || ItemStack.isSameItemSameComponents(getStack(), stack));
+    }
+
+    boolean canReassign() {
+        return grouped && !isEmpty() && !sealed();
+    }
+
+    void allowReassignment() {
+        grouped = !isEmpty() && !sealed();
+    }
+
     SealableInputSlot(Predicate<ItemStack> accepts, IContentsListener listener, int x, int y) {
         super(stack -> true, stack -> isSeal(stack) || accepts.test(stack), listener, x, y);
     }

@@ -1,5 +1,6 @@
 package dev.mekenthalpy.miner;
 
+import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.radial.RadialData;
 import mekanism.api.radial.mode.IRadialMode;
@@ -11,6 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -27,6 +29,22 @@ final class VeinWheel extends RadialData<VeinWheel.Option> {
         super(ResourceLocation.parse("mekenthalpy:vein_source"));
     }
 
+    static VeinWheel forCard(List<ResourceLocation> bound) {
+        var available = INSTANCE.choices;
+        if (bound.isEmpty()) return INSTANCE;
+        var merged = new ArrayList<>(available);
+        for (var id : bound) {
+            int number = VeinSources.number(id);
+            if (number >= 0 && available.stream().noneMatch(option -> option.id().equals(id))) {
+                merged.add(new Option(id, number));
+            }
+        }
+        if (merged.size() == available.size()) return INSTANCE;
+        var wheel = new VeinWheel();
+        wheel.choices = List.copyOf(merged);
+        return wheel;
+    }
+
     record Option(ResourceLocation id, int number) implements IRadialMode {
         @Override
         public Component sliceName() {
@@ -40,7 +58,9 @@ final class VeinWheel extends RadialData<VeinWheel.Option> {
 
         @Override
         public ResourceLocation icon() {
-            if (id.equals(VeinSources.IE)) return ResourceLocation.parse("immersiveengineering:textures/item/drillhead_steel.png");
+            if (id.equals(VeinSources.IE) && ModList.get().isLoaded("immersiveengineering")) {
+                return ResourceLocation.parse("immersiveengineering:textures/item/drillhead_steel.png");
+            }
             return ResourceLocation.parse(id.equals(VeinSources.MKE) ? "mekenthalpy:textures/item/vein_resonator_augment.png"
                     : "mekenthalpy:textures/item/remote_vein_resonator_augment.png");
         }

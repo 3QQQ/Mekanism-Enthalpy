@@ -1,0 +1,9 @@
+{
+  "dimension": "minecraft:the_end",
+  "cost": "mekenthalpy:a",
+  "weight": 1000,
+  "outputs": [
+    { "item": "minecraft:raw_iron", "count": 5 },
+    { "item": "minecraft:raw_copper", "count": 3 }
+  ]
+}

@@ -22,7 +22,8 @@ abstract class NativeSealTileMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void mekenthalpy$registerProcessingInputs(Holder<Block> block, BlockPos pos, BlockState state, CallbackInfo callback) {
         var tile = (TileEntityMekanism) (Object) this;
-        if (block.unwrapKey().filter(key -> key.location().getNamespace().equals(Mekanism.MODID)).isEmpty()) {
+        if (block.unwrapKey().filter(key -> key.location().getNamespace().equals(Mekanism.MODID)
+                || key.location().getNamespace().equals("mekenergistics") && MekanismMachineSupport.supports(tile)).isEmpty()) {
             return;
         }
         if (MekanismMachineSupport.isNativeFactory(tile) || MekanismMachineSupport.isNativeChemicalMachine(tile)

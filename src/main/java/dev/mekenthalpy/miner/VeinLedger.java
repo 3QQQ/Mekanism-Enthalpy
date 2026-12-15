@@ -65,12 +65,17 @@ public final class VeinLedger extends SavedData {
     public final class Reserve {
         private final ResourceLocation base;
         private final ResourceLocation special;
+        private final long yieldSeed;
+        private VeinVariation.Survey survey;
+        private long sequence;
         private int remaining;
         private int recordedLimit;
         private int conservationCredit;
         private long last;
 
-        private Reserve(ResourceLocation base, ResourceLocation special, int remaining, int recordedLimit, long last) {
+        private Reserve(Region key, ResourceLocation base, ResourceLocation special, int remaining, int recordedLimit, long last) {
+            this.yieldSeed = salt ^ (key.x * 0x632BE59BD9B4E019L) ^ (key.z * 0x9E3779B97F4A7C15L)
+                    ^ ((long) key.dimension.hashCode() << 32) ^ java.util.Objects.hashCode(special);
             this.base = base;
             this.special = special;
             this.remaining = remaining;
@@ -80,6 +85,54 @@ public final class VeinLedger extends SavedData {
 
         public ResourceLocation layer(boolean basic) {
             return basic ? base : special;
+        }
+
+        public VeinVariation.Deposit deposit(VeinRules rules, VeinRules.Vein vein, boolean commit) {
+            var profile = rules.profile(vein);
+            var products = rules.products(vein);
+            if (profile == null || !vein.id().equals(special)) return VeinVariation.Deposit.fixed(products);
+            var candidates = rules.associates(vein);
+            var chosen = survey == null ? profile.choose(yieldSeed, candidates) : survey;
+            if (commit && survey == null) {
+                survey = chosen;
+                setDirty();
+            }
+            VeinRules.Product associate = null;
+            for (var option : candidates) {
+                if (option.normal().id().equals(chosen.associate())) {
+                    associate = option;
+                    var all = new java.util.ArrayList<>(products);
+                    all.add(option);
+                    products = java.util.List.copyOf(all);
+                    break;
+                }
+            }
+            return new VeinVariation.Deposit(chosen.grade(), profile.spread(), products, associate);
+        }
+
+        // A preview cannot advance or reroll the sequence. Index by original output, even through filters.
+        int amount(VeinVariation.Range range, int output, int batch) {
+            if (range.min() == range.max()) return range.min();
+            long value = yieldSeed + (sequence + batch) * 0x9E3779B97F4A7C15L + output * 0xD1B54A32D192ED03L;
+            value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+            value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
+            return range.min() + Math.floorMod(value ^ (value >>> 31), range.max() - range.min() + 1);
+        }
+
+        void delivered(int batches) {
+            sequence += batches;
+            setDirty();
+        }
+
+        /** Forecast for a scanner. Do not touch the actual reserve, recharge clock or saved width. */
+        public int previewBalance(long now, VeinRules.Zone zone) {
+            int limit = zone.richCapacity();
+            int value = remaining;
+            if (recordedLimit < 0 && zone.legacyRichCapacity() > 0 && value <= zone.legacyRichCapacity()
+                    && limit > zone.legacyRichCapacity()) value += limit - zone.legacyRichCapacity();
+            if (value >= limit) return limit;
+            if (recordedLimit >= 0 && recordedLimit != limit && value >= recordedLimit) return value;
+            return value + (int) Math.min(limit - value, Math.max(0L, now - last) / zone.rechargeTicks());
         }
 
         public int balance(long now, VeinRules.Zone zone) {
@@ -139,7 +192,7 @@ public final class VeinLedger extends SavedData {
         var base = rules.choose(zone, level, key.x, key.z, salt, true);
         var special = rules.choose(zone, level, key.x, key.z, salt, false);
         if (base == null && special == null) return null;
-        var reserve = new Reserve(base == null ? null : base.id(), special == null ? null : special.id(),
+        var reserve = new Reserve(key, base == null ? null : base.id(), special == null ? null : special.id(),
                 zone.richCapacity(), zone.richCapacity(), level.getServer().overworld().getGameTime());
         if (commit) {
             rememberWidth(zone);
@@ -164,6 +217,11 @@ public final class VeinLedger extends SavedData {
             if (reserve.base != null) entry.putString("base", reserve.base.toString());
             if (reserve.special != null) entry.putString("special", reserve.special.toString());
             entry.putInt("remaining", reserve.remaining);
+            if (reserve.survey != null) {
+                entry.putInt("grade", reserve.survey.grade());
+                if (reserve.survey.associate() != null) entry.putString("associate", reserve.survey.associate().toString());
+                entry.putLong("batch_sequence", reserve.sequence);
+            }
             if (reserve.conservationCredit != 0) entry.putInt("conservation_credit", reserve.conservationCredit);
             if (reserve.recordedLimit >= 0) entry.putInt("limit", reserve.recordedLimit);
             entry.putLong("last", reserve.last);
@@ -200,10 +258,15 @@ public final class VeinLedger extends SavedData {
         for (Tag value : data.getList("regions", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) value;
             var region = new Region(ResourceLocation.parse(row.getString("dimension")), row.getInt("x"), row.getInt("z"));
-            var reserve = ledger.new Reserve(row.contains("base") ? ResourceLocation.tryParse(row.getString("base")) : null,
+            var reserve = ledger.new Reserve(region, row.contains("base") ? ResourceLocation.tryParse(row.getString("base")) : null,
                     row.contains("special") ? ResourceLocation.tryParse(row.getString("special")) : null,
                     Math.max(0, row.getInt("remaining")), row.contains("limit", Tag.TAG_INT) ? row.getInt("limit") : -1,
                     row.getLong("last"));
+            if (row.getInt("grade") > 0) {
+                reserve.survey = new VeinVariation.Survey(Math.min(1000, row.getInt("grade")),
+                        row.contains("associate") ? ResourceLocation.tryParse(row.getString("associate")) : null);
+                reserve.sequence = row.getLong("batch_sequence");
+            }
             reserve.conservationCredit = Math.clamp(row.getInt("conservation_credit"), 0, 99);
             ledger.regions.put(region, reserve);
         }

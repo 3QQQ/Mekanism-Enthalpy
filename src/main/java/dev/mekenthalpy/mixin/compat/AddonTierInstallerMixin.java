@@ -3,8 +3,6 @@ package dev.mekenthalpy.mixin.compat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import dev.mekenthalpy.integration.mekanism.AugmentableChemicalTank;
-import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
 import dev.mekenthalpy.integration.mekanism.GeneratorUpgradeData;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
@@ -58,28 +56,6 @@ abstract class AddonTierInstallerMixin {
             Operation<Void> original, @Local BlockEntity previous) {
         original.call(destination, registries, data);
         if (data instanceof GeneratorUpgradeData) return;
-        if (!(previous instanceof TileEntityMekanism source) || !MekanismMachineSupport.isNativeUpgradeHost(source)
-                || !MekanismMachineSupport.isNativeUpgradeHost(destination) || !MekanismMachineSupport.needsCarrying(source)) {
-            return;
-        }
-
-        MachineUpgrades.moveInstalledParts(source, destination);
-        if (NativeStorageHolding.supports(source) && NativeStorageHolding.supports(destination)) {
-            var enchantments = NativeStorageHolding.enchantments(source);
-            if (!enchantments.isEmpty()) {
-                NativeStorageHolding.applyEnchantments(destination, enchantments);
-            }
-        }
-        var sourceEnergy = MekanismMachineSupport.firstEnergy(source);
-        if (sourceEnergy != null && MekanismMachineSupport.firstEnergy(destination) instanceof AugmentableEnergyBuffer buffer) {
-            buffer.restoreEnergy(sourceEnergy.getEnergy());
-        }
-        var sourceTanks = source.getChemicalTanks(null);
-        var targetTanks = destination.getChemicalTanks(null);
-        if (sourceTanks.size() == 1 && targetTanks.size() == 1
-                && sourceTanks.getFirst() instanceof AugmentableChemicalTank oldTank
-                && targetTanks.getFirst() instanceof AugmentableChemicalTank newTank) {
-            newTank.setStackUnchecked(oldTank.getStack().copy());
-        }
+        MekanismMachineSupport.carryAddonParts(previous, destination);
     }
 }

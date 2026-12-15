@@ -57,7 +57,7 @@ public final class EnthalpyCreativeTab {
                 "fluid_servo", "fluid_turbo_servo", "charge_bench", "tinker_bench", "arboreal_extractor",
                 "aqueous_accumulator", "igneous_extruder", "hive_hopper", "aquatic_entangler", "batch_composter",
                 "phyto_soil_infuser", "vacuumulator", "nullifier", "decoctive_diffuser", "insightful_condenser",
-                "hardened_integral_component", "reinforced_integral_component", "resonant_integral_component",
+                "vein_prospector", "processing_packaged_core", "hardened_integral_component", "reinforced_integral_component", "resonant_integral_component",
                 "atomic_integral_component", "antimatter_integral_component")) {
             order.put(id, order.size());
         }

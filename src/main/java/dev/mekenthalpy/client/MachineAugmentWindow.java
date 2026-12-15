@@ -126,8 +126,8 @@ public final class MachineAugmentWindow extends GuiWindow {
     }
 
     public static GuiInsetElement<MachineAugmentControl.View> tab(GuiMekanism<?> gui, MekanismTileContainer<?> menu,
-                                                                 MachineAugmentControl.View parts, int y) {
-        var tab = new GuiInsetElement<MachineAugmentControl.View>(null, gui, parts, gui.getXSize(), y, 26, 18, false) {
+                                                                 MachineAugmentControl.View parts) {
+        var tab = new AdaptiveMachineTab<>(gui, parts, 6) {
             private final ItemStack icon = EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack();
 
             private GuiWindow componentWindow() {
@@ -136,13 +136,13 @@ public final class MachineAugmentWindow extends GuiWindow {
 
             @Override
             public void tick() {
-                super.tick();
                 boolean show = dataSource.showTab();
                 if (visible && !show) {
                     var open = componentWindow();
                     if (open != null) open.close();
                 }
                 visible = show;
+                super.tick();
             }
 
             @Override

@@ -7,12 +7,17 @@ def groups = [
         extras: ['mekanism_extras'],
         evolved: ['evolvedmekanism', 'igleelib'],
         cards: ['mekanism_card', 'guideme'],
+        organic: ['mysticalagriculture', 'cucumber', 'farmersdelight', 'pamhc2crops'],
+        organicPlus: ['croptopia', 'epherolib', 'herbsandharvest', 'pamhc2trees', 'oreberriesreplanted',
+                      'actuallyadditions', 'ars_nouveau', 'curios', 'geckolib', 'immersiveengineering'],
         ejection: ['bigstacks', 'evolvedmekanism', 'igleelib'],
         storage: ['sophisticatedcore', 'sophisticatedstorage'],
         reload: ['alltheores', 'almostunified', 'mekanism_extras', 'forgebound', 'forgebound_metallurgy', 'productivemetalworks']
 ]
 def suites = [
         generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
+        organic: [namespace: 'mekenthalpycropqa', groups: ['organic']],
+        organicPlus: [namespace: 'mekenthalpycropqa', groups: ['organic', 'organicPlus']],
         factoryOnly: [namespace: 'mekenthalpyfactoryqa', groups: ['extras', 'evolved'], excluded: groups.generators],
         extras: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extras'], excluded: groups.evolved],
         evolved: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'evolved'], excluded: groups.extras],
@@ -61,6 +66,13 @@ tasks.named('runPhase2GameTestServer') { task ->
                 || !(output =~ /GameTestServer[^\n]*All [1-9][0-9]* required tests passed/)) {
             def cause = output.readLines().find { it.contains("mods for machineChecks=${profile}:") }
             throw new GradleException("${cause ?: 'No successful GameTest run for machineChecks=' + profile}. See ${log}.")
+        }
+    }
+}
+if (profile in ['organic', 'organicPlus']) {
+    tasks.named('processGameTestResources', ProcessResources) {
+        from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
+            into 'data/mekenthalpycropqa/structure'
         }
     }
 }

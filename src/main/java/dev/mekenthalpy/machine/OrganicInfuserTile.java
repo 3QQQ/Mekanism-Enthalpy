@@ -6,6 +6,7 @@ import dev.mekenthalpy.recipe.MachineRecipeIndex;
 import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe.Counts;
+import dev.mekenthalpy.recipe.OrganicRecipeLookup;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -56,8 +57,6 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         MachineUpgrades.CatalystReclamationHost {
     private static final String WORK = "mekenthalpy_organic_infusing_work";
     private static final String FACTORY_WORK = "mekenthalpy_organic_infusing_lines";
-    private final MachineRecipeIndex<OrganicInfusingRecipe.Input, OrganicInfusingRecipe> recipes =
-            new MachineRecipeIndex<>(OrganicInfusingRecipe.TYPE, OrganicInfusingRecipe.PROCESSING_SIGNATURE);
     private final MachineRecipeIndex<SingleRecipeInput, OrganicCatalystRecipe> catalysts =
             new MachineRecipeIndex<>(OrganicCatalystRecipe.TYPE, OrganicCatalystRecipe.CODEC.codec());
 
@@ -158,7 +157,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
         var level = (ServerLevel) getLevel();
-        var indexed = recipes.entries(level);
+        var indexed = OrganicRecipeLookup.get(level);
         if (isSorting()) {
             sortInputs(indexed);
         }
@@ -174,11 +173,11 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         return sendUpdate;
     }
 
-    private void sortInputs(List<MachineRecipeIndex.Entry<OrganicInfusingRecipe>> indexed) {
+    private void sortInputs(OrganicRecipeLookup indexed) {
         var idle = lines.stream().filter(line -> line.progress == 0 && !line.sealed()).toList();
         FactoryInputSorting.commonFluid(idle.stream().map(line -> line.liquid.getFluid()).toList()).ifPresent(fluid ->
                 FactoryInputSorting.sort(idle.stream().map(line -> List.of(line.seed, line.nutrient)).toList(),
-                        stacks -> indexed.stream().map(entry -> entry.holder().value())
+                        stacks -> indexed.candidates(stacks.get(0)).stream().map(entry -> entry.holder().value())
                                 .filter(recipe -> !recipe.resumeOnly() && recipe.seed().ingredient().test(stacks.get(0))
                                         && (fluid.isEmpty() || recipe.liquid().ingredient().test(fluid))
                                         && recipe.nutrient().map(item -> item.ingredient().test(stacks.get(1))).orElse(true))
@@ -186,10 +185,10 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
                                 .findFirst().orElse(null)));
     }
 
-    private long process(Line line, ServerLevel level, List<MachineRecipeIndex.Entry<OrganicInfusingRecipe>> indexed,
+    private long process(Line line, ServerLevel level, OrganicRecipeLookup indexed,
                          MachineUpgrades.Stats stats, boolean enabled, ProcessingRounds rounds) {
         var input = new OrganicInfusingRecipe.Input(line.seed.recipeStack(), line.nutrient.recipeStack(), line.liquid.getFluid());
-        var match = line.sealed() ? null : findMatch(line, input, indexed, findCatalyst(level, input.nutrient()));
+        var match = line.sealed() ? null : findMatch(line, input, indexed.candidates(input.seed()), findCatalyst(level, input.nutrient()));
         if (match == null) {
             line.recoveringSeed = false;
             resetWork(line);
@@ -205,7 +204,8 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         boolean sampled = recipe.cultivation().isPresent() || match.catalyst() != null;
         if (line.progress > 0 && (!match.recipe().holder().id().equals(line.activeRecipe)
                 || !match.recipe().signature().equals(line.signature) || !match.catalystSignature().equals(line.catalystSignature)
-                || sampled != (line.sample != null) || line.sample != null && !line.sample.fitsIn(maximum))) {
+                || sampled != (line.sample != null) || line.sample != null && (!line.sample.fitsIn(maximum)
+                || recipe.alternateChance() > 0 && line.sample.harvest() != 0 && line.sample.byproduct() != 0))) {
             resetWork(line);
             if (recipe.resumeOnly() || match.recipe().historical()) {
                 return 0;
@@ -237,7 +237,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
             line.enrichmentEnergyMultiplier = enrichmentEnergy;
             if (sampled) {
                 var random = level.getRandom();
-                line.sample = weights.sample(random);
+                line.sample = recipe.sample(weights, random);
                 int useChance = match.catalyst() == null ? recipe.nutrient().isPresent() ? OrganicCatalystRecipe.UNIT : 0
                         : stats.catalystUseChance(catalyst.useChance());
                 line.consumeNutrient = useChance == OrganicCatalystRecipe.UNIT
@@ -348,20 +348,60 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         return catalyst != null && catalyst.holder().value().canSubstituteFor(required.ingredient());
     }
 
+    @Override
+    public ItemStack insertItem(int slot, ItemStack stack, Direction side, Action action) {
+        if (lines.size() > 1 && slot >= 0 && slot < 2 * lines.size() && groupedFace(side)
+                && getLevel() instanceof ServerLevel level && !stack.isEmpty()) {
+            var line = lines.get(slot / 2);
+            boolean seed = slot % 2 == 0;
+            var input = seed ? line.seed : line.nutrient;
+            if (getInventorySlot(slot, side) != input || !input.hasSpaceFor(stack)
+                    || !input.isItemValidForInsertion(stack, AutomationType.EXTERNAL)) return stack;
+            int rank = intakePriority(level, line, stack, seed);
+            if (rank < 0) return stack;
+            for (var other : lines) {
+                if (other != line && (seed ? other.seed : other.nutrient).hasSpaceFor(stack)
+                        && intakePriority(level, other, stack, seed) > rank) return stack;
+            }
+        }
+        return super.insertItem(slot, stack, side, action);
+    }
+
+    private int intakePriority(ServerLevel level, Line line, ItemStack stack, boolean isSeed) {
+        if (line.sealed()) return -1;
+        var seed = isSeed ? stack : line.seed.getStack();
+        var nutrient = isSeed ? line.nutrient.getStack() : stack;
+        // Fertilizer follows the seed, seeds follow existing fertilizer, and both prefer a primed water tank.
+        int rank = (isSeed ? !nutrient.isEmpty() : !seed.isEmpty()) ? 2 : 0;
+        if (!line.liquid.isEmpty()) rank++;
+        if (seed.isEmpty() || rank == 0) return rank;
+        var catalyst = findCatalyst(level, nutrient);
+        for (var entry : OrganicRecipeLookup.get(level).candidates(seed)) {
+            var recipe = entry.holder().value();
+            if (recipe.resumeOnly() || !recipe.seed().ingredient().test(seed)
+                    || !line.liquid.isEmpty() && !recipe.liquid().ingredient().test(line.liquid.getFluid())) continue;
+            if (nutrient.isEmpty() || recipe.nutrient().map(n -> n.ingredient().test(nutrient)
+                    || substitutes(catalyst, n)).orElse(catalyst != null)) return rank;
+        }
+        return -1;
+    }
+
     private boolean acceptsItem(ItemStack stack, boolean seed) {
         if (!(getLevel() instanceof ServerLevel level)) {
             return true;
         }
         var catalyst = seed ? null : findCatalyst(level, stack);
-        return recipes.entries(level).stream().anyMatch(entry -> {
+        var lookup = OrganicRecipeLookup.get(level);
+        return (seed ? lookup.candidates(stack) : lookup.all()).stream().anyMatch(entry -> {
             OrganicInfusingRecipe recipe = entry.holder().value();
+            if (seed && recipe.resumeOnly()) return false;
             return seed ? recipe.seed().ingredient().test(stack)
                     : recipe.nutrient().map(item -> item.ingredient().test(stack) || substitutes(catalyst, item)).orElse(catalyst != null);
         });
     }
 
     private boolean acceptsLiquid(FluidStack stack) {
-        return !(getLevel() instanceof ServerLevel level) || recipes.entries(level).stream()
+        return !(getLevel() instanceof ServerLevel level) || OrganicRecipeLookup.get(level).all().stream()
                 .anyMatch(entry -> entry.holder().value().liquid().ingredient().test(stack));
     }
 
@@ -381,24 +421,29 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         if (stack.isEmpty() || !(getLevel() instanceof ServerLevel level)) {
             return stack;
         }
-        var matching = recipes.entries(level).stream().map(entry -> entry.holder().value())
-                .filter(recipe -> !recipe.resumeOnly() && recipe.liquid().ingredient().test(stack)).toList();
-        if (matching.isEmpty()) {
+        var lookup = OrganicRecipeLookup.get(level);
+        int fallback = lookup.all().stream().map(entry -> entry.holder().value())
+                .filter(recipe -> !recipe.resumeOnly() && recipe.liquid().ingredient().test(stack))
+                .mapToInt(recipe -> recipe.liquid().amount()).findFirst().orElse(0);
+        if (fallback == 0) {
             return stack;
         }
         var exposed = getFluidTanks(side);
         var targets = lines.stream().filter(line -> !line.sealed() && exposed.contains(line.liquid))
-                .sorted(Comparator.comparing((Line line) -> line.seed.isEmpty()).thenComparingInt(line -> line.liquid.getFluidAmount()))
-                .map(line -> new BatchFluidIntake.Target(line.liquid, intakeBatch(line, matching,
+                .sorted(Comparator.comparing((Line line) -> line.seed.isEmpty()).thenComparing(line -> line.nutrient.isEmpty())
+                      .thenComparingInt(line -> line.liquid.getFluidAmount()))
+                .map(line -> new BatchFluidIntake.Target(line.liquid, intakeBatch(line, lookup, stack, fallback,
                         findCatalyst(level, line.nutrient.getStack())))).toList();
         return BatchFluidIntake.insert(stack, targets, action, AutomationType.handler(side));
     }
 
-    private static int intakeBatch(Line line, List<OrganicInfusingRecipe> matching, MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst) {
+    private static int intakeBatch(Line line, OrganicRecipeLookup lookup, FluidStack fluid, int fallback,
+            MachineRecipeIndex.Entry<OrganicCatalystRecipe> catalyst) {
         int substitute = 0;
         int optional = 0;
-        for (var recipe : matching) {
-            if (!recipe.seed().ingredient().test(line.seed.getStack())) {
+        for (var entry : lookup.candidates(line.seed.getStack())) {
+            var recipe = entry.holder().value();
+            if (recipe.resumeOnly() || !recipe.liquid().ingredient().test(fluid) || !recipe.seed().ingredient().test(line.seed.getStack())) {
                 continue;
             }
             var nutrient = recipe.nutrient().orElse(null);
@@ -412,7 +457,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
                 substitute = recipe.liquid().amount();
             }
         }
-        return substitute != 0 ? substitute : optional != 0 ? optional : matching.getFirst().liquid().amount();
+        return substitute != 0 ? substitute : optional != 0 ? optional : fallback;
     }
 
     public AugmentableMachineEnergy<OrganicInfuserTile> energy() {

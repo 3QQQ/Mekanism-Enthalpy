@@ -25,7 +25,25 @@ abstract class ExtrasFactoryLootMixin {
     @Inject(method = "scanDirectory", at = @At("RETURN"))
     private static void mekenthalpy$skipMissingAddonTables(ResourceManager resources, String directory, Gson gson,
             Map<ResourceLocation, JsonElement> entries, CallbackInfo ci) {
-        if (directory.equals(Registries.elementsDirPath(Registries.RECIPE)) && ExtrasGenerators.missing()) {
+        if (directory.equals(Registries.elementsDirPath(Registries.RECIPE))) {
+            var mods = ModList.get();
+            if (!mods.isLoaded("ae2wtlib") && mods.getModContainerById("advanced_ae")
+                    .filter(mod -> mod.getModInfo().getVersion().toString().equals("1.6.12-1.21.1")).isPresent()) {
+                var files = FileToIdConverter.json(directory);
+                for (String path : List.of("wt_combine_access", "wt_combine_crafting", "wt_combine_encoding", "wt_upgrade_quantum_crafter_terminal")) {
+                    var id = ResourceLocation.fromNamespaceAndPath("advanced_ae", path);
+                    var recipe = entries.get(id);
+                    if (recipe == null || !recipe.isJsonObject()) continue;
+                    var type = recipe.getAsJsonObject().get("type");
+                    if (type == null || !type.isJsonPrimitive()) continue;
+                    String serializer = type.getAsString();
+                    if (!serializer.equals("ae2wtlib:combine") && !serializer.equals("ae2wtlib:upgrade")
+                            || BuiltInRegistries.RECIPE_SERIALIZER.containsKey(ResourceLocation.parse(serializer))) continue;
+                    var original = resources.getResource(files.idToFile(id));
+                    if (original.isPresent() && original.get().sourcePackId().equals("mod/advanced_ae")) entries.remove(id);
+                }
+            }
+            if (!ExtrasGenerators.missing()) return;
             var id = ResourceLocation.parse("mekanism_extras:processing/lategame/polonium");
             if (entries.containsKey(id) && !MekanismAPI.CHEMICAL_REGISTRY.containsKey(ResourceLocation.parse("mekanism_extras:polonium-208"))) {
                 var resource = resources.getResource(FileToIdConverter.json(directory).idToFile(id));
@@ -40,6 +58,23 @@ abstract class ExtrasFactoryLootMixin {
         }
         var mods = ModList.get();
         var files = FileToIdConverter.json(directory);
+        if (mods.getModContainerById("mekenergistics")
+                .filter(mod -> mod.getModInfo().getVersion().toString().equals("3.0.7")).isPresent()) {
+            // The distributed block tables include optional families even if their blocks are not registered.
+            for (var key : List.copyOf(entries.keySet())) {
+                if (key.getNamespace().equals("mekenergistics") && key.getPath().startsWith("blocks/me_")) {
+                    mekenthalpy$skipMissing(resources, files, entries, "mekenergistics", key.getPath().substring("blocks/".length()));
+                }
+            }
+        }
+        if (mods.getModContainerById("ae2lt")
+                .filter(mod -> mod.getModInfo().getVersion().toString().equals("2.1.2-beta4")).isPresent()) {
+            mekenthalpy$skipMissing(resources, files, entries, "ae2lt", "overloaded_power_supply");
+        }
+        if (mods.getModContainerById("extendedae")
+                .filter(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.2.43-neoforge")).isPresent()) {
+            mekenthalpy$skipMissing(resources, files, entries, "extendedae", "ex_emc_interface");
+        }
         var extras = mods.getModContainerById("mekanism_extras");
         if (extras.isPresent()) {
             String version = extras.get().getModInfo().getVersion().toString();

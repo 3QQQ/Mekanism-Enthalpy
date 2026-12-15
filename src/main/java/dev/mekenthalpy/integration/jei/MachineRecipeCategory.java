@@ -84,6 +84,10 @@ final class MachineRecipeCategory implements IRecipeCategory<RecipePage> {
             if (!entry.fluids().isEmpty()) {
                 int capacity = entry.fluids().stream().mapToInt(FluidStack::getAmount).max().orElseThrow();
                 slot.addIngredients(NeoForgeTypes.FLUID_STACK, entry.fluids()).setFluidRenderer(capacity, true, 16, 16);
+                if (!entry.otherFluids().isEmpty()) {
+                    // Keep every tagged alternative searchable without cycling unrelated textures over the water gauge.
+                    builder.addInvisibleIngredients(entry.role()).addIngredients(NeoForgeTypes.FLUID_STACK, entry.otherFluids());
+                }
             } else {
                 slot.addItemStacks(entry.items());
             }

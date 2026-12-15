@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["custom_machine"],
-  "machine_tags": ["mekenthalpy:addon_chemical_factories", "mekenthalpy:chemical_storage_tanks", "mekenthalpy:multiblock_generators"],
+  "machine_tags": ["mekenthalpy:me_single_processors", "mekenthalpy:addon_chemical_factories", "mekenthalpy:chemical_storage_tanks", "mekenthalpy:multiblock_generators"],
   "machine_types": [
     "compactmekanismmachines:compact_fission_reactor",
     "compactmekanismmachinesplus:compact_fusion_reactor",

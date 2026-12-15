@@ -1,0 +1,20 @@
+{
+  "veins": [
+    "mekenthalpy:copper_silver",
+    "mekenthalpy:galena_fluorite",
+    "mekenthalpy:tin_lead",
+    "mekenthalpy:greisen",
+    "mekenthalpy:porphyry_belt",
+    "mekenthalpy:stratabound_lead",
+    "mekenthalpy:lead_zinc"
+  ],
+  "grades": [80, 100, 100, 120],
+  "spread": 1,
+  "associates": [
+    {"item": "minecraft:raw_copper", "count": 1, "source": "minecraft:copper_ore", "tag": "c:raw_materials/copper", "source_tag": "c:ores/copper"},
+    {"item": "mekanism:raw_lead", "count": 1, "source": "mekanism:lead_ore", "tag": "c:raw_materials/lead", "source_tag": "c:ores/lead"},
+    {"item": "mekanism:raw_tin", "count": 1, "source": "mekanism:tin_ore", "tag": "c:raw_materials/tin", "source_tag": "c:ores/tin"},
+    {"item": "mekenthalpy:raw_silver", "count": 1, "source": "mekenthalpy:silver_ore", "tag": "c:raw_materials/silver", "source_tag": "c:ores/silver"},
+    {"item": "mekanism:dust_sulfur", "count": 1, "source": "mekenthalpy:sulfur_ore", "tag": "c:dusts/sulfur", "source_tag": "c:ores/sulfur"}
+  ]
+}

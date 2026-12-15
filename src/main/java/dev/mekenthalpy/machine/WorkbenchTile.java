@@ -115,8 +115,8 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         if (tinker()) {
             var holder = InventorySlotHelper.forSide(this::getDirection);
-            equipment = holder.addSlot(BasicInventorySlot.at(stack -> true, listener, 54, 32, 1));
-            part = holder.addSlot(BasicInventorySlot.at(listener, 92, 32));
+            equipment = holder.addSlot(BasicInventorySlot.at(stack -> true, listener, 11, 20, 1));
+            part = holder.addSlot(BasicInventorySlot.at(listener, 11, 47));
             return holder.build();
         }
         var holder = InventorySlotHelper.forSideWithConfig(this);
@@ -182,24 +182,37 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
     }
 
     public InstallResult attachPart(ServerPlayer player, int socket) {
-        var target = equipment.getStack();
-        var incoming = part.getStack();
-        if (!augmentMode || target.isEmpty() || !IItemSecurityUtils.INSTANCE.canAccess(player, target)) {
+        if (!tinker() || !augmentMode) return InstallResult.WRONG_MACHINE;
+        return installFrom(player, socket, part.getStack());
+    }
+
+    public ItemStack workpiece() {
+        return tinker() ? equipment.getStack() : ItemStack.EMPTY;
+    }
+
+    public ItemStack stagedPart() {
+        return tinker() ? part.getStack() : ItemStack.EMPTY;
+    }
+
+    public InstallResult installFrom(ServerPlayer player, int socket, ItemStack incoming) {
+        var target = workpiece();
+        if (socket < -1 || socket >= MachineUpgrades.AUGMENT_SLOT_COUNT || target.isEmpty() || incoming.isEmpty()
+                || target == incoming || !IItemSecurityUtils.INSTANCE.canAccess(player, target)) {
             return InstallResult.WRONG_MACHINE;
         }
+        boolean staged = incoming == part.getStack();
         if (socket >= 0 && target.getItem() instanceof AugmentableEquipment) {
             var result = MachineUpgrades.installEquipmentAugment((ServerLevel) getLevel(), target, socket, incoming);
             if (result != InstallResult.INSTALLED) {
                 return result;
             }
-            part.onContentsChanged();
         } else if (socket < 0 && target.getItem() instanceof HardenableEquipment portable && portable.supportsHardening()) {
             var previous = portable.integralPart(target);
             var result = portable.installIntegral((ServerLevel) getLevel(), target, incoming);
             if (result != InstallResult.INSTALLED) {
                 return result;
             }
-            part.shrinkStack(1, Action.EXECUTE);
+            incoming.shrink(1);
             if (!previous.isEmpty()) {
                 player.getInventory().placeItemBackInInventory(previous);
             }
@@ -208,38 +221,41 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
             if (result != InstallResult.INSTALLED) {
                 return result;
             }
-            part.onContentsChanged();
         }
+        if (staged) part.onContentsChanged();
         equipment.onContentsChanged();
         return InstallResult.INSTALLED;
     }
 
     public boolean detachPart(ServerPlayer player, int socket) {
-        var target = equipment.getStack();
-        if (!augmentMode || target.isEmpty() || !IItemSecurityUtils.INSTANCE.canAccess(player, target)) {
-            return false;
-        }
+        if (!tinker() || !augmentMode || socket < -1 || socket >= MachineUpgrades.AUGMENT_SLOT_COUNT) return false;
         ItemStack installed = installedPart(socket);
         var staged = part.getStack();
         if (installed.isEmpty() || !staged.isEmpty() && (!ItemStack.isSameItemSameComponents(staged, installed)
                 || staged.getCount() >= staged.getMaxStackSize())) {
             return false;
         }
-        if (socket >= 0 && target.getItem() instanceof AugmentableEquipment equipment) {
-            if (!equipment.removeAugment(target, socket)) {
-                return false;
-            }
-        } else if (target.getItem() instanceof HardenableEquipment portable && portable.supportsHardening()) {
-            if (!portable.canRemoveHardening(target)) {
-                return false;
-            }
+        if (removeToCursor(player, socket).isEmpty()) return false;
+        part.setStack(installed.copyWithCount(staged.getCount() + 1));
+        return true;
+    }
+
+    public ItemStack removeToCursor(ServerPlayer player, int socket) {
+        var target = workpiece();
+        if (target.isEmpty() || socket < -1 || socket >= MachineUpgrades.AUGMENT_SLOT_COUNT
+                || !IItemSecurityUtils.INSTANCE.canAccess(player, target)) return ItemStack.EMPTY;
+        var installed = installedPart(socket);
+        if (installed.isEmpty()) return ItemStack.EMPTY;
+        if (socket >= 0 && target.getItem() instanceof AugmentableEquipment portable) {
+            if (!portable.removeAugment(target, socket)) return ItemStack.EMPTY;
+        } else if (socket < 0 && target.getItem() instanceof HardenableEquipment portable && portable.supportsHardening()) {
+            if (!portable.canRemoveHardening(target)) return ItemStack.EMPTY;
             portable.setHardened(target, false);
         } else if (MachineUpgrades.removeCarriedPart(player.serverLevel(), target, socket).isEmpty()) {
-            return false;
+            return ItemStack.EMPTY;
         }
-        part.setStack(installed.copyWithCount(staged.getCount() + 1));
         equipment.onContentsChanged();
-        return true;
+        return installed.copy();
     }
 
     @Override

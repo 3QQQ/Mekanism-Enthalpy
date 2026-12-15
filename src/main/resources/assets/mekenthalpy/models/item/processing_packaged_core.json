@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekenthalpy:item/enderium_gear",
+    "layer1": "mekenthalpy:item/atomic_integral_component"
+  }
+}

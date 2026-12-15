@@ -29,6 +29,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
@@ -106,6 +107,13 @@ public final class EnthalpyJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (var catalog : RecipeCatalog.values()) {
             registration.addRecipeCatalysts(catalog.type, catalog.machines().toArray(ItemLike[]::new));
+        }
+    }
+
+    @Override
+    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            AePatternTransfer.register(registration);
         }
     }
 

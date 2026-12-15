@@ -34,6 +34,7 @@ import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -446,6 +447,64 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         return ready == null ? first : ready;
     }
 
+    @Override
+    public boolean isItemValid(int slot, ItemStack stack, @Nullable Direction side) {
+        if (super.isItemValid(slot, stack, side)) return true;
+        // A previous ambiguous delivery can move to this free position as the real primary arrives.
+        return groupedFace(side) && !stack.isEmpty() && insertItem(slot, stack, side, Action.SIMULATE).getCount() < stack.getCount();
+    }
+
+    @Override
+    public ItemStack insertItem(int slot, ItemStack stack, @Nullable Direction side, Action action) {
+        if (slot < 0 || stack.isEmpty() || !groupedFace(side) || !(getLevel() instanceof ServerLevel level)) {
+            return super.insertItem(slot, stack, side, action);
+        }
+        int width = variant().dryMilling() ? 2 : 3;
+        if (slot >= width * lines.size()) return super.insertItem(slot, stack, side, action);
+        var line = lines.get(slot / width);
+        int column = slot % width;
+        var target = line.inputs().get(column);
+        if (getInventorySlot(slot, side) != target || SealableInputSlot.isSeal(stack) || target.sealed()) return stack;
+        if (!target.isEmpty()) {
+            if (!ItemStack.isSameItemSameComponents(stack, target.getStack())) return stack;
+            boolean flexible = target.canReassign();
+            var remainder = super.insertItem(slot, stack, side, action);
+            if (action.execute() && flexible) target.allowReassignment();
+            return remainder;
+        }
+        if (line.progress > 0 || line.scrap.sealed()) return stack;
+        boolean empty = line.emptyInputs();
+        if (empty && !target.isItemValidForInsertion(stack, AutomationType.EXTERNAL)) return stack;
+        var index = AdaptiveProcessingRecipes.index(level, variant().dryMilling());
+        if (empty && !line.flux.sealed() && (line.additive == null || !line.additive.sealed())) {
+            // A partially filled lane should receive its partner before an earlier idle lane starts.
+            if (hasWaitingPartner(level, index, stack, line)) return stack;
+            var remainder = super.insertItem(slot, stack, side, action);
+            if (action.execute() && remainder.getCount() < stack.getCount()) target.allowReassignment();
+            return remainder;
+        }
+        var plan = plan(level, index, line, column, stack);
+        return plan == null ? stack : plan.apply(stack, action);
+    }
+
+    @Nullable
+    private AlloyInputRouting.Plan plan(ServerLevel level, AdaptiveProcessingRecipes.ProcessingIndex index, Line line,
+            int column, ItemStack stack) {
+        return AlloyInputRouting.plan(line.inputs(), column, stack, index, part -> catalysts.entries(level).stream()
+                .anyMatch(entry -> entry.holder().value().ingredient().test(part)));
+    }
+
+    private boolean hasWaitingPartner(ServerLevel level, AdaptiveProcessingRecipes.ProcessingIndex index, ItemStack stack, Line excluded) {
+        for (var other : lines) {
+            if (other == excluded || other.progress != 0 || other.emptyInputs() || other.scrap.sealed()) continue;
+            var inputs = other.inputs();
+            for (int i = 0; i < inputs.size(); i++) {
+                if (inputs.get(i).isEmpty() && plan(level, index, other, i, stack) != null) return true;
+            }
+        }
+        return false;
+    }
+
     private boolean acceptsItem(ItemStack stack, boolean scrap) {
         if (!(getLevel() instanceof ServerLevel level)) {
             return true;
@@ -602,6 +661,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     }
 
     private static final class Line {
+        private final List<SealableInputSlot> inputs;
         private final SealableInputSlot scrap;
         private final SealableInputSlot flux;
         @Nullable private final SealableInputSlot additive;
@@ -620,12 +680,17 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
             this.scrap = scrap;
             this.flux = flux;
             this.additive = additive;
+            this.inputs = additive == null ? List.of(scrap, flux) : List.of(scrap, flux, additive);
             this.result = result;
             this.byproduct = byproduct;
         }
 
         private List<SealableInputSlot> inputs() {
-            return additive == null ? List.of(scrap, flux) : List.of(scrap, flux, additive);
+            return inputs;
+        }
+
+        private boolean emptyInputs() {
+            return scrap.isEmpty() && flux.isEmpty() && (additive == null || additive.isEmpty());
         }
 
         private MetalReclaimingRecipe.Input recipeInput(ItemStack third) {
@@ -642,6 +707,11 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
 
         private CompoundTag saveWork() {
             var work = new CompoundTag();
+            if (progress == 0) {
+                int grouped = 0;
+                for (int i = 0; i < inputs.size(); i++) if (inputs.get(i).canReassign()) grouped |= 1 << i;
+                if (grouped != 0) work.putByte("grouped_inputs", (byte) grouped);
+            }
             if (progress > 0 && activeRecipe != null) {
                 work.putInt("ticks", progress);
                 work.putString("recipe", activeRecipe.toString());
@@ -664,6 +734,12 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
             batchRoll = savedRoll >= 0 && savedRoll < MachineUpgrades.MAX_CHANCE ? savedRoll : NO_ROLL;
             mineralWork = progress > 0 && work.contains("mineral", Tag.TAG_COMPOUND)
                     ? InductionMineralWork.load(work.getCompound("mineral")) : null;
+            if (progress == 0) {
+                int grouped = work.getByte("grouped_inputs");
+                for (int i = 0; i < inputs.size(); i++) {
+                    if ((grouped & (1 << i)) != 0) inputs.get(i).allowReassignment();
+                }
+            }
             duration = byproductChance = 0;
         }
     }

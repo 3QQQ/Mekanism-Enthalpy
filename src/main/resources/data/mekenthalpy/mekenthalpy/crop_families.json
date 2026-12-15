@@ -1,0 +1,8 @@
+[
+  { "namespace": "pamhc2trees", "seed_suffix": "_sapling", "fruit_block": "pam{name}" },
+  { "namespace": "croptopia", "seed_suffix": "cinnamon_sapling", "harvest": "cinnamon" },
+  { "namespace": "croptopia", "seed_suffix": "_sapling", "fruit_block": "{name}_crop" },
+  { "namespace": "herbsandharvest", "seed_suffix": "_fruit_sapling", "harvest": "{name}" },
+  { "namespace": "herbsandharvest", "seed_suffix": "cinnamon_sapling", "harvest": "cinnamon" },
+  { "namespace": "oreberriesreplanted", "seed_suffix": "_bush", "harvest": "{name}" }
+]

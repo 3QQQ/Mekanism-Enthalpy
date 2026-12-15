@@ -43,10 +43,14 @@ import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
 import mekanism.common.tile.machine.TileEntityDigitalMiner;
 import mekanism.common.tile.machine.TileEntityChemicalInjectionChamber;
+import mekanism.common.tile.machine.TileEntityCombiner;
+import mekanism.common.tile.machine.TileEntityFormulaicAssemblicator;
 import mekanism.common.tile.machine.TileEntityMetallurgicInfuser;
 import mekanism.common.tile.machine.TileEntityOsmiumCompressor;
 import mekanism.common.tile.machine.TileEntityPrecisionSawmill;
 import mekanism.common.tile.machine.TileEntityPurificationChamber;
+import mekanism.common.tile.prefab.TileEntityAdvancedElectricMachine;
+import mekanism.common.tile.prefab.TileEntityElectricMachine;
 import mekanism.common.tile.prefab.TileEntityProgressMachine;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.component.DataComponentMap;
@@ -70,6 +74,8 @@ public final class MekanismMachineSupport {
             ResourceLocation.fromNamespaceAndPath("mekenthalpy", "addon_processing_factories"));
     private static final TagKey<Block> ADDON_ADVANCED_FACTORIES = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("mekenthalpy", "addon_advanced_factories"));
+    private static final TagKey<Block> ADDON_CHEMICAL_FACTORIES = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mekenthalpy", "addon_chemical_factories"));
     private static final TagKey<Block> MAGIC_FACTORIES = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("mekenthalpy", "magic_factories"));
     private MekanismMachineSupport() {
@@ -91,18 +97,23 @@ public final class MekanismMachineSupport {
         return isNativeItemProcessor(tile) || tile instanceof TileEntityPrecisionSawmill
                 || tile instanceof TileEntityDigitalMiner
                 || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming || isNativeChemicalMachine(tile) || NativeStorageHolding.supports(tile)
-                || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost
+                || MeSingleMachine.supports(tile) || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost
                 || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
                 || MultiblockGeneratorSupport.isPart(tile);
     }
 
     public static boolean isNativeItemProcessor(BlockEntity tile) {
-        return tile instanceof TileEntityEnergizedSmelter || NativeItemFactory.isSingle(tile.getBlockState());
+        return tile instanceof TileEntityEnergizedSmelter || NativeItemFactory.isSingle(tile.getBlockState())
+                || (tile instanceof TileEntityElectricMachine || tile instanceof TileEntityCombiner)
+                && switch (meVariant(tile.getBlockState())) {
+                    case "energized_smelter", "crusher", "enrichment_chamber", "combiner" -> true;
+                    default -> false;
+                };
     }
 
     public static boolean isAddonProcessingMachine(BlockEntity tile) {
         return tile instanceof CustomMachineHost
-                || tile instanceof TileEntityProgressMachine<?> && tile.getBlockState().is(ADDON_PROCESSING_MACHINES);
+                || tile instanceof TileEntityProgressMachine<?> && matchesRuleTag(tile.getBlockState(), ADDON_PROCESSING_MACHINES);
     }
 
     public static boolean isNativeEnergyCube(BlockEntity tile) {
@@ -110,6 +121,11 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean isNativeChemicalMachine(BlockEntity tile) {
+        if ((tile instanceof TileEntityAdvancedElectricMachine || tile instanceof TileEntityMetallurgicInfuser)
+                && switch (meVariant(tile.getBlockState())) {
+                    case "osmium_compressor", "purification_chamber", "chemical_injection_chamber", "metallurgic_infuser" -> true;
+                    default -> false;
+                }) return true;
         return (tile instanceof TileEntityOsmiumCompressor || tile instanceof TileEntityPurificationChamber
                 || tile instanceof TileEntityChemicalInjectionChamber || tile instanceof TileEntityMetallurgicInfuser)
                 && ((TileEntityMekanism) tile).getBlockHolder().unwrapKey()
@@ -120,7 +136,7 @@ public final class MekanismMachineSupport {
         return NativeStorageHolding.kind(tile) == NativeStorageHolding.Kind.CHEMICAL || isNativeChemicalMachine(tile)
                 || tile instanceof TileEntityItemStackChemicalToItemStackFactory && isNativeFactory(tile)
                 || (tile instanceof ForeignFactoryTiming || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
-                        || isAddonProcessingMachine(tile))
+                        || isAddonProcessingMachine(tile) || MeSingleMachine.supports(tile))
                 && tile instanceof TileEntityMekanism machine
                 && machine.getChemicalTanks(null).stream().anyMatch(AugmentableChemicalTank.class::isInstance);
     }
@@ -130,7 +146,7 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean isNativeSmelting(BlockEntity tile) {
-        if (tile instanceof TileEntityEnergizedSmelter) {
+        if (tile instanceof TileEntityEnergizedSmelter || meVariant(tile.getBlockState()).equals("energized_smelter")) {
             return true;
         }
         var factory = Attribute.get(tile.getBlockState(), AttributeFactoryType.class);
@@ -140,10 +156,49 @@ public final class MekanismMachineSupport {
     public static boolean isNativeFactory(BlockEntity tile) {
         return tile instanceof TileEntityFactory<?> factory && factory.getBlockHolder().unwrapKey()
                 .filter(key -> key.location().getNamespace().equals(Mekanism.MODID)
-                        || key.location().getNamespace().equals("evolvedmekanism") || tile instanceof MagicMachineHost).isPresent();
+                        || key.location().getNamespace().equals("evolvedmekanism") || tile instanceof MagicMachineHost
+                        || key.location().getNamespace().equals("mekenergistics")
+                        && isMeFactory(tile.getBlockState())).isPresent();
+    }
+
+    // ME machines have their own registry ids, even for the original nine Mekanism families.
+    private static String meVariant(BlockState state) {
+        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id.getNamespace().equals("mekenergistics") && id.getPath().startsWith("me_") ? id.getPath().substring(3) : "";
+    }
+
+    private static boolean isMeFactory(BlockState state) {
+        String variant = meVariant(state);
+        return !variant.isEmpty() && (NATIVE_FACTORY_FAMILIES.contains(factoryFamily(variant))
+                || matchesRuleTag(state, ADDON_PROCESSING_FACTORIES) || matchesRuleTag(state, ADDON_ADVANCED_FACTORIES));
+    }
+
+    /** Only inherit the four processing capability tags, never storage, generator or pack-specific tags. */
+    public static boolean matchesRuleTag(BlockState state, TagKey<Block> tag) {
+        if (state.is(tag)) return true;
+        if (tag != ADDON_PROCESSING_MACHINES && tag != ADDON_PROCESSING_FACTORIES
+                && tag != ADDON_ADVANCED_FACTORIES && tag != ADDON_CHEMICAL_FACTORIES) return false;
+        String variant = meVariant(state);
+        if (variant.isEmpty()) return false;
+        for (String mod : java.util.List.of("mekmm", "evolvedmekanism", "mekanism_extras")) {
+            var base = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(mod, variant));
+            if (base.isPresent() && base.get().defaultBlockState().is(tag)) return true;
+        }
+        return false;
     }
 
     public static ResourceLocation factoryRuleParent(BlockEntity tile) {
+        String variant = meVariant(tile.getBlockState());
+        if (!variant.isEmpty()) {
+            if (isNativeItemProcessor(tile) || isNativeChemicalMachine(tile) || tile instanceof TileEntityPrecisionSawmill) {
+                return Mekanism.rl(variant);
+            }
+            String family = factoryFamily(variant);
+            if ((tile instanceof TileEntityFactory<?> || tile instanceof ForeignFactoryTiming) && NATIVE_FACTORY_FAMILIES.contains(family)) {
+                // Higher tiers inherit the same fallback as the corresponding non-ME addon factory.
+                return BuiltInRegistries.BLOCK.containsKey(Mekanism.rl(variant)) ? Mekanism.rl(variant) : Mekanism.rl("ultimate_" + family + "_factory");
+            }
+        }
         var higher = HigherFactories.extension(tile.getBlockState().getBlock());
         if (higher != null) return higher.parent();
         var block = BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock());
@@ -157,7 +212,7 @@ public final class MekanismMachineSupport {
     public static boolean supportsAddonTierDestination(BlockState state) {
         var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return GeneratorUpgradeData.isTieredFamily(state) && !GeneratorUpgradeData.isCreative(state) || NativeStorageHolding.supports(state.getBlock().asItem())
-                || state.is(ADDON_PROCESSING_FACTORIES) || state.is(ADDON_ADVANCED_FACTORIES) || state.is(MAGIC_FACTORIES)
+                || isMeFactory(state) || state.is(ADDON_PROCESSING_FACTORIES) || state.is(ADDON_ADVANCED_FACTORIES) || state.is(MAGIC_FACTORIES)
                 || NATIVE_FACTORY_FAMILIES.contains(factoryFamily(id.getPath()))
                 && (id.getNamespace().equals(Mekanism.MODID) || id.getNamespace().equals("evolvedmekanism")
                         || id.getNamespace().equals("mekanism_extras"));
@@ -187,6 +242,33 @@ public final class MekanismMachineSupport {
                 || energy instanceof AugmentableEnergyBuffer buffer && energy.getEnergy() > buffer.nativeCapacity();
     }
 
+    /** Restore expanded contents after an addon's native upgrade copied the vanilla-size buffers. */
+    public static void carryAddonParts(BlockEntity previous, TileEntityMekanism destination) {
+        if (!(previous instanceof TileEntityMekanism source) || source == destination || !isNativeUpgradeHost(source)
+                || !isNativeUpgradeHost(destination) || !needsCarrying(source)) {
+            return;
+        }
+
+        MachineUpgrades.moveInstalledParts(source, destination);
+        if (NativeStorageHolding.supports(source) && NativeStorageHolding.supports(destination)) {
+            var enchantments = NativeStorageHolding.enchantments(source);
+            if (!enchantments.isEmpty()) {
+                NativeStorageHolding.applyEnchantments(destination, enchantments);
+            }
+        }
+        var sourceEnergy = firstEnergy(source);
+        if (sourceEnergy != null && firstEnergy(destination) instanceof AugmentableEnergyBuffer buffer) {
+            buffer.restoreEnergy(sourceEnergy.getEnergy());
+        }
+        var sourceTanks = source.getChemicalTanks(null);
+        var targetTanks = destination.getChemicalTanks(null);
+        if (sourceTanks.size() == 1 && targetTanks.size() == 1
+                && sourceTanks.getFirst() instanceof AugmentableChemicalTank oldTank
+                && targetTanks.getFirst() instanceof AugmentableChemicalTank newTank) {
+            newTank.setStackUnchecked(oldTank.getStack().copy());
+        }
+    }
+
     public static int nativeProcessingBaseTicks(TileEntityMekanism tile) {
         if (tile instanceof NativeProgressTimingAccessor timing) {
             return timing.mekenthalpy$baseTicksRequired();
@@ -204,7 +286,7 @@ public final class MekanismMachineSupport {
         return tile instanceof FractionatorTile || tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
                 || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile || tile instanceof WetSieveTile
                 || tile instanceof ColdFormerTile || tile instanceof SolidProcessorTile || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming
-                || tile instanceof TileEntityProgressMachine<?> && supports(tile);
+                || MeSingleMachine.supports(tile) || tile instanceof TileEntityProgressMachine<?> && supports(tile);
     }
 
     public static boolean hasPaidProcessing(BlockEntity tile) {
@@ -218,6 +300,7 @@ public final class MekanismMachineSupport {
             case ColdFormerTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case SolidProcessorTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case ForeignFactoryTiming host -> host.mekenthalpy$hasPaidLine();
+            case TileEntityFormulaicAssemblicator host -> host.getOperatingTicks() > 0;
             case TileEntityProgressMachine<?> host -> host.getOperatingTicks() > 0;
             case TileEntityFactory<?> host -> anyPaid(host.tier.processes, host::getProgress);
             default -> false;

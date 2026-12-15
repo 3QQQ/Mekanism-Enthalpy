@@ -1,6 +1,7 @@
 {
   "machine_kinds": ["custom_machine"],
   "machine_tags": [
+    "mekenthalpy:me_single_processors",
     "mekenthalpy:energy_coil_hosts"
   ],
   "equipment_types": [

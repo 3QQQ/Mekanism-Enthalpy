@@ -21,6 +21,10 @@ import org.spongepowered.asm.mixin.Unique;
 @Pseudo
 @Mixin(targets = {"com.jerry.mekaf.common.capabilities.energy.AdvancedFactoryEnergyContainer",
         "com.jerry.mekextras.common.integration.mekaf.capabilities.energy.ExtraAdvancedFactoryEnergyContainer",
+        "com.beipuo.mekenergistics.blockentity.support.MeNetworkEnergyHelper$NetworkBackedEnergyContainer",
+        "mekanism.common.capabilities.energy.PRCEnergyContainer",
+        "mekanism.common.capabilities.energy.FixedUsageEnergyContainer",
+        "fr.iglee42.evolvedmekanism.tiles.machine.SolidifierEnergyContainer",
         "com.example.mekanismmagic.integration.common.energy.MeteredMachineEnergyContainer"}, remap = false)
 abstract class AddonAdvancedFactoryEnergyMixin extends MachineEnergyContainer<TileEntityMekanism> implements AugmentableEnergyBuffer {
     @Unique private boolean mekenthalpy$restoring;

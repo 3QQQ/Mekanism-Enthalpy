@@ -2,6 +2,7 @@ package dev.mekenthalpy.machine;
 
 import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
+import mekanism.api.RelativeSide;
 import mekanism.api.SerializationConstants;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.common.inventory.container.MekanismContainer;
@@ -12,6 +13,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.EnumUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -20,6 +22,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMachine implements MachineUpgrades.FluidCapacityHost {
     private static final String AUTO_SORT = "mekenthalpy_auto_sort";
@@ -27,6 +30,12 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
 
     protected EnthalpyConfigurableTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
+    }
+
+    protected final boolean groupedFace(@Nullable Direction side) {
+        if (side == null) return false;
+        var type = getConfig().getConfig(TransmissionType.ITEM).getDataType(RelativeSide.fromDirections(getDirection(), side));
+        return type == DataType.INPUT || type == DataType.INPUT_OUTPUT;
     }
 
     protected final int factoryLines(int original) {

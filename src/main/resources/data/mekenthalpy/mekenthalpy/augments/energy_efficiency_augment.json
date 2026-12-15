@@ -1,6 +1,6 @@
 {
   "machine_kinds": ["custom_machine", "magic_machine"],
-  "machine_tags": ["mekenthalpy:addon_processing_machines", "mekenthalpy:addon_processing_factories", "mekenthalpy:addon_advanced_factories"],
+  "machine_tags": ["mekenthalpy:me_single_processors", "mekenthalpy:addon_processing_machines", "mekenthalpy:addon_processing_factories", "mekenthalpy:addon_advanced_factories"],
   "machine_types": [
     "mekenthalpy:phyto_soil_infuser",
     "mekanism:precision_sawmill",

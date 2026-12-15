@@ -117,6 +117,8 @@ public final class EnthalpyItems {
     public static final DeferredItem<Item> REMOTE_EFFICIENCY_AUGMENT = ITEMS.registerSimpleItem("remote_efficiency_augment");
     public static final DeferredItem<Item> PARALLEL_MINING_AUGMENT = ITEMS.registerSimpleItem("parallel_mining_augment");
     public static final DeferredItem<Item> VEIN_CONSERVATION_AUGMENT = ITEMS.registerSimpleItem("vein_conservation_augment");
+    public static final DeferredItem<dev.mekenthalpy.miner.ProspectorItem> VEIN_PROSPECTOR =
+            ITEMS.register("vein_prospector", dev.mekenthalpy.miner.ProspectorItem::new);
     public static final DeferredItem<VeinResonatorItem> VEIN_RESONATOR =
             ITEMS.register("vein_resonator_augment", () -> new VeinResonatorItem(false));
     public static final DeferredItem<VeinResonatorItem> REMOTE_VEIN_RESONATOR =

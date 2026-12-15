@@ -1,0 +1,20 @@
+{
+  "veins": [
+    "mekenthalpy:coal_measures",
+    "mekenthalpy:oil_sand",
+    "mekenthalpy:evaporite",
+    "mekenthalpy:nitrate_crust",
+    "mekenthalpy:corundum_placer",
+    "mekenthalpy:gold_placer",
+    "mekenthalpy:uranium_sandstone"
+  ],
+  "grades": [80, 100, 100, 120],
+  "spread": 1,
+  "associates": [
+    {"item": "minecraft:flint", "count": 1, "source": "minecraft:gravel", "silk": true},
+    {"item": "minecraft:calcite", "count": 1, "source": "minecraft:calcite"},
+    {"item": "minecraft:clay_ball", "count": 1, "source": "minecraft:clay", "silk": {"count": 1}},
+    {"item": "mekenthalpy:apatite", "count": 1, "source": "mekenthalpy:apatite_ore", "tag": "c:gems/apatite", "source_tag": "c:ores/apatite"},
+    {"item": "mekenthalpy:niter", "count": 1, "source": "mekenthalpy:niter_ore", "tag": "c:gems/niter", "source_tag": "c:ores/niter"}
+  ]
+}

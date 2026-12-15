@@ -1,5 +1,6 @@
 package dev.mekenthalpy.menu;
 
+import dev.mekenthalpy.integration.mekanism.MeSingleMachine;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeBinStorage;
@@ -40,7 +41,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         var storage = NativeStorageHolding.kind(machine);
         int sources = machine instanceof MachineUpgrades.SourceBoostHost host && stats.sourceRateBonus().signum() > 0
                 ? host.extraSources(level) : 0;
-        var mode = switch (machine) {
+        var mode = MeSingleMachine.unpowered(machine) ? Mode.RATE_ONLY : switch (machine) {
             case mekanism.common.tile.machine.TileEntityDigitalMiner ignored -> Mode.MINER;
             case EnvironmentalGeneratorTile generator -> generator.isWater() ? Mode.RATE_AND_TANK : Mode.RATE_ONLY;
             case AquaticEntanglerTile ignored -> Mode.RATE_ONLY;
@@ -67,7 +68,8 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         };
         boolean recovery = !MachineAugmentControl.canEquip(machine);
         var capacity = switch (mode) {
-            case RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier(sources);
+            case RATE_ONLY -> MeSingleMachine.unpowered(machine) ? MeSingleMachine.rate(stats) : stats.deviceRateMultiplier(sources);
+            case RATE_AND_TANK, TANK_ONLY, WORKBENCH -> stats.deviceRateMultiplier(sources);
             case STORAGE_BIN -> NativeBinStorage.ratio(machine);
             case STORAGE_TANK -> NativeTankCapacity.ratio(machine, storage);
             case REACTOR_COOLANT -> stats.processingFluidMultiplier();

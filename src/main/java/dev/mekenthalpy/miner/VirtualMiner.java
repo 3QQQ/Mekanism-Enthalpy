@@ -52,6 +52,7 @@ public final class VirtualMiner {
     private boolean running;
     private boolean basic;
     private boolean paidSilk;
+    private boolean paidVariable;
     private boolean silkAvailable;
     private boolean silkApplied;
     private int silkMultiplier = 1;
@@ -69,6 +70,11 @@ public final class VirtualMiner {
     private final Set<ResourceLocation> samples = new HashSet<>();
     private long paid;
     private int worked;
+    // A paid round keeps its original speed. Unversioned saves always used a multiplier of one.
+    private int paidSpeed = 1;
+    private int roundSpeed = 1;
+    private Remainder remainder = Remainder.EMPTY;
+    private Remainder nextRemainder = Remainder.EMPTY;
     private String contract = "";
     private String status = "idle";
     private String label = "";
@@ -170,7 +176,9 @@ public final class VirtualMiner {
         contract = "";
         paid = 0;
         worked = 0;
+        paidSpeed = 1;
         paidSilk = false;
+        paidVariable = false;
         paidTerms = Terms.STANDARD;
         paidColumn = null;
     }
@@ -182,10 +190,11 @@ public final class VirtualMiner {
                 || tile.hasOverflow() || tile.getToMine() > 0) return;
         var part = MachineUpgrades.activeResonator(tile, MachineUpgrades.stats(tile));
         var token = VeinResonatorItem.token(part);
-        if (token == null) return;
-        var binding = VeinLedger.get(level).lookup(token);
-        if (binding == null || !binding.owner().equals(tile.getOwnerUUID())
-                || !(part.getItem() instanceof VeinResonatorItem item) || item.remote() != binding.remote()) return;
+        if (token != null) {
+            var binding = VeinLedger.get(level).lookup(token);
+            if (binding == null || !binding.owner().equals(tile.getOwnerUUID())
+                    || !(part.getItem() instanceof VeinResonatorItem item) || item.remote() != binding.remote()) return;
+        } else if (!VeinResonatorItem.hasBindings(part)) return;
         selected = 0;
         basic = false;
         if (virtual) {
@@ -227,7 +236,7 @@ public final class VirtualMiner {
         if (!Objects.equals(tile.getOwnerUUID(), actor.getUUID())) return notify(actor, "denied");
         if (action == VirtualMining.Action.SOURCE) {
             if (!(part.getItem() instanceof VeinResonatorItem resonator) || resonator.remote()
-                    || VeinResonatorItem.token(part) != null) return notify(actor, "source_locked");
+                    || VeinResonatorItem.hasBindings(part)) return notify(actor, "source_locked");
             var zone = VeinRules.get(level).zone(level);
             if (zone == null) return notify(actor, "disabled");
             var choices = VeinSources.available(level, zone);
@@ -322,10 +331,11 @@ public final class VirtualMiner {
     public record Quote(int ticks, long joules, long perTick) {
         public static Quote of(TileEntityDigitalMiner tile, VeinRules.Cost cost, boolean remote, boolean cross) {
             var settings = Terms.of(MinerBridge.of(tile).upgrades(), false, false, false, remote);
-            return of(tile, cost, remote, cross, false, settings);
+            var base = basePrice(tile, cost, remote, cross, false, settings);
+            return base == null ? null : base.accelerate(cost.speedMultiplier(), 0);
         }
 
-        private static Quote of(TileEntityDigitalMiner tile, VeinRules.Cost cost, boolean remote, boolean cross, boolean silk, Terms settings) {
+        private static Quote basePrice(TileEntityDigitalMiner tile, VeinRules.Cost cost, boolean remote, boolean cross, boolean silk, Terms settings) {
             double power = MachineUpgrades.mineralRate(tile) / cost.referenceRate();
             double speed = 1 / MekanismUtils.getTicksD(tile, 1);
             double energy = Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), MekanismUtils.fractionUpgrades(tile, Upgrade.ENERGY));
@@ -342,6 +352,12 @@ public final class VirtualMiner {
             return new Quote(ticks, joules, Math.ceilDiv(joules, ticks));
         }
 
+        private Quote accelerate(int multiplier, int credit) {
+            if (multiplier == 1) return this;
+            int duration = Math.max(1, Math.ceilDiv(ticks - credit, multiplier));
+            return new Quote(duration, joules, Math.ceilDiv(joules, duration));
+        }
+
         long due(int elapsed, long paid) {
             long n = Math.min(ticks, (long) elapsed + 1);
             // Avoid both a rounded-up early finish and overflow from joules * n.
@@ -350,7 +366,28 @@ public final class VirtualMiner {
         }
     }
 
-    private record Yield(VeinRules.Material item, int richMultiplier) {}
+    private record Remainder(String key, int credit) {
+        private static final Remainder EMPTY = new Remainder("", 0);
+    }
+
+    private Quote price(VeinRules.Cost cost, boolean cross, boolean silk, String origin, ResourceLocation id) {
+        var base = Quote.basePrice(tile, cost, remote, cross, silk, terms);
+        roundSpeed = contract.isEmpty() ? cost.speedMultiplier() : paidSpeed;
+        nextRemainder = Remainder.EMPTY;
+        if (base == null || roundSpeed == 1) return base;
+        if (base.ticks() <= roundSpeed || base.ticks() % roundSpeed == 0) return base.accelerate(roundSpeed, 0);
+
+        // Each paid delivery still owns a full charge and a single roll. Carry only the rounding
+        // difference, e.g. eight 13-tick buckets at 8x use 13 ticks instead of 16.
+        String key = hash(origin + "/" + id + "/" + base + "/" + roundSpeed);
+        int credit = key.equals(remainder.key()) && remainder.credit() < roundSpeed ? remainder.credit() : 0;
+        var faster = base.accelerate(roundSpeed, credit);
+        int left = (int) ((long) faster.ticks() * roundSpeed + credit - base.ticks());
+        if (left > 0) nextRemainder = new Remainder(key, left);
+        return faster;
+    }
+
+    private record Yield(VeinRules.Material item, int richMultiplier, VeinVariation.Range range, int index) {}
 
     /** Preflight the complete delivery for the number of rich credits actually available, including mixed cycles. */
     private static final class Delivery {
@@ -366,11 +403,24 @@ public final class VirtualMiner {
             this.rich = rich;
         }
 
+        List<ItemStack> draw(VeinLedger.Reserve reserve, int credits) {
+            var result = new ArrayList<ItemStack>();
+            for (var entry : yields) {
+                int count = 0;
+                for (int batch = 0; batch < batches; batch++) {
+                    count += reserve.amount(entry.range, entry.index, batch) * (batch < credits ? entry.richMultiplier : 1);
+                }
+                add(result, entry.item(), count);
+            }
+            return result;
+        }
+
+        // Reserve room for the upper bound, without revealing or advancing the next roll.
         List<ItemStack> forCredits(int credits) {
             if (cachedCredits != credits) {
                 var result = new ArrayList<ItemStack>();
                 for (var entry : yields) {
-                    add(result, entry.item(), batches + credits * (entry.richMultiplier() - 1));
+                    add(result, entry.item(), entry.range.max() * (batches + credits * (entry.richMultiplier() - 1)));
                     if (result.size() > 27) break;
                 }
                 stacks = result;
@@ -441,7 +491,14 @@ public final class VirtualMiner {
         var pos = tile.getBlockPos();
         VeinLedger.Binding binding = null;
         var token = VeinResonatorItem.token(part);
-        if (token == null && remote) return pause("unbound");
+        if (token == null && (remote || VeinResonatorItem.hasBindings(part))) {
+            var selectedSource = VeinResonatorItem.preferred(part);
+            if (selectedSource != null) {
+                external = !VeinSources.MKE.equals(selectedSource);
+                sourceView = new MinerView.Source(selectedSource, false, false, false, false);
+            }
+            return pause("unbound");
+        }
         if (token != null) {
             binding = ledger.lookup(token);
             if (binding == null || !binding.owner().equals(owner) || binding.remote() != remote) return pause("denied");
@@ -540,7 +597,11 @@ public final class VirtualMiner {
         // A toggle, including a computer-controlled change, only affects the next unpaid batch.
         boolean silk = contract.isEmpty() ? tile.getSilkTouch() : paidSilk;
         balance = basic ? 0 : reserve.balance(level.getServer().overworld().getGameTime(), zone);
-        options = rules.products(vein);
+        // A fixed-yield job paid before this feature finishes with the exact previous contract.
+        var deposit = !contract.isEmpty() && !paidVariable ? VeinVariation.Deposit.fixed(rules.products(vein))
+                : reserve.deposit(rules, vein, commit);
+        sourceView = sourceView.withGrade(deposit.grade());
+        options = deposit.products();
         var rows = new ArrayList<MinerView.Entry>();
         var yields = new ArrayList<Yield>();
         boolean anyBonus = false;
@@ -553,7 +614,9 @@ public final class VirtualMiner {
             boolean needsSample = product.sample() && !samples.contains(sample);
             index++;
             boolean include = selected > 0 ? selected == index : matches(material.stack(), product);
-            rows.add(new MinerView.Entry(material.id(), material.count(), needsSample ? sample : null, include));
+            var range = deposit.range(product, silk);
+            rows.add(new MinerView.Entry(material.id(), range.min(), needsSample ? sample : null, include, range.max(),
+                    product == deposit.associate()));
             silkAvailable |= product.canSilk();
             if (!include) continue;
             if (needsSample) {
@@ -563,8 +626,9 @@ public final class VirtualMiner {
             silkApplied |= silk && product.canSilk();
             int bonus = basic || product.sample() ? 1 : zone.richMultiplier();
             anyBonus |= bonus > 1;
-            yields.add(new Yield(material, bonus));
+            yields.add(new Yield(material, bonus, range, index));
             outputs.append('/').append(material.id()).append('*').append(material.count()).append('*').append(bonus);
+            if (deposit.grade() > 0) outputs.append('@').append(index).append(':').append(range.min()).append('-').append(range.max());
         }
         entries = List.copyOf(rows);
         boolean rich = anyBonus && zone.richCapacity() > 0;
@@ -587,7 +651,7 @@ public final class VirtualMiner {
         }
         if (rich) conservationCredit = reserve.conservationCredit();
         remoteFactor = terms.remoteMultiplier(link);
-        quote = Quote.of(tile, cost, remote, level != world, silkApplied, terms);
+        quote = price(cost, level != world, silkApplied, prefix, id);
         if (quote == null) return pause("disabled");
         // Unmodified jobs keep the pre-RC.4 contract hash, including partially paid ones.
         var fingerprint = new StringBuilder(prefix).append('/').append(id).append('/').append(quote).append(outputs);
@@ -595,11 +659,11 @@ public final class VirtualMiner {
         return new Plan(hash(fingerprint.toString()), VeinLedger.Region.at(world, pos).toString(), zone, reserve, delivery, null);
     }
 
-    private static void add(List<ItemStack> into, VeinRules.Material product, int multiplier) {
+    private static void add(List<ItemStack> into, VeinRules.Material product, int count) {
         var stack = new ItemStack(product.item());
         int limit = Math.max(1, stack.getMaxStackSize());
         // More than 27 split stacks always fails the entire preflight, never deliver a truncated batch.
-        for (int left = product.count() * multiplier; left > 0 && into.size() <= 27; left -= limit) {
+        for (int left = count; left > 0 && into.size() <= 27; left -= limit) {
             into.add(stack.copyWithCount(Math.min(left, limit)));
         }
     }
@@ -641,7 +705,7 @@ public final class VirtualMiner {
         if (!contract.isEmpty() && !paidTerms.available(current, silkMultiplier)) return pause("locked_job");
         terms = contract.isEmpty() ? current : paidTerms;
         remoteFactor = terms.remoteMultiplier(link);
-        quote = Quote.of(tile, cost, remote, level != world, false, terms);
+        quote = price(cost, level != world, false, prefix, provider);
         if (!VeinSources.allowedDrops(site)) return pause("denied");
         if (site.ores().stream().noneMatch(ore -> matches(ore, null))) return pause("no_match");
         entries = site.ores().stream().limit(27).map(ore -> new MinerView.Entry(BuiltInRegistries.ITEM.getKey(ore.getItem()),
@@ -697,7 +761,9 @@ public final class VirtualMiner {
         if (contract.isEmpty()) {
             paidColumn = external ? extraction : null;
             paidSilk = tile.getSilkTouch();
+            paidVariable = sourceView.grade() > 0;
             paidTerms = terms;
+            paidSpeed = roundSpeed;
         }
         contract = plan.fingerprint;
         status = available < due ? "limited" : "working";
@@ -750,7 +816,8 @@ public final class VirtualMiner {
                 }
             } else {
                 int credits = plan.credits(time);
-                deliver = plan.delivery.forCredits(credits);
+                deliver = sourceView.grade() > 0 ? plan.delivery.draw(plan.reserve, credits) : plan.delivery.forCredits(credits);
+                if (!tile.canInsert(deliver)) return;
                 if (credits > 0) {
                     if (!plan.reserve.spend(time, plan.zone, credits, terms.conservation())) return;
                     balance = plan.reserve.balance(time, plan.zone);
@@ -770,6 +837,8 @@ public final class VirtualMiner {
             clearPayment();
             return;
         }
+        if (plan.reserve != null && sourceView.grade() > 0) plan.reserve.delivered(plan.delivery.batches);
+        remainder = nextRemainder;
         clearPayment();
         ((MinerBridge) tile).mekenthalpy$deliver(deliver);
         status = "working";
@@ -783,10 +852,16 @@ public final class VirtualMiner {
         tag.putBoolean("running", running);
         tag.putBoolean("basic", basic);
         tag.putBoolean("paid_silk", paidSilk);
+        if (paidVariable) tag.putBoolean("paid_variable", true);
         if (!paidTerms.equals(Terms.STANDARD)) tag.put("paid_mining", paidTerms.save());
         tag.putInt("selected", selected);
         tag.putLong("paid", paid);
         tag.putInt("worked", worked);
+        if (!contract.isEmpty() && paidSpeed > 1) tag.putInt("paid_speed", paidSpeed);
+        if (remainder.credit() > 0) {
+            tag.putString("cadence_key", remainder.key());
+            tag.putInt("cadence_credit", remainder.credit());
+        }
         tag.putString("contract", contract);
         tag.putString("core", core);
         tag.putString("source", source);
@@ -804,12 +879,16 @@ public final class VirtualMiner {
         running = virtual && tag.getBoolean("running");
         basic = tag.getBoolean("basic");
         paidSilk = tag.getBoolean("paid_silk");
+        paidVariable = tag.getBoolean("paid_variable");
         selected = Math.clamp(tag.getInt("selected"), 0, 27);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         contract = tag.getString("contract");
         paidTerms = contract.isEmpty() ? Terms.STANDARD : Terms.read(tag.getCompound("paid_mining"));
         paid = contract.isEmpty() ? 0 : Math.max(0L, tag.getLong("paid"));
         worked = contract.isEmpty() ? 0 : Math.max(0, tag.getInt("worked"));
+        paidSpeed = contract.isEmpty() ? 1 : Math.clamp(tag.getInt("paid_speed"), 1, 1024);
+        remainder = new Remainder(tag.getString("cadence_key"), Math.clamp(tag.getInt("cadence_credit"), 0, 1023));
+        nextRemainder = Remainder.EMPTY;
         core = tag.getString("core");
         source = tag.getString("source");
         paidColumn = !contract.isEmpty() && tag.contains("paid_column", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("paid_column")) : null;
