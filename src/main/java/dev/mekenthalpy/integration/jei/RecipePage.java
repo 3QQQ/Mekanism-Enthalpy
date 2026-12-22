@@ -11,6 +11,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.crafting.TagFluidIngredient;
 import net.minecraft.world.item.ItemStack;
@@ -82,7 +83,17 @@ record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Component
         }
 
         Builder input(SizedFluidIngredient input, Component tooltip) {
-            return fluids(RecipeIngredientRole.INPUT, List.of(input.getFluids()), tooltip);
+            var options = List.of(input.getFluids());
+            // JEI can render a blank slot when a tag cycles to a flowing variant.
+            // Keep it searchable, but show its source when both are valid inputs.
+            var hidden = options.stream().filter(s -> !s.isEmpty() && s.getFluid() instanceof FlowingFluid f
+                  && f != f.getSource() && options.stream().anyMatch(other -> other.getFluid() == f.getSource()
+                  && other.getComponents().equals(s.getComponents()) && other.getAmount() == s.getAmount())).toList();
+            if (hidden.isEmpty()) return fluids(RecipeIngredientRole.INPUT, options, tooltip);
+            var visible = options.stream().filter(s -> !s.isEmpty() && !hidden.contains(s)).map(FluidStack::copy).toList();
+            slots.add(new Slot(RecipeIngredientRole.INPUT, List.of(), visible, fixedTooltip(tooltip),
+                  hidden.stream().map(FluidStack::copy).toList()));
+            return this;
         }
 
         Builder irrigation(SizedFluidIngredient input) {

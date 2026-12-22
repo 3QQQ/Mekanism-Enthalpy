@@ -131,6 +131,62 @@ public final class BulkEjectionTest {
             }).thenSucceed();
     }
 
+    /** Real Evolved production, Sophia receivers and three transport paths under one server tick load. */
+    public static void industrialStress(GameTestHelper test) {
+        final int count = 16;
+        var trials = new ArrayList<ProcessingTrial>();
+        var level = test.getLevel();
+        // Keep every row within the same compact four-by-four site and ticket the complete site.
+        var chunks = new java.util.HashSet<net.minecraft.world.level.ChunkPos>();
+        for (int x = 0; x <= 36; x += 4) for (int z = 0; z <= 16; z += 4) {
+            var pos = test.absolutePos(new BlockPos(x, 3, z));
+            var chunk = new net.minecraft.world.level.ChunkPos(pos);
+            if (chunks.add(chunk)) level.setChunkForced(chunk.x, chunk.z, true);
+        }
+        for (int i = 0; i < count; i++) {
+            int route = i % 3;
+            var trial = new ProcessingTrial(test, "stress_" + i, (i % 4) * 4, route == 0 ? 0 : 4, route == 2, (i / 4) * 9);
+            trials.add(trial);
+            if (i % 4 == 0) trial.transfer.fillReceiver(test);
+        }
+        int all = PRODUCTS.size() * (STACK + RESERVE_PER_LANE);
+        int full = PRODUCTS.size() * STACK;
+        var samples = new ArrayList<Long>();
+        var server = test.getLevel().getServer();
+        long start = test.getLevel().getGameTime();
+        test.onEachTick(() -> {
+            long elapsed = test.getLevel().getGameTime() - start;
+            if (elapsed >= 120 && elapsed < 400) {
+                var history = server.getTickTimesNanos();
+                long nanos = history[Math.floorMod(server.getTickCount() - 1, history.length)];
+                if (nanos > 0) samples.add(nanos);
+            }
+        });
+        test.startSequence().thenExecuteAfter(60, () -> trials.forEach(trial -> trial.addRawIron(test, STACK)))
+              .thenExecuteAfter(24, () -> trials.forEach(trial -> trial.addRawIron(test, RESERVE_PER_LANE)))
+              .thenExecuteAfter(390, () -> {
+                  for (int i = 0; i < count; i += 4) {
+                      var trial = trials.get(i);
+                      trial.assertState(test, full, full, 0);
+                      trial.unblockReceiver(test);
+                  }
+              }).thenWaitUntil(() -> {
+                  test.assertTrue(trials.stream().allMatch(trial -> trial.transfer.count(Items.IRON_INGOT) == all),
+                        "Await all sixteen receivers: " + trials.stream().map(trial -> trial.transfer.count(Items.IRON_INGOT)).toList());
+              }).thenExecute(() -> {
+                  for (var trial : trials) trial.assertState(test, all, 0, all);
+                  samples.sort(Long::compare);
+                  test.assertTrue(samples.size() >= 250, "Insufficient completed tick samples");
+                  double mean = samples.stream().mapToLong(Long::longValue).average().orElseThrow() / 1000000.0;
+                  double p95 = samples.get((int) Math.ceil(samples.size() * 0.95) - 1) / 1000000.0;
+                  double peak = samples.getLast() / 1000000.0;
+                  long energy = trials.stream().mapToLong(trial -> trial.paid).sum();
+                  for (var chunk : chunks) level.setChunkForced(chunk.x, chunk.z, false);
+                  LogUtils.getLogger().info("MKE_STRESS_OK factories={} lines={} ingots={} joules={} samples={} mean_ms={} p95_ms={} peak_ms={}",
+                        count, count * PRODUCTS.size(), count * all, energy, samples.size(), mean, p95, peak);
+              }).thenSucceed();
+    }
+
     private static void runLatencySample(GameTestHelper test, List<Trial> trials, List<Trial> blockedTrials,
             long phaseOrigin, int sample) {
         long earliestStart = test.getLevel().getGameTime() + 22;
@@ -172,8 +228,12 @@ public final class BulkEjectionTest {
     }
 
     private static Trial setup(GameTestHelper test, String name, int lane, int pipeCount, boolean fast) {
+        return setup(test, name, lane, pipeCount, fast, false, 0);
+    }
+
+    private static Trial setup(GameTestHelper test, String name, int lane, int pipeCount, boolean fast, boolean duct, int column) {
         var level = test.getLevel();
-        var pos = test.absolutePos(new BlockPos(1, 3, lane));
+        var pos = test.absolutePos(new BlockPos(1 + column, 3, lane));
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("evolvedmekanism:multiversal_smelting_factory"));
         test.assertTrue(block != Blocks.AIR, "The real multiversal factory must be present");
         Direction facing = Direction.EAST;
@@ -189,8 +249,12 @@ public final class BulkEjectionTest {
         var pipes = new ArrayList<TileEntityLogisticalTransporter>(pipeCount);
         for (int step = pipeCount; step > 0; step--) {
             var pipePos = pos.relative(facing, step);
-            level.setBlockAndUpdate(pipePos, MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
-            pipes.add((TileEntityLogisticalTransporter) level.getBlockEntity(pipePos));
+            if (duct) {
+                level.setBlockAndUpdate(pipePos, dev.mekenthalpy.duct.Ducts.ITEM.get().defaultBlockState());
+            } else {
+                level.setBlockAndUpdate(pipePos, MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
+                pipes.add((TileEntityLogisticalTransporter) level.getBlockEntity(pipePos));
+            }
         }
         if (sophisticated) {
             installStackUpgrade(test, level.getBlockEntity(receiverPos));
@@ -361,7 +425,11 @@ public final class BulkEjectionTest {
         private long paid;
 
         private ProcessingTrial(GameTestHelper test, String name, int lane, int pipeCount) {
-            transfer = setup(test, name, lane, pipeCount, false);
+            this(test, name, lane, pipeCount, false, 0);
+        }
+
+        private ProcessingTrial(GameTestHelper test, String name, int lane, int pipeCount, boolean duct, int column) {
+            transfer = setup(test, name, lane, pipeCount, false, duct, column);
             var factory = transfer.factory;
             factory.getComponent().addUpgrades(Upgrade.SPEED, 8);
             factory.getComponent().addUpgrades(Upgrade.ENERGY, 8);
@@ -405,7 +473,7 @@ public final class BulkEjectionTest {
         private void addRawIron(GameTestHelper test, int count) {
             for (var input : inputs) {
                 var rawIron = new ItemStack(Items.RAW_IRON, input.getCount() + count);
-                test.assertTrue(rawIron.getCount() <= input.getLimit(rawIron), "The supply must fit in its own input lane");
+                test.assertTrue(rawIron.getCount() <= input.getLimit(rawIron), "The supply must fit in its own input lane: " + transfer.name + " currently " + input.getCount());
                 input.setStack(rawIron);
                 supplied += count;
             }

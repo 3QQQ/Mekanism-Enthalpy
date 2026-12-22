@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:arcane_infusing",
+  "reagent": {
+    "item": "minecraft:blaze_rod",
+    "count": 4
+  },
+  "experience": 65,
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "minecraft:fire_aspect": 1
+        }
+      }
+    }
+  },
+  "ticks": 165,
+  "energy_per_tick": 720
+}

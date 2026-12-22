@@ -31,6 +31,20 @@ final class DeviceRecipePages {
     private DeviceRecipePages() {
     }
 
+    static void resin(Level level, List<RecipePage> pages) {
+        var cuts = mekanism.common.recipe.MekanismRecipeType.SAWING.get().getRecipes(level);
+        var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
+        for (var entry : RecipeCatalog.holders(level, TreeExtractingRecipe.TYPE.get())) {
+            var logs = blocks(level, entry.value().logs()).stream()
+                  .filter(stack -> cuts.stream().anyMatch(cut -> cut.value().test(stack)))
+                  .filter(stack -> seen.add(stack.getItem())).toList();
+            if (!logs.isEmpty()) new RecipePage.Builder(entry.id().withSuffix("/resin"))
+                  .input(logs).catalyst(net.minecraft.world.item.crafting.Ingredient.of(dev.mekenthalpy.item.EnthalpyItems.RESIN_AUGMENT.get()))
+                  .output(dev.mekenthalpy.integration.mekanism.ResinFunnel.product(entry.value()))
+                  .line("resin_drain").addTo(pages);
+        }
+    }
+
     static void tree(Level level, List<RecipePage> pages) {
         for (var entry : RecipeCatalog.holders(level, TreeExtractingRecipe.TYPE.get())) {
             var rule = entry.value();

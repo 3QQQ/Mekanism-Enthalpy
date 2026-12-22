@@ -363,3 +363,75 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 | AE2 19.2.20 | See GitHub repository for details | `6ea9ea3e1c036a1f036173f3f38d4f7badaf1d28` |
 | AE2 Lightning Tech 2.1.2-beta4 | GNU LGPL 3.0 | `f930e7c29a0527679e6ff86bd269ba7dcdef1318` |
 | AE2LT Packaged Pattern Provider 1.2.2-beta3 | GNU LGPL 3.0 | `d6c77907103303f6f2121bcfef39e6482fa6cc09` |
+
+## 0.2.0 元素循环
+
+- 设计调查参考 Team CoFH 的 [1.12.2 反应发电](https://teamcofh.com/docs/1.12/thermal/reactant-dynamo/)、[冷却调节](https://teamcofh.com/docs/1.12/thermal/thermal-mediator/)和[加工专精目录](https://teamcofh.com/docs/1.12/thermal-expansion/)。仅作玩法对照，未复制或打包其代码、美术、模型或说明文字。上游条款见 [Thermal Expansion Legacy](https://github.com/CoFH/ThermalExpansion-1.12-Legacy)。
+- Mekanism 团队，Mekanism 1.21.1-10.7.19.85。使用已安装依赖公示的 BasicHeatCapacitor、HeatCapacitorHelper、ITileHeatHandler、GuiHeatTab、配置和能量接口。本地 10.7.19.85 JAR 的模组元数据标注 MIT，见[上游仓库](https://github.com/mekanism/Mekanism)。机器底座沿用焓能学已有模型及其运行时资源引用。无新增上游贴图或类文件副本。
+- 新增反应炉和调节器面板、四种粉末、桶内液面及六个专精图标按焓能学原创像素图形制作。液体渲染沿用已有流体框架，引用运行时 Minecraft 1.21.1 的水流动画与桶底图，无外部美术文件导入。[Just Enough Items](https://github.com/mezz/JustEnoughItems)（mezz）通过编译接口 19.20.0.239 提供配方展示。实测运行版 19.51.0.417，模组元数据标注 MIT，均为外部依赖。
+
+## 0.2.0 管道及材质统一
+
+本项目独立实现管道路由、端口预算及五个组件。玩法对照 Thermal Dynamics 11.0.1.23，来源同[管线调节与流体过滤](thermal-dynamics.md)。使用 Mekanism 10.7.19.85 的严格能源接口与转换适配，以及 NeoForge 21.1.267 的物品、流体和能量能力。未复制上游管道实现。能量换算随运行时 MEK 设置。管道模型由焓能学独立编写，使用自绘的管芯和 Minecraft 1.21.1 的运行时材质 ID（深板岩瓦、混凝土、铜块和铁块）。物品显示采用已安装 MEK 的同类视角参数。工具 tools/IndustrialSprites.java 延续项目原有过滤规制的金属框与触点、殷钢粉轮廓和既有能源炉外壳，独立绘制内部图案。未嵌入第三方贴图、模型或类。
+
+## 0.2.0 信素复合管与管道分流
+
+玩法调查参考 Team CoFH 1.12 公开说明中的[复合物品管](https://teamcofh.com/docs/1.12/thermal/signalum-plated-itemduct/)、[复合流体管](https://teamcofh.com/docs/1.12/thermal/signalum-plated-fluiduct/)与[取回器](https://teamcofh.com/docs/1.12/thermal/retrievers/)。代码、分档和配方由焓能学独立实现。注册、资源模型与能力复用本项目既有管道实现，图标生成源见 tools/IndustrialSprites.java。沿用上节的运行时依赖，无新增第三方文件。
+
+## 0.2.0 自动化设备与生物处理
+
+Team CoFH 的[自动执行器](https://oldcofh.github.io/docs/thermal-expansion/devices/autonomous-activator/)、[方块破坏机](https://oldcofh.github.io/docs/thermal-expansion/devices/terrain-smasher/)及 1.12 的[捕捉球](https://teamcofh.com/docs/1.12/thermal/morb/)、[捕捉器](https://teamcofh.com/docs/1.12/thermal/creature-encaptulator/)、[离心专精](https://teamcofh.com/docs/1.12/thermal/augment-enstabulation-apparatus/)、[奥术附魔](https://teamcofh.com/docs/1.12/thermal/arcane-ensorcellator/)和[储罐供液合成](https://teamcofh.com/docs/1.12/thermal/augment-fluidic-fabrication/)只用于玩法调查。实现、配方、说明和新面板图形均由项目独立制作，没有导入第三方热力代码或素材。
+
+本批依赖 Mekanism 团队的 Mekanism 10.7.19.85（MIT）的 RecipeFormula、FormulaAttachment、配置与升级接口，NeoForge 团队的 NeoForge 21.1.267 的模拟玩家、事件与流体接口，以及已有的 JEI 外部接口。机壳、菜单、基础面板与图标沿用项目现有框架，工具源见 tools/IndustrialSprites.java。早期候选版通过资源 ID 给捕捉球叠加 Minecraft 物品图。自 rc.12 起，十种生物标记采用焓能学自绘的玻璃内嵌图案。
+
+## 0.2.0 维修、无线充电与人员运输
+
+玩法调研参考 Team CoFH 1.12 [耐久重构](https://teamcofh.com/docs/1.12/thermal/augment-flux-reconstruction/)、[无线充能](https://teamcofh.com/docs/1.12/thermal/augment-parabolic-flux-coupling/)、[人员管道](https://teamcofh.com/docs/1.12/thermal-dynamics/viaduct/)以及 1.7.10 [充能板](https://oldcofh.github.io/docs/thermal-expansion/plates/charge-plate/)、[弹射板](https://oldcofh.github.io/docs/thermal-expansion/plates/impulse-plate/)、[牵引板](https://oldcofh.github.io/docs/thermal-expansion/plates/excursion-plate/)和[传送板](https://oldcofh.github.io/docs/thermal-expansion/plates/teleport-plate/)。只对照玩法，代码、数值、说明、配方和新增图标由焓能学独立实现。
+
+使用 Mekanism 10.7.19.85（Mekanism 团队，MIT）已安装的能源、安全接口和液槽控件，NeoForge 21.1.267 的可修复属性与能力接口，以及 Minecraft 1.21.1 原生服务端传送与方块连接机制。新物品和板面使用项目的 tools/IndustrialSprites.java，板侧通过资源编号引用运行时 Minecraft 磨制深板岩。未导入第三方贴图、类或模型文件。
+
+## 0.2.0 蒸汽与便携工业设备
+
+对照 Team CoFH 1.12 [锅炉改造](https://teamcofh.com/docs/1.12/thermal/augment-boiler-conversion/)、[汽轮改造](https://teamcofh.com/docs/1.12/thermal/augment-turbine-conversion/)、[树脂漏斗](https://teamcofh.com/docs/1.12/thermal/augment-resin-funnel/)、[精炼回流](https://teamcofh.com/docs/1.12/thermal/augment-reflux-column/)、[材料词典](https://teamcofh.com/docs/1.12/thermal/forge-lexicon/)及[自动材料转换](https://teamcofh.com/docs/1.12/thermal/lexical-transmuter/)，以及 1.7.10 [便携设备目录](https://oldcofh.github.io/docs/thermal-expansion/)。上述资料用于玩法调查。未复制上游实现、素材或说明。
+
+运行时调用 Mekanism 团队的 Mekanism 10.7.19.85（MIT）化学品、矿辞过滤器、机器配置与锯切配方缓存接口。锯木机仍使用项目已有的 Mixin 扩展点。使用 NeoForge 21.1.267 的事件、能量和流体接口，沿用原 JEI 外部依赖。两个机壳引用本项目已有模型及运行时资源，新部件图标源为 tools/IndustrialSprites.java。无新增内嵌第三方资源。
+
+## 0.2.0 后续核查
+
+玩法来源沿用旧版清单中的 [低温能量管](https://teamcofh.com/docs/1.12/thermal/cryo-stabilized-fluxduct/)、[红石继电器](https://teamcofh.com/docs/1.12/thermal/redstone-relay/)、[荧石照明器](https://oldcofh.github.io/docs/thermal-expansion/lighting/glowstone-illuminator/)与[流明灯](https://oldcofh.github.io/docs/thermal-expansion/lighting/lumium-lamp/)公开说明。仅参考玩法。本项目新增管道和继电器模型引用既有项目模型，照明和矿物临时模型引用 Minecraft 1.21.1 运行时原生资源 ID。照明使用 Mekanism 10.7.19.85（MIT）配置卡能力，代码、配方及数值独立实现。没有导入热力源码或美术。
+
+
+## 0.2.0-rc.9 附属兼容和吞吐
+
+本轮使用本地发行构件检查 Mekanism 10.7.19.85、Extras 1.4.1、Evolved 1.3.0-fix3、MEK Energistics 3.0.7 的公开运行时能力与实际锯切缓存入口。新增适配沿用焓能学已有 Mixin 与数据包规则，未引入第三方源码或资源。隔离封包测试依赖使用发布版本 AE2 19.2.20、AE2 Lightning Tech 2.1.2-beta4、AE2LT Packaged Pattern Provider 1.2.2-beta3、Thunderbolt Core 2.0.3-beta3、LDLib2 2.2.48；其中前述三种缺失构件通过发布平台下载并核对散列值。来源：[封包供应器](https://www.curseforge.com/minecraft/mc-mods/ae2lt-packaged-pattern-provider/files/9272376) · [Lightning Tech](https://www.curseforge.com/minecraft/mc-mods/ae2-lightning-tech/files/9270385) · [Thunderbolt Core](https://modrinth.com/project/M5jhzZXH/version/QIXXn4rt)。所有可选发行构件仅置于本地测试依赖目录。
+
+## 0.2.0-rc.10 外观与中文名称
+
+新管道、管道覆盖板几何、机壳、站点、照明与矿石模型和材质由本项目独立实现，生成源见 tools/visual_revision_models.py 和 tools/VisualRevisionSprites.java。覆盖板只在运行时读取已安装方块模型的材质，不分发原方块材质。新增界面调用 Mekanism 10.7.19.85（MIT）的 GuiMekanism、GuiInnerScreen、MekanismButton 等组件。
+
+对应常用中文名称以发行构件中的中英文语言文件核对：Team CoFH [Thermal Expansion 5.5.7.1](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/2926431)、[Thermal Dynamics 2.5.6.1](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/2920505)、[Thermal Foundation 2.6.7.1](https://www.curseforge.com/minecraft/mc-mods/thermal-foundation/files/2926428)、[Thermal Expansion 4.1.5-248](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/2388758)。只采用对应的常用简短名称，未打包上游语言文件、代码、材质或模型。无对应功能的原创内容保留自身名称。
+
+
+## 0.2.0-rc.11 既有工业美术与机器清理
+
+新设备正面使用焓能学原有磨粉机、斯特林能源炉材质的边缘与金属配色，内部工艺图案由 tools/VisualRevisionSprites.java 独立绘制。模型继承现有焓能学机壳并通过项目原有的资源引用使用已安装 Mekanism 的机壳材质。未新增打包外部图片。矿辞转换器及词典已经移除，材料统一使用 Mekanism 自带标签转换器和整合包规则。
+
+
+## 0.2.0-rc.12 工业资源适配
+
+定稿机壳、机器正面、三触点增幅卡托，以及信素、流明和殷钢色板取自本项目已有资源。新增工具、管件、矿物、生物球内嵌标记、灯具和液面使用项目自己的像素画与几何。生成源为 tools/IndustrialSprites.java、tools/VisualRevisionSprites.java 和 tools/visual_revision_models.py。覆盖板预览在运行时读取指定方块的材质。
+
+Team CoFH 的 Thermal Expansion 1.12.2 5.5.7.1 仅作设备工作面和用途的对照。MEK 10.7.19.85 的原生端口与机壳按资源 ID 引用，桶身引用 Minecraft 1.21.1 的原生铁桶。两种能源炉沿用项目已有的线圈和充电口。JEI 面板调用 JEI 和 Mekanism 的界面范围接口。
+
+
+## 0.2.0-rc.13 覆盖板合成
+
+参考 Applied Energistics 2 团队的 1.21 玩家指南及 19.2.20 发布标签中 FacadeRecipe 的摆法、产量和按方块决定结果的行为。该 Java 文件头注明 LGPL-3.0-or-later。本项目通过 Minecraft/NeoForge 合成接口、方块标签、烘焙模型和 JEI 工作台扩展独立实现，继续使用焓能学原有样板图。AE2 与 GuideME 发行 JAR 仅用于本地同装验证。[AE2 玩家指南](https://guide.appliedenergistics.org/1.21/items-blocks-machines/facades) · [AE2 19.2.20 对应源码](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/neoforge/v19.2.20/src/main/java/appeng/recipes/game/FacadeRecipe.java)
+
+## 0.2.0-rc.14 Mekanism 运行版本
+
+Mekanism 团队的 10.7.19.85 与 10.7.20.86 核心模组按独立依赖加载。新版 Maven POM 标注 MIT。本项目调用原生传输类型过滤和锯切输出处理器，旧版的逐刀兼容逻辑由焓能学实现。同版 Mekanism Generators 作为外部模组参与验证。[10.7.20.86 Maven 元数据](https://modmaven.dev/mekanism/Mekanism/1.21.1-10.7.20.86/Mekanism-1.21.1-10.7.20.86.pom) · [接口与适配理由](architecture-decisions.md#adr-228同一发行包支持-mek-10719-和-10720)
+
+## 0.2.0-rc.15 蒸汽能源炉面板
+
+参考 Mekanism 团队 10.7.20.86 的气液转换机对储槽和转换方向的表达。面板布局、模式映射和中英文提示由焓能学编写。储槽、方向箭头和横向电量条直接调用已安装 Mekanism 的界面组件，水滴沿用焓能学已有绘制方式。[上游面板](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/src/main/java/mekanism/client/gui/machine/GuiRotaryCondensentrator.java) · [Mekanism 许可证](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/LICENSE)

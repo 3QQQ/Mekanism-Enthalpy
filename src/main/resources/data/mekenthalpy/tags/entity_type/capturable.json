@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cow",
+    "minecraft:pig",
+    "minecraft:sheep",
+    "minecraft:chicken",
+    "minecraft:zombie",
+    "minecraft:spider",
+    "minecraft:creeper",
+    "minecraft:blaze",
+    "minecraft:slime",
+    "minecraft:magma_cube"
+  ]
+}

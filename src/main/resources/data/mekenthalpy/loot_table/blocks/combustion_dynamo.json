@@ -24,6 +24,8 @@
                 "mekanism:security",
                 "mekanism:side_config",
                 "mekanism:energy",
+                "mekanism:fluids",
+                "mekanism:chemicals",
                 "mekanism:items"
               ]
             }

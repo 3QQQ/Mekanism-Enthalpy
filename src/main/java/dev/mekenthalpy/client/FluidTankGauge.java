@@ -8,7 +8,7 @@ import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import net.minecraft.client.gui.GuiGraphics;
 
-final class FluidTankGauge extends GuiFluidGauge {
+class FluidTankGauge extends GuiFluidGauge {
     private static final int MARKER_OUTLINE = 0xFF123D49;
     private static final int MARKER_FILL = 0xFF8DE9F1;
 

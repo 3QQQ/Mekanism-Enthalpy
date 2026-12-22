@@ -51,7 +51,11 @@ public final class CombustionDynamoBlocks {
 
     private static DynamoBlock createBlock(Variant variant) {
         var type = new Machine<>(() -> variant.tile, () -> "description.mekenthalpy." + variant.id);
-        type.add(variant.fluidKind == null
+        type.add(variant == Variant.REACTANT
+                        ? AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID, TransmissionType.HEAT)
+                        : variant.supportsSteam()
+                ? AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID, TransmissionType.CHEMICAL)
+                : variant.fluidKind == null
                         ? AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY)
                         : AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID),
                 new AttributeGui(() -> MENU, null), new AttributeEnergy(() -> 0L, () -> CombustionDynamoTile.CAPACITY),
@@ -72,7 +76,13 @@ public final class CombustionDynamoBlocks {
         FOOD("food_dynamo", DynamoFuelRecipe.Kind.FOOD, null),
         GEM("gem_dynamo", DynamoFuelRecipe.Kind.GEM, null),
         COIN("coin_dynamo", DynamoFuelRecipe.Kind.COIN, null),
-        ENCHANTED("disenchantment_dynamo", DynamoFuelRecipe.Kind.ENCHANTED, null);
+        ENCHANTED("disenchantment_dynamo", DynamoFuelRecipe.Kind.ENCHANTED, null),
+        REACTANT("reactant_dynamo", null, null),
+        STEAM("steam_dynamo", DynamoFuelRecipe.Kind.COMBUSTION, null);
+
+        public boolean supportsSteam() {
+            return this == STEAM || this == SOLID || this == FOOD;
+        }
 
         private final String id;
         private final DynamoFuelRecipe.Kind itemKind;

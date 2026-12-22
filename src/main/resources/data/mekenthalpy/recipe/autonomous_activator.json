@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IPI",
+    "GTG",
+    "ICI"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:dispenser"
+    },
+    "I": {
+      "tag": "c:ingots/invar"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:autonomous_activator",
+    "count": 1
+  }
+}

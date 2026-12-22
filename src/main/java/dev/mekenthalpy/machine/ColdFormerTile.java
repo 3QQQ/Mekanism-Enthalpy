@@ -141,22 +141,26 @@ public final class ColdFormerTile extends EnthalpyConfigurableTile {
         if (inletContainer != null) {
             inletContainer.transferContainer();
         }
+        energyUsed = 0;
+        processWithCooling(this::processWork, () -> energyUsed);
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void processWork() {
         var level = (ServerLevel) getLevel();
         var match = selectRecipe(level);
-        energyUsed = 0;
         if (match != null && canFunction()) {
             var stats = MachineUpgrades.stats(this);
             int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1
                     : stats.processingOperations(this, match.holder().value().ticks());
-            ProcessingRounds.shared(rounds, () -> energyUsed, () -> advance(level, match, stats));
+            ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advance(level, match, stats));
         }
         firstLine = (firstLine + 1) % lineCount();
         if (lines.stream().noneMatch(line -> line.progress > 0)) {
             activeRecipe = null;
             signature = "";
         }
-        setActive(energyUsed > 0);
-        return sendUpdate;
     }
 
     private MachineRecipeIndex.Entry<ColdFormingRecipe> selectRecipe(ServerLevel level) {

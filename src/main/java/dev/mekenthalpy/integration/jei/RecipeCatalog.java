@@ -23,6 +23,9 @@ import dev.mekenthalpy.machine.WetSieveBlocks;
 import dev.mekenthalpy.recipe.AdaptiveBrewingRecipes;
 import dev.mekenthalpy.recipe.BulkBrewingRecipe;
 import dev.mekenthalpy.recipe.DynamoFuelRecipe;
+import dev.mekenthalpy.recipe.ElementalRecipe;
+import dev.mekenthalpy.machine.ThermalMediatorBlock;
+import net.minecraft.world.item.crafting.Ingredient;
 import dev.mekenthalpy.recipe.FluidDynamoFuelRecipe;
 import dev.mekenthalpy.recipe.ContainerTransposingRecipes;
 import dev.mekenthalpy.recipe.FluidTransposingRecipe;
@@ -91,11 +94,13 @@ enum RecipeCatalog {
     TRANSPOSER("fluid_transposing", () -> blocks(FluidTransposerBlocks.Variant.values(), FluidTransposerBlocks.Variant::block)),
     COLD_FORMER("cold_forming", () -> blocks(ColdFormerBlocks.Variant.values(), ColdFormerBlocks.Variant::block)),
     ROCK_MELTER("rock_melting", () -> blocks(RockMelterBlocks.Variant.values(), RockMelterBlocks.Variant::block)),
+    ARCANE("arcane_infusing", () -> List.of(dev.mekenthalpy.machine.AutomationBlocks.Variant.ARCANE.block())),
     CENTRIFUGE("centrifuging", SolidProcessingRecipe.Kind.CENTRIFUGING),
     PYROLYZER("pyrolyzing", SolidProcessingRecipe.Kind.PYROLYZING),
     PRESS("pressing", SolidProcessingRecipe.Kind.PRESSING),
     CRYSTALLIZER("crystallizing", SolidProcessingRecipe.Kind.CRYSTALLIZING),
     BREWER("brewing", SolidProcessingRecipe.Kind.BREWING),
+    STEAM("fuel/steam", CombustionDynamoBlocks.Variant.STEAM),
     COMBUSTION("fuel/combustion", CombustionDynamoBlocks.Variant.SOLID),
     LAVA("fuel/lava", CombustionDynamoBlocks.Variant.LAVA),
     LIQUID("fuel/liquid", CombustionDynamoBlocks.Variant.LIQUID),
@@ -103,6 +108,12 @@ enum RecipeCatalog {
     GEM("fuel/gem", CombustionDynamoBlocks.Variant.GEM),
     COIN("fuel/coin", CombustionDynamoBlocks.Variant.COIN),
     ENCHANTED("fuel/enchanted", CombustionDynamoBlocks.Variant.ENCHANTED),
+    REACTION("fuel/reactant", CombustionDynamoBlocks.Variant.REACTANT),
+    MEDIATION("mediation", () -> List.of(ThermalMediatorBlock.BLOCK.get())),
+    MILLING_BOOST("elemental/milling", () -> reclaimers(true)),
+    SMELTING_BOOST("elemental/smelting", () -> reclaimers(false)),
+    LAVA_BOOST("elemental/isentropic", CombustionDynamoBlocks.Variant.LAVA),
+    LIQUID_BOOST("elemental/closed_loop", CombustionDynamoBlocks.Variant.LIQUID),
     TREE_EXTRACTOR("tree_extracting", () -> List.of(ArborealExtractorBlock.BLOCK.get())),
     ROCK_EXTRUDER("rock_generating", () -> List.of(EnvironmentalGeneratorBlocks.Variant.ROCK.block())),
     WATER_ACCUMULATOR("water_accumulating", () -> List.of(EnvironmentalGeneratorBlocks.Variant.WATER.block())),
@@ -113,6 +124,7 @@ enum RecipeCatalog {
     INDUCTION_CATALYST("induction_catalyst", () -> reclaimers(false)),
     MILLING_CATALYST("dry_milling_catalyst", () -> reclaimers(true)),
     ORGANIC_CATALYST("organic_catalyst", () -> blocks(OrganicInfuserBlocks.Variant.values(), OrganicInfuserBlocks.Variant::block)),
+    RESIN("resin_funnel", RecipeCatalog::sawmills),
     RECLAIMING_SAW("reclaiming_sawing", RecipeCatalog::sawmills);
 
     private final Supplier<List<ItemLike>> machines;
@@ -148,8 +160,10 @@ enum RecipeCatalog {
     Component title(ItemLike icon) {
         var machine = new ItemStack(icon).getHoverName();
         return switch (this) {
+            case MILLING_BOOST, SMELTING_BOOST, LAVA_BOOST, LIQUID_BOOST -> Component.translatable("mekenthalpy.jei.element_title", machine);
             case VIRTUAL_MINING -> Component.translatable("miner.mekenthalpy.title");
             case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST -> Component.translatable("mekenthalpy.jei.catalyst_title", machine);
+            case RESIN -> EnthalpyItems.RESIN_AUGMENT.toStack().getHoverName();
             case RECLAIMING_SAW -> Component.translatable("mekenthalpy.jei.sawing_title", machine);
             default -> machine;
         };
@@ -157,7 +171,8 @@ enum RecipeCatalog {
 
     int detailLines() {
         return switch (this) {
-            case INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST, ENCHANTED, VIRTUAL_MINING -> 3;
+            case STEAM, REACTION -> 4;
+            case FRACTIONATOR, INDUCTION_CATALYST, MILLING_CATALYST, ORGANIC_CATALYST, ENCHANTED, MEDIATION, VIRTUAL_MINING -> 3;
             default -> 2;
         };
     }
@@ -185,6 +200,12 @@ enum RecipeCatalog {
             case FRACTIONATOR -> holders(level, FractionatingRecipe.TYPE.get()).forEach(holder -> {
                 var recipe = holder.value();
                 var page = new RecipePage.Builder(holder.id()).input(recipe.feed()).output(recipe.light()).output(recipe.heavy());
+                if (recipe.refluxAmount() > 0) {
+                    page.optionalCatalyst(List.of(EnthalpyItems.REFLUX_AUGMENT.toStack()),
+                          stack -> List.of(Component.translatable("tooltip.mekenthalpy.reflux_column_augment")));
+                    page.line("reflux", recipe.lightFraction(recipe.refluxAmount()).getAmount(),
+                          recipe.heavyFraction(recipe.refluxAmount()).getAmount());
+                }
                 recipe.residue().ifPresent(residue -> page.output(residue.result(), residue.chance()));
                 page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
             });
@@ -213,6 +234,27 @@ enum RecipeCatalog {
                 AdaptiveBrewingRecipes.recipes(level).forEach(holder -> solid(holder, pages));
                 holders(level, BulkBrewingRecipe.TYPE.get()).forEach(holder -> brewing(level, holder, pages));
             }
+            case ARCANE -> holders(level, dev.mekenthalpy.recipe.ArcaneRecipe.TYPE.get()).forEach(holder -> {
+                var r = holder.value();
+                new RecipePage.Builder(holder.id()).input(Ingredient.of(net.minecraft.world.item.Items.BOOK))
+                      .input(r.reagent()).input(r.liquid()).output(r.result()).work(r.ticks(), r.energyPerTick())
+                      .line("arcane_charge").addTo(pages);
+            });
+            case STEAM -> holders(level, DynamoFuelRecipe.TYPE.get()).forEach(holder -> {
+                var r = holder.value();
+                if (r.generator() != DynamoFuelRecipe.Kind.COMBUSTION) return;
+                int rate = Math.min(DynamoFuelRecipe.MAX_ENERGY_PER_TICK, r.energyPerTick() * 6 / 5);
+                new RecipePage.Builder(holder.id().withSuffix("/steam")).input(r.input())
+                      .input(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, r.burnTicks()))
+                      .fuel(r.burnTicks(), rate).line("steam_boiler", (long)r.burnTicks() * r.energyPerTick() / 40)
+                      .line("steam_turbine", mekanism.common.util.text.EnergyDisplay.of(32).getTextComponent()).addTo(pages);
+            });
+            case REACTION -> elements(level, pages, ElementalRecipe.Kind.REACTION);
+            case MEDIATION -> elements(level, pages, ElementalRecipe.Kind.MEDIATION);
+            case MILLING_BOOST -> elements(level, pages, ElementalRecipe.Kind.MILLING);
+            case SMELTING_BOOST -> elements(level, pages, ElementalRecipe.Kind.SMELTING);
+            case LAVA_BOOST -> elements(level, pages, ElementalRecipe.Kind.ISENTROPIC);
+            case LIQUID_BOOST -> elements(level, pages, ElementalRecipe.Kind.CLOSED_LOOP);
             case LAVA, LIQUID -> holders(level, FluidDynamoFuelRecipe.TYPE.get()).forEach(holder -> {
                 var recipe = holder.value();
                 if (recipe.generator() == generator.fluidKind()) {
@@ -229,9 +271,50 @@ enum RecipeCatalog {
             case POTION_DIFFUSER -> DeviceRecipePages.diffuser(level, pages);
             case INDUCTION_CATALYST, MILLING_CATALYST -> DeviceRecipePages.mineralCatalysts(level, pages, this == MILLING_CATALYST);
             case ORGANIC_CATALYST -> DeviceRecipePages.organicCatalysts(level, pages);
+            case RESIN -> DeviceRecipePages.resin(level, pages);
             case RECLAIMING_SAW -> sawing(level, pages);
         }
         return List.copyOf(pages);
+    }
+
+    private static void elements(Level level, List<RecipePage> pages, ElementalRecipe.Kind kind) {
+        for (var holder : holders(level, ElementalRecipe.TYPE.get())) {
+            var rule = holder.value();
+            if (rule.kind() != kind) continue;
+            var page = new RecipePage.Builder(holder.id());
+            rule.reactant().ifPresent(page::input);
+            page.input(rule.fluid(), Component.translatable("mekenthalpy.jei.dose_" + kind.getSerializedName()));
+            switch (kind) {
+                case REACTION -> {
+                    page.fuel(rule.ticks(), rule.rate());
+                    if (rule.elemental()) {
+                        page.optionalCatalyst(List.of(EnthalpyItems.ELEMENTAL_CATALYZER_AUGMENT.toStack()),
+                                stack -> List.of(Component.translatable("tooltip.mekenthalpy.elemental_catalyzer_augment")));
+                        page.line("element_boost", ratio(rule.power()), ratio(rule.energy()));
+                    }
+                    if (rule.heatShare() > 0) {
+                        page.optionalCatalyst(List.of(EnthalpyItems.COGENERATION_AUGMENT.toStack()),
+                                stack -> List.of(Component.translatable("tooltip.mekenthalpy.cogeneration_augment")));
+                        page.line("heat_share", ratio(rule.heatShare() * 100));
+                    }
+                }
+                case MEDIATION -> page.line("coolant_chance", ratio(rule.chance() * 100),
+                        ratio(Math.max(rule.assistedChance(), rule.chance()) * 100))
+                        .line("coolant_load", mekanism.common.util.text.EnergyDisplay.of(rule.joulesPerDose()).getTextComponent(), rule.heatCost())
+                        .line("coolant_paid");
+                case SMELTING, MILLING -> page.catalyst(Ingredient.of(kind == ElementalRecipe.Kind.MILLING
+                                ? EnthalpyItems.TECTONIC_INITIATOR_AUGMENT.get() : EnthalpyItems.PYRO_CONCENTRATOR_AUGMENT.get()))
+                        .line("ore_yield", ratio(rule.primary()), ratio(rule.secondary())).line("ore_cost", ratio(rule.energy()));
+                case ISENTROPIC, CLOSED_LOOP -> page.catalyst(Ingredient.of(kind == ElementalRecipe.Kind.ISENTROPIC
+                                ? EnthalpyItems.ISENTROPIC_RESERVOIR_AUGMENT.get() : EnthalpyItems.CLOSED_LOOP_COOLING_AUGMENT.get()))
+                        .line("cooled_energy", ratio(rule.energy())).line("dose_" + kind.getSerializedName());
+            }
+            page.addTo(pages);
+        }
+    }
+
+    private static String ratio(int units) {
+        return BigDecimal.valueOf(units, 4).stripTrailingZeros().toPlainString();
     }
 
     private static void rockMelting(Level level, List<RecipePage> pages) {
@@ -429,6 +512,10 @@ enum RecipeCatalog {
             page.input(recipe.input());
         }
         recipe.fluidInput().ifPresent(page::input);
+        if (recipe.kind() == SolidProcessingRecipe.Kind.CENTRIFUGING
+              && java.util.Arrays.stream(recipe.input().ingredient().getItems()).anyMatch(dev.mekenthalpy.item.CreatureCapsules::occupied)) {
+            page.catalyst(Ingredient.of(EnthalpyItems.CREATURE_PROCESSING_AUGMENT.get()));
+        }
         recipe.mold().ifPresent(page::catalyst);
         recipe.reagent().ifPresent(page::input);
         if (link == null) {
@@ -566,8 +653,11 @@ enum RecipeCatalog {
         var machines = new ArrayList<ItemLike>();
         machines.add(MekanismBlocks.PRECISION_SAWMILL.get());
         for (var tier : FactoryTier.values()) {
-            machines.add(MekanismBlocks.getFactory(tier, FactoryType.SAWING).get());
+            var block = MekanismBlocks.getFactory(tier, FactoryType.SAWING);
+            if (block != null) machines.add(block.get());
         }
+        BuiltInRegistries.BLOCK.keySet().stream().filter(dev.mekenthalpy.integration.mekanism.MekanismMachineSupport::isExternalSawingId)
+              .map(BuiltInRegistries.BLOCK::get).filter(block -> !machines.contains(block)).forEach(machines::add);
         return List.copyOf(machines);
     }
 

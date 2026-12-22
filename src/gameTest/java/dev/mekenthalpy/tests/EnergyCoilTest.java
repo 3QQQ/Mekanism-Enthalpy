@@ -75,9 +75,12 @@ public final class EnergyCoilTest {
         var hosts = BuiltInRegistries.BLOCK.getTag(tag).orElseThrow();
         long builtInHosts = hosts.stream().map(holder -> holder.unwrapKey().orElseThrow().location().getNamespace())
                 .filter(namespace -> namespace.equals("mekenthalpy") || namespace.equals("mekanism")).count();
-        test.assertTrue(builtInHosts == 117 && MekanismBlocks.CRUSHER.get().defaultBlockState().is(tag)
+        for (var variant : dev.mekenthalpy.machine.AutomationBlocks.Variant.values()) {
+            test.assertTrue(variant.block().defaultBlockState().is(tag), "Missing automation coil host: " + variant.id);
+        }
+        test.assertTrue(builtInHosts == 122 && MekanismBlocks.CRUSHER.get().defaultBlockState().is(tag)
                 && MekanismBlocks.ENRICHMENT_CHAMBER.get().defaultBlockState().is(tag) && MekanismBlocks.COMBINER.get().defaultBlockState().is(tag),
-                "All 117 built-in hosts must resolve independently of optional addon entries");
+                "All 122 built-in hosts after retiring the redundant converter must resolve independently of optional addon entries");
         for (var block : hosts) {
             test.setBlock(MACHINE, block.value());
             TileEntityMekanism tile = test.getBlockEntity(MACHINE);

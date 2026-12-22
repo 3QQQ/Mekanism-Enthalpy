@@ -68,6 +68,7 @@
     "PrecisionSawmillEnergyMixin",
     "ProjectileQuiverMixin",
     "SawingRecipeMixin",
+    "compat.ExtrasSawingRecipeMixin",
     "NativeRecipePriorityMixin",
     "TierInstallerMixin",
     "StorageUpgradeAccessor",

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:arcane_infusing",
+  "reagent": {
+    "item": "minecraft:nautilus_shell",
+    "count": 2
+  },
+  "experience": 70,
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "minecraft:respiration": 2
+        }
+      }
+    }
+  },
+  "ticks": 170,
+  "energy_per_tick": 720
+}

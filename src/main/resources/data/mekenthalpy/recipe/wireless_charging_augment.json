@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " S ",
+    "TPT",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "S": {
+      "tag": "c:plates/signalum"
+    },
+    "T": {
+      "item": "mekanism:energy_tablet"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:wireless_charging_augment",
+    "count": 1
+  }
+}

@@ -10,15 +10,19 @@ import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
 import mekanism.api.recipes.cache.OneInputCachedRecipe;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
+import mekanism.common.Mekanism;
+import mekanism.common.lib.Version;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
 /** Uses the original recipe identity and Mekanism's own operation and output handlers. */
 public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, ChanceOutput, SawmillRecipe> {
+    private static final Version NATIVE_BATCH_FIX = new Version(10, 7, 20);
+
     public RecoverySawingCache(TileEntityMekanism tile, ReclaimingSawingRecipe recipe, BooleanSupplier recheckAllErrors,
             IInputHandler<ItemStack> inputHandler, IOutputHandler<ChanceOutput> outputHandler) {
-        super(recipe, recheckAllErrors, inputHandler, NativeProcessingExperience.credit(tile, recipe.experienceHundredths(), oneCutAtATime(outputHandler)),
+        super(recipe, recheckAllErrors, inputHandler, NativeProcessingExperience.credit(tile, recipe.experienceHundredths(), sawingOutput(tile, inputHandler, outputHandler)),
                 recipe::getInput, input -> output(tile, recipe, input),
                 ConstantPredicates.ITEM_EMPTY, ConstantPredicates.alwaysFalse());
     }
@@ -29,6 +33,14 @@ public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, C
             return recipe.recoveredOutput();
         }
         return recipe.getOutput(input);
+    }
+
+    public static IOutputHandler<ChanceOutput> sawingOutput(TileEntityMekanism tile, IInputHandler<ItemStack> input,
+            IOutputHandler<ChanceOutput> nativeOutput) {
+        if (Mekanism.instance.versionNumber.compareTo(NATIVE_BATCH_FIX) < 0) {
+            nativeOutput = oneCutAtATime(nativeOutput);
+        }
+        return ResinFunnel.wrap(tile, input, nativeOutput);
     }
 
     private static IOutputHandler<ChanceOutput> oneCutAtATime(IOutputHandler<ChanceOutput> nativeOutput) {
@@ -43,8 +55,8 @@ public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, C
                 if (operations <= 0) {
                     return;
                 }
-                // The target Mekanism version iterates secondary rolls and scales each roll by the operation count.
-                // Submit one operation at a time so every roll is inserted once.
+                // 10.7.19 multiplies each individual secondary roll by the batch size.
+                // Its single-operation path inserts only the result of the current cut.
                 nativeOutput.handleOutput(output, 1);
                 for (int i = 1; i < operations; i++) {
                     nativeOutput.handleOutput(new NextCut(output, output.nextSecondaryOutput()), 1);

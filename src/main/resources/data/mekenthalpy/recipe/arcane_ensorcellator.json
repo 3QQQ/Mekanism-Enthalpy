@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IPI",
+    "GTG",
+    "ICI"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:enchanting_table"
+    },
+    "I": {
+      "tag": "c:ingots/invar"
+    },
+    "P": {
+      "item": "mekanism:basic_fluid_tank"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:arcane_ensorcellator",
+    "count": 1
+  }
+}

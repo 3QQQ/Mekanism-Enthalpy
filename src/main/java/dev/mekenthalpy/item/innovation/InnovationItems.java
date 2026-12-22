@@ -85,6 +85,17 @@ public final class InnovationItems {
     public static final DeferredItem<PotionInfuserItem> INFUSER = ITEMS.register("potion_infuser", PotionInfuserItem::new);
     public static final DeferredItem<PotionQuiverItem> QUIVER = ITEMS.register("potion_quiver", PotionQuiverItem::new);
 
+    public static final DeferredItem<IndustrialTool> TRANSFUSER = ITEMS.register("flux_transfuser",
+            () -> new IndustrialTool(IndustrialTool.Kind.TRANSFER, "siphon", "supply"));
+    public static final DeferredItem<IndustrialTool> PUMP = ITEMS.register("fluivac",
+            () -> new IndustrialTool(IndustrialTool.Kind.PUMP, "single_source", "connected_sources", "empty"));
+    public static final DeferredItem<IndustrialTool> CHILLER = ITEMS.register("flux_chiller",
+            () -> new IndustrialTool(IndustrialTool.Kind.CHILL, "single_source", "connected_sources"));
+    public static final DeferredItem<IndustrialTool> IGNITER = ITEMS.register("flux_igniter",
+            () -> new IndustrialTool(IndustrialTool.Kind.IGNITE, "ignite"));
+    public static final DeferredItem<IndustrialTool> SPONGE = ITEMS.register("heatproof_sponge",
+            () -> new IndustrialTool(IndustrialTool.Kind.SPONGE, "absorb"));
+
     private InnovationItems() {
     }
 
@@ -97,7 +108,9 @@ public final class InnovationItems {
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.EnergyStorage.ITEM,
                 (stack, context) -> ((FieldEquipmentItem) stack.getItem()).energy(stack),
-                DRILL.get(), SAW.get(), CAPACITOR.get(), CAPACITATO.get(), MAGNET.get(), INFUSER.get(), QUIVER.get());
+                DRILL.get(), SAW.get(), CAPACITOR.get(), CAPACITATO.get(), MAGNET.get(), INFUSER.get(), QUIVER.get(),
+                TRANSFUSER.get(), PUMP.get(), CHILLER.get(), IGNITER.get());
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> IndustrialTool.tank(stack), PUMP.get(), SPONGE.get());
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> PortableReservoirItem.tank(stack), RESERVOIR.get());
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new PotionDeviceTank(stack), INFUSER.get(), QUIVER.get());
     }

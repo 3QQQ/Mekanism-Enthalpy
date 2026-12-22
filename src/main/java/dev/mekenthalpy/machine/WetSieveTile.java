@@ -139,6 +139,13 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
         charger.fillContainerOrConvert();
+        energyUsed = 0;
+        processWithCooling(this::processWork, () -> energyUsed);
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void processWork() {
         var indexed = recipes.entries((ServerLevel) getLevel());
         if (isSorting()) {
             FactoryInputSorting.single(lines.stream().filter(line -> line.progress == 0).map(line -> line.input).toList(),
@@ -148,16 +155,13 @@ public final class WetSieveTile extends EnthalpyConfigurableTile
         var stats = MachineUpgrades.stats(this);
         promotePendingLiquid();
         var match = selectRecipe(indexed, stats);
-        energyUsed = 0;
         if (match != null && canFunction() && !liquid.isEmpty() && match.holder().value().liquid().ingredient().test(liquid.getFluid())) {
             int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1
                     : stats.processingOperations(this, match.holder().value().ticks());
-            ProcessingRounds.shared(rounds, () -> energyUsed, () -> advance(match, stats));
+            ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advance(match, stats));
         }
         firstLine = (firstLine + 1) % lineCount();
         promotePendingLiquid();
-        setActive(energyUsed > 0);
-        return sendUpdate;
     }
 
     private MachineRecipeIndex.Entry<WetSievingRecipe> selectRecipe(

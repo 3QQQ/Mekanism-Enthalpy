@@ -21,6 +21,30 @@ public record IngressFilter(List<ItemStack> items, List<FluidStack> fluids, int 
 
     public enum Kind { ITEM, FLUID }
 
+    // ItemStack and FluidStack use identity equality. Cards must compare by sample
+    // value after a network round trip or a duct is dismantled and placed again.
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof IngressFilter f) || flags != f.flags || items.size() != f.items.size()
+              || fluids.size() != f.fluids.size()) return false;
+        for (int i = 0; i < items.size(); i++) {
+            if (!ItemStack.matches(items.get(i), f.items.get(i))) return false;
+        }
+        for (int i = 0; i < fluids.size(); i++) {
+            if (!FluidStack.isSameFluidSameComponents(fluids.get(i), f.fluids.get(i))) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public int hashCode() {
+        int hash = flags;
+        for (var stack : items) hash = 31 * hash + ItemStack.hashItemAndComponents(stack);
+        for (var stack : fluids) hash = 31 * hash + Objects.hash(stack.getFluid(), stack.getComponents());
+        return hash;
+    }
+
     public IngressFilter {
         items = items.stream().map(stack -> stack.copyWithCount(1)).toList();
         fluids = fluids.stream().map(stack -> stack.copyWithAmount(1)).toList();

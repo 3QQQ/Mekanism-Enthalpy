@@ -65,6 +65,9 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
     private BasicInventorySlot part;
     private boolean augmentMode;
     private int firstSlot;
+    private int syncedService;
+    public static final int REPAIR_COST = 800;
+    public static final int REPAIR_FLUID = 5;
     private long energyUsed;
 
     WorkbenchTile(BlockPos pos, BlockState state) {
@@ -75,6 +78,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
             var input = configComponent.setupInputConfig(TransmissionType.FLUID, fluid);
             input.setDataType(DataType.INPUT, RelativeSide.LEFT);
         } else {
+            configComponent.setupInputConfig(TransmissionType.FLUID, fluid).setDataType(DataType.INPUT, RelativeSide.RIGHT);
             var items = configComponent.getConfig(TransmissionType.ITEM);
             items.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, chargingSlots.toArray(ChargingSlot[]::new)));
             items.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, chargingSlots.toArray(ChargingSlot[]::new)));
@@ -103,11 +107,10 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
 
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        if (!tinker()) {
-            return super.getInitialFluidTanks(listener);
-        }
         var holder = FluidTankHelper.forSideWithConfig(this);
-        fluid = holder.addTank(BasicFluidTank.input(8_000, stack -> true, listener));
+        fluid = holder.addTank(tinker() ? BasicFluidTank.input(8_000, stack -> true, listener)
+              : BasicFluidTank.input(8_000, stack -> service() == 1,
+                    stack -> stack.is(dev.mekenthalpy.fluid.ExperienceFluid.SOURCE.get()), listener));
         return holder.build();
     }
 
@@ -122,7 +125,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
         var holder = InventorySlotHelper.forSideWithConfig(this);
         var slots = new ArrayList<ChargingSlot>(9);
         for (int i = 0; i < 9; i++) {
-            slots.add(holder.addSlot(new ChargingSlot(listener, 52 + (i % 3) * 18, 18 + (i / 3) * 18)));
+            slots.add(holder.addSlot(new ChargingSlot(this, listener, 52 + (i % 3) * 18, 18 + (i / 3) * 18)));
         }
         chargingSlots = List.copyOf(slots);
         return holder.build();
@@ -267,9 +270,50 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
         return update;
     }
 
+    public int service() {
+        if (tinker()) return 0;
+        if (!(getLevel() instanceof ServerLevel)) return syncedService;
+        return service(MachineUpgrades.stats(this));
+    }
+
+    private int service(MachineUpgrades.Stats stats) {
+        return MachineUpgrades.reconstructing(this, stats) ? 1 : MachineUpgrades.wirelessCharging(this, stats) ? 2 : 0;
+    }
+
+    private static boolean repairable(ItemStack stack) {
+        return stack.getCount() == 1 && stack.isDamageableItem() && stack.isRepairable();
+    }
+
+    private boolean repair() {
+        for (int i = 0; i < chargingSlots.size(); i++) {
+            var slot = chargingSlots.get((firstSlot + i) % chargingSlots.size());
+            var stack = slot.getStack();
+            if (!repairable(stack) || !stack.isDamaged()) continue;
+            if (energy.extract(REPAIR_COST, Action.SIMULATE, AutomationType.INTERNAL) != REPAIR_COST
+                  || fluid.extract(REPAIR_FLUID, Action.SIMULATE, AutomationType.INTERNAL).getAmount() != REPAIR_FLUID) break;
+            energy.extract(REPAIR_COST, Action.EXECUTE, AutomationType.INTERNAL);
+            fluid.extract(REPAIR_FLUID, Action.EXECUTE, AutomationType.INTERNAL);
+            stack.setDamageValue(stack.getDamageValue() - 1);
+            slot.onContentsChanged();
+            energyUsed += REPAIR_COST;
+        }
+        firstSlot = (firstSlot + 1) % chargingSlots.size();
+        return energyUsed > 0;
+    }
+
     private boolean chargeAll() {
         boolean working = false;
         var stats = MachineUpgrades.stats(this);
+        int mode = service(stats);
+        if (mode == 1) return repair();
+        if (mode == 2) {
+            var owner = getOwnerUUID();
+            if (owner == null || energy.isEmpty()) return false;
+            var player = ((ServerLevel) getLevel()).getPlayerByUUID(owner);
+            if (!(player instanceof ServerPlayer recipient) || recipient.distanceToSqr(worldPosition.getCenter()) > 32 * 32) return false;
+            energyUsed = PlayerCharging.transfer(recipient, energy, stats.energyTransfer(stats.deviceRate(3600)), true);
+            return energyUsed > 0;
+        }
         long rate = stats.energyTransfer(stats.deviceRate(400));
         for (int lane = 0; lane < chargingSlots.size() && energy.getEnergy() > 0; lane++) {
             working |= charge(chargingSlots.get((firstSlot + lane) % chargingSlots.size()), rate);
@@ -338,6 +382,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
     public void addContainerTrackers(MekanismContainer menu) {
         super.addContainerTrackers(menu);
         menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
+        if (!tinker()) menu.track(mekanism.common.inventory.container.sync.SyncableInt.create(this::service, v -> syncedService = v));
         if (tinker()) {
             menu.track(SyncableBoolean.create(this::augmentMode, value -> augmentMode = value));
         }
@@ -400,9 +445,16 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
     }
 
     private static final class ChargingSlot extends BasicInventorySlot {
-        private ChargingSlot(IContentsListener listener, int x, int y) {
-            super(1, (stack, source) -> source == AutomationType.MANUAL || full(stack), (stack, source) -> source == AutomationType.MANUAL || !full(stack),
-                    stack -> EnergyCompatUtils.getStrictEnergyHandler(stack) != null, listener, x, y);
+        private ChargingSlot(WorkbenchTile bench, IContentsListener listener, int x, int y) {
+            super(1, (stack, source) -> source == AutomationType.MANUAL || switch (bench.service()) {
+                      case 1 -> repairable(stack) && !stack.isDamaged();
+                      case 2 -> false;
+                      default -> full(stack);
+                  }, (stack, source) -> switch (bench.service()) {
+                      case 1 -> repairable(stack) && stack.isDamaged();
+                      case 2 -> false;
+                      default -> EnergyCompatUtils.getStrictEnergyHandler(stack) != null && (source == AutomationType.MANUAL || !full(stack));
+                  }, stack -> repairable(stack) || EnergyCompatUtils.getStrictEnergyHandler(stack) != null, listener, x, y);
         }
     }
 }

@@ -1,410 +1,310 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.elemental.ElementKind;
-import dev.mekenthalpy.elemental.ElementalBolt;
-import dev.mekenthalpy.elemental.ElementalMob;
-import dev.mekenthalpy.elemental.EnthalpyElementals;
-import dev.mekenthalpy.explosive.EnthalpyExplosives;
-import dev.mekenthalpy.explosive.Payload;
-import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
-import java.util.ArrayList;
+import dev.mekenthalpy.fluid.EnthalpyFluids;
+import dev.mekenthalpy.item.EnthalpyItems;
+import dev.mekenthalpy.machine.CombustionDynamoBlocks.Variant;
+import dev.mekenthalpy.machine.CombustionDynamoTile;
+import dev.mekenthalpy.machine.ColdFormerBlocks;
+import dev.mekenthalpy.machine.ColdFormerTile;
+import dev.mekenthalpy.machine.InductionReclaimerBlocks;
+import dev.mekenthalpy.machine.InductionReclaimerTile;
+import dev.mekenthalpy.machine.RockMelterBlocks;
+import dev.mekenthalpy.machine.RockMelterTile;
+import dev.mekenthalpy.machine.ThermalMediatorBlock;
+import dev.mekenthalpy.machine.ThermalMediatorTile;
+import dev.mekenthalpy.recipe.ElementalRecipe;
+import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.RelativeSide;
+import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.tile.prefab.TileEntityElectricMachine;
+import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("mekenthalpytest")
+@GameTestHolder("mekenthalpyelementsqa")
 @PrefixGameTestTemplate(false)
 public final class ElementalIntegrationTest {
-    private static final BlockPos SITE = new BlockPos(1, 1, 1);
+    private static final BlockPos P = new BlockPos(2, 2, 2);
 
-    @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "chargeCrafting")
-    public static void elementalChargeCraftsConserveIngredientsAndReturnBuckets(GameTestHelper test) {
-        var manager = test.getLevel().getRecipeManager();
-        var ae2Dust = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("ae2:ender_dust"));
-        var earth = item("earth_charge");
-        var ice = item("ice_charge");
-        var lightning = item("lightning_charge");
-        var crafts = List.of(
-                charge(earth, item("apatite"), item("apatite_dust"), 1),
-                charge(earth, item("cinnabar"), item("cinnabar_dust"), 1),
-                charge(earth, item("niter"), item("niter_dust"), 1),
-                charge(earth, item("sulfur_crystal"), registered("mekanism:dust_sulfur"), 1),
-                charge(earth, Items.DIAMOND, registered("mekanism:dust_diamond"), 1),
-                charge(earth, Items.EMERALD, registered("mekanism:dust_emerald"), 1),
-                charge(earth, Items.LAPIS_LAZULI, registered("mekanism:dust_lapis_lazuli"), 1),
-                charge(earth, Items.QUARTZ, registered("mekanism:dust_quartz"), 1),
-                charge(earth, Items.ENDER_PEARL, ae2Dust.orElseGet(() -> item("ender_pearl_dust")), 1),
-                charge(earth, Items.PRISMARINE, Items.PRISMARINE_SHARD, 4),
-                charge(earth, Items.PRISMARINE_BRICKS, Items.PRISMARINE_SHARD, 9),
-                charge(earth, Items.QUARTZ_BLOCK, Items.QUARTZ, 4),
-                new ChargeCraft(List.of(Items.WATER_BUCKET, ice), new ItemStack(Items.ICE), true),
-                new ChargeCraft(List.of(Items.LAVA_BUCKET, ice), new ItemStack(Items.OBSIDIAN), true),
-                charge(lightning, Items.VILLAGER_SPAWN_EGG, Items.WITCH_SPAWN_EGG, 1),
-                charge(lightning, Items.PIG_SPAWN_EGG, Items.ZOMBIFIED_PIGLIN_SPAWN_EGG, 1),
-                new ChargeCraft(List.of(Items.COPPER_INGOT, Items.COPPER_INGOT, registered("mekanism:dust_copper"),
-                        registered("mekanism:ingot_tin"), Items.FIRE_CHARGE), new ItemStack(registered("mekanism:ingot_bronze"), 4), false),
-                new ChargeCraft(List.of(Items.COPPER_INGOT, item("nickel_dust"), Items.FIRE_CHARGE),
-                        new ItemStack(item("constantan_ingot"), 2), false),
-                new ChargeCraft(List.of(Items.GOLD_INGOT, item("silver_dust"), Items.FIRE_CHARGE),
-                        new ItemStack(item("electrum_ingot"), 2), false),
-                new ChargeCraft(List.of(Items.IRON_INGOT, registered("mekanism:dust_iron"), item("nickel_ingot"), Items.FIRE_CHARGE),
-                        new ItemStack(item("invar_ingot"), 3), false),
-                new ChargeCraft(List.of(Items.COPPER_INGOT, Items.COPPER_INGOT, Items.COPPER_INGOT, item("silver_ingot"),
-                        Items.REDSTONE, Items.REDSTONE, Items.REDSTONE, Items.REDSTONE, Items.FIRE_CHARGE),
-                        new ItemStack(item("signalum_ingot"), 4), false),
-                new ChargeCraft(List.of(registered("mekanism:ingot_tin"), registered("mekanism:dust_tin"), registered("mekanism:ingot_tin"),
-                        item("silver_dust"), Items.GLOWSTONE_DUST, Items.GLOWSTONE_DUST, Items.FIRE_CHARGE),
-                        new ItemStack(item("lumium_ingot"), 4), false),
-                new ChargeCraft(List.of(registered("mekanism:ingot_lead"), registered("mekanism:dust_lead"), registered("mekanism:ingot_lead"),
-                        registered("mekanism:dust_diamond"), Items.ENDER_PEARL, ae2Dust.orElseGet(() -> item("ender_pearl_dust")), Items.FIRE_CHARGE),
-                        new ItemStack(item("enderium_ingot"), 2), false));
-        var catalog = manager.getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> holder.id().getPath().startsWith("charge_crafting/")).toList();
-        test.assertTrue(catalog.size() == crafts.size(), "Every charge craft must be active once in this mod set");
-        for (var craft : crafts) {
-            verifyChargeCraft(test, craft);
+    private static void fit(GameTestHelper t, TileEntityMekanism tile, ItemStack part) {
+        t.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
+                == MachineUpgrades.InstallResult.INSTALLED, "No component on " + tile.getBlockState());
+        var result = MachineUpgrades.installAugment(tile, 0, part);
+        t.assertTrue(result == MachineUpgrades.InstallResult.INSTALLED && part.isEmpty(), "No specialization: " + result);
+    }
+
+    private static void tick(GameTestHelper t, TileEntityMekanism tile) {
+        TileEntityMekanism.tickServer(t.getLevel(), tile.getBlockPos(), tile.getBlockState(), tile);
+    }
+
+    private static BlockEntity restore(GameTestHelper t, TileEntityMekanism be) {
+        var level = t.getLevel();
+        var saved = be.saveWithFullMetadata(level.registryAccess());
+        var result = BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), saved, level.registryAccess());
+        t.assertTrue(result != null, "Missing block entity");
+        result.setLevel(level);
+        level.setBlockEntity(result);
+        return result;
+    }
+
+    private static long burn(GameTestHelper t, CombustionDynamoTile tile) {
+        long total = 0;
+        for (int i = 0; i < 2000; i++) {
+            tick(t, tile);
+            total += tile.energy().getEnergy();
+            tile.energy().setEnergy(0);
+            if (tile.burnRemaining() == 0) return total;
         }
-        test.succeed();
+        throw new AssertionError("Burn never finished");
     }
 
-    private static ChargeCraft charge(Item charge, Item ingredient, Item output, int count) {
-        return new ChargeCraft(List.of(ingredient, charge), new ItemStack(output, count), false);
-    }
-
-    private static void verifyChargeCraft(GameTestHelper test, ChargeCraft craft) {
-        var level = test.getLevel();
-        var stacks = new ArrayList<>(craft.ingredients().stream().map(ItemStack::new).toList());
-        int width = Math.min(3, stacks.size());
-        int height = Math.ceilDiv(stacks.size(), width);
-        while (stacks.size() < width * height) {
-            stacks.add(ItemStack.EMPTY);
+    @GameTest(template = "phase2", batch = "enthalpyPairs")
+    public static void allFourElementPairsAndPhaseChanges(GameTestHelper t) {
+        var level = t.getLevel();
+        var names = List.of("pyrotheum", "cryotheum", "aerotheum", "petrotheum");
+        var rules = level.getRecipeManager().getAllRecipesFor(ElementalRecipe.TYPE.get());
+        t.assertTrue(rules.size() == 17, "Missing elemental recipes: " + rules.size());
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            var id = ResourceLocation.parse("mekenthalpy:" + name);
+            var dust = BuiltInRegistries.ITEM.getOptional(id.withSuffix("_dust")).orElseThrow();
+            var fluid = BuiltInRegistries.FLUID.getOptional(id).orElseThrow();
+            var partner = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("mekenthalpy:" + names.get(i ^ 1) + "_dust")).orElseThrow();
+            t.assertTrue(level.getRecipeManager().byKey(id.withSuffix("_dust")).isPresent() && fluid.getBucket() != Items.AIR, "Dust and bucket " + id);
+            t.setBlock(P, RockMelterBlocks.BLOCK.get());
+            RockMelterTile melter = t.getBlockEntity(P);
+            melter.getInventorySlots(null).get(1).setStack(new ItemStack(dust));
+            melter.energy().setEnergy(10_000);
+            for (int step = 0; step < 100; step++) tick(t, melter);
+            var melt = melter.outputTank(0).getFluid().copy();
+            t.assertTrue(melt.getFluid() == fluid && melt.getAmount() == 250 && melter.energy().getEnergy() == 0, "Melting " + id);
+            t.setBlock(P, ColdFormerBlocks.Variant.MACHINE.block());
+            ColdFormerTile chiller = t.getBlockEntity(P);
+            chiller.getFluidTanks(null).getFirst().setStack(melt.copy());
+            chiller.energy().setEnergy(18_000);
+            for (int step = 0; step < 145; step++) tick(t, chiller);
+            t.assertTrue(chiller.getFluidTanks(null).getFirst().isEmpty() && chiller.getInventorySlots(null).stream()
+                    .anyMatch(slot -> slot.getStack().is(dust) && slot.getCount() == 1), "Recover one dust " + id);
+            t.setBlock(P, Variant.REACTANT.block());
+            CombustionDynamoTile reactor = t.getBlockEntity(P);
+            var rule = rules.stream().map(h -> h.value()).filter(v -> v.kind() == ElementalRecipe.Kind.REACTION && v.fluid().test(melt))
+                    .findFirst().orElseThrow();
+            reactor.getInventorySlots(null).getFirst().setStack(new ItemStack(partner));
+            reactor.fuelTank().setStack(melt);
+            long output = burn(t, reactor);
+            t.assertTrue(reactor.fuelTank().getFluidAmount() == 250 - rule.fluid().amount()
+                    && reactor.getInventorySlots(null).getFirst().isEmpty() && output == (long) rule.ticks() * rule.rate(),
+                    "Paired conversion " + name + " gave " + output);
         }
-        var grid = CraftingInput.of(width, height, stacks);
-        var selected = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
-        var remainder = selected.value().getRemainingItems(grid).stream().filter(stack -> !stack.isEmpty()).toList();
-        test.assertTrue(selected.id().getPath().startsWith("charge_crafting/")
-                        && ItemStack.matches(selected.value().assemble(grid, level.registryAccess()), craft.output())
-                        && (craft.bucket() ? remainder.size() == 1 && ItemStack.matches(remainder.getFirst(), new ItemStack(Items.BUCKET))
-                            : remainder.isEmpty()),
-                "The craft must produce only the configured material and an empty bucket when required: " + selected.id());
+        t.succeed();
     }
 
-    private record ChargeCraft(List<Item> ingredients, ItemStack output, boolean bucket) {
+    @GameTest(template = "phase2", batch = "enthalpyPairSave")
+    public static void pairedIgnitionIsAtomicAndTheTailSurvivesRemoval(GameTestHelper t) {
+        t.setBlock(P, Variant.REACTANT.block());
+        CombustionDynamoTile tile = t.getBlockEntity(P);
+        var level = t.getLevel();
+        var pos = tile.getBlockPos();
+        var side = RelativeSide.LEFT.getDirection(tile.getDirection());
+        var input = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        var pump = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        var ice = EnthalpyItems.CRYOTHEUM_DUST.toStack();
+        t.assertTrue(input != null && pump != null && input.insertItem(0, ice, false).isEmpty(), "Shared input face");
+        t.assertTrue(pump.fill(EnthalpyFluids.PYROTHEUM.asStack(124), FluidAction.EXECUTE) == 124, "Wrong liquid");
+        tick(t, tile);
+        t.assertTrue(tile.energy().getEnergy() == 0 && !tile.getInventorySlots(null).getFirst().isEmpty(), "Short by one mB");
+        pump.fill(EnthalpyFluids.PYROTHEUM.asStack(1), FluidAction.EXECUTE);
+        var reject = EnthalpyItems.ISENTROPIC_RESERVOIR_AUGMENT.toStack();
+        t.assertTrue(MachineUpgrades.installAugment(tile, 0, reject) == MachineUpgrades.InstallResult.WRONG_MACHINE
+                && !reject.isEmpty(), "Wrong specialization");
+        fit(t, tile, EnthalpyItems.ELEMENTAL_CATALYZER_AUGMENT.toStack());
+        tile.energy().setEnergy(tile.energy().getMaxEnergy() - 191);
+        tick(t, tile);
+        t.assertTrue(tile.fuelTank().getFluidAmount() == 125 && !tile.getInventorySlots(null).getFirst().isEmpty(), "No room for a whole ignition");
+        tile.energy().setEnergy(0);
+        tick(t, tile);
+        t.assertTrue(tile.energy().getEnergy() == 192 && tile.fuelTank().isEmpty() && tile.getInventorySlots(null).getFirst().isEmpty(), "Specialized first tick");
+        tile.energy().setEnergy(tile.energy().getMaxEnergy());
+        int debt = tile.burnRemaining();
+        tick(t, tile);
+        t.assertTrue(debt == tile.burnRemaining(), "Full buffer cannot spend the rest of a burn");
+        tile.energy().setEnergy(0);
+        var restored = (CombustionDynamoTile) restore(t, tile);
+        MachineUpgrades.removeAugment(restored, 0);
+        long sum = 192 + burn(t, restored);
+        t.assertTrue(sum == 88_320, "One 800 x 96 J burn at 115%, got " + sum);
+        t.succeed();
     }
 
-    @GameTest(template = "phase2")
-    public static void allEcologiesAndSpawnEggsAreRegistered(GameTestHelper test) {
-        expectSpawn(test, "basalt_deltas", ElementKind.BASALZ, 50, 2, 4);
-        expectSpawn(test, "dripstone_caves", ElementKind.BASALZ, 25, 1, 3);
-        expectSpawn(test, "lush_caves", ElementKind.BASALZ, 25, 1, 3);
-        expectSpawn(test, "stony_peaks", ElementKind.BASALZ, 35, 1, 3);
-        expectSpawn(test, "desert", ElementKind.BLITZ, 25, 1, 3);
-        expectSpawn(test, "badlands", ElementKind.BLITZ, 35, 1, 3);
-        expectSpawn(test, "savanna", ElementKind.BLITZ, 50, 2, 4);
-        expectSpawn(test, "snowy_plains", ElementKind.BLIZZ, 50, 1, 4);
-        for (var kind : ElementKind.values()) {
-            test.assertTrue(SpawnPlacements.getPlacementType(EnthalpyElementals.mob(kind)) == SpawnPlacementTypes.ON_GROUND
-                            && item(kind.id + "_spawn_egg") instanceof net.minecraft.world.item.SpawnEggItem,
-                    "A native registered creature must have both spawn placement and a matching egg");
+    @GameTest(template = "phase2", batch = "enthalpyCooling")
+    public static void coolingAndClosedLoopHaveDifferentCosts(GameTestHelper t) {
+        t.setBlock(P, Variant.LAVA.block());
+        CombustionDynamoTile lava = t.getBlockEntity(P);
+        fit(t, lava, EnthalpyItems.ISENTROPIC_RESERVOIR_AUGMENT.toStack());
+        lava.fuelTank().setStack(new FluidStack(Fluids.LAVA, 125));
+        lava.coolant().setStack(EnthalpyFluids.CRYOTHEUM.asStack(7));
+        tick(t, lava);
+        t.assertTrue(lava.burnRemaining() == 0 && lava.fuelTank().getFluidAmount() == 125, "Missing cold reserve");
+        lava.coolant().setStack(EnthalpyFluids.CRYOTHEUM.asStack(8));
+        long energy = burn(t, lava);
+        t.assertTrue(lava.coolant().isEmpty() && lava.fuelTank().isEmpty() && energy == 10_560, "Open cooling " + energy);
+        t.setBlock(P, Variant.LIQUID.block());
+        CombustionDynamoTile liquid = t.getBlockEntity(P);
+        fit(t, liquid, EnthalpyItems.CLOSED_LOOP_COOLING_AUGMENT.toStack());
+        liquid.fuelTank().setStack(EnthalpyFluids.BIOMASS_OIL.asStack(250));
+        liquid.coolant().setStack(EnthalpyFluids.CRYOTHEUM.asStack(500));
+        var result = burn(t, liquid);
+        t.assertTrue(result == 9_280 && liquid.coolant().getFluidAmount() == 500 && liquid.fuelTank().isEmpty(), "Closed cooling " + result);
+        t.succeed();
+    }
+
+    @GameTest(template = "phase2", batch = "enthalpyMineral")
+    public static void oneBlockedLaneNeitherConsumesNorRerollsOtherLanes(GameTestHelper t) {
+        for (boolean mill : List.of(true, false)) {
+            var basic = mill ? InductionReclaimerBlocks.Variant.BASIC_PULVERIZING : InductionReclaimerBlocks.Variant.BASIC;
+            var advanced = mill ? InductionReclaimerBlocks.Variant.ADVANCED_PULVERIZING : InductionReclaimerBlocks.Variant.ADVANCED;
+            t.setBlock(P, basic.block());
+            InductionReclaimerTile machine = t.getBlockEntity(P);
+            fit(t, machine, mill ? EnthalpyItems.TECTONIC_INITIATOR_AUGMENT.toStack() : EnthalpyItems.PYRO_CONCENTRATOR_AUGMENT.toStack());
+            int dose = mill ? 25 : 50;
+            var fluid = mill ? EnthalpyFluids.PETROTHEUM : EnthalpyFluids.PYROTHEUM;
+            var slots = machine.getInventorySlots(null);
+            for (int i : new int[]{0, 5, 9}) slots.get(i).setStack(new ItemStack(Items.IRON_ORE));
+            slots.get(2).setStack(new ItemStack(Items.STONE, 64));
+            machine.energy().setEnergy(60_000);
+            tick(t, machine);
+            t.assertTrue(machine.energyUsed() == 0, "Eligible recipes must wait for their process fluid");
+            t.assertTrue(machine.elementalTank().insert(fluid.asStack(3 * dose), Action.EXECUTE, AutomationType.EXTERNAL).isEmpty(), "Element inlet");
+            tick(t, machine);
+            int fee = mill ? 192 : 200; // Hardened component halves duration at double power.
+            t.assertTrue(machine.progressTicks(0) == 0 && machine.progressTicks(1) == 1 && machine.progressTicks(2) == 1
+                    && machine.byproductChance(1) == (mill ? 1450 : 3100)
+                    && machine.elementalTank().getFluidAmount() == dose && machine.energyUsed() == 2L * fee,
+                    "Blocked lane or charge " + mill + " " + machine.energyUsed() + " " + machine.byproductChance(1)
+                            + " " + machine.elementalTank().getFluidAmount());
+            var reg = t.getLevel().registryAccess();
+            var tag = machine.saveWithoutMetadata(reg).getList("mekenthalpy_metal_reclaiming_lines", 10);
+            var roll = tag.getCompound(1).getCompound("mineral");
+            t.assertTrue(roll.getInt("element_primary") == (mill ? 12500 : 13000), "No paid sample");
+            var old = machine.getUpgradeData(reg);
+            t.setBlock(P, advanced.block());
+            InductionReclaimerTile factory = t.getBlockEntity(P);
+            factory.parseUpgradeData(reg, old);
+            t.assertTrue(factory.elementalTank().getFluidAmount() == dose && factory.progressTicks(1) == 1
+                    && factory.saveWithoutMetadata(reg).getList("mekenthalpy_metal_reclaiming_lines", 10)
+                    .getCompound(1).getCompound("mineral").equals(roll), "Factory migration changed paid work");
+            MachineUpgrades.removeAugment(factory, 0);
+            tick(t, factory);
+            t.assertTrue(factory.energyUsed() == 2L * fee, "Removing augment discounted a paid batch");
+            for (int i = 0; i < 100 && factory.progressTicks(1) > 0; i++) tick(t, factory);
+            t.assertTrue(factory.getInventorySlots(null).get(7).getCount() == roll.getInt("primary")
+                    && factory.elementalTank().getFluidAmount() == dose && factory.getInventorySlots(null).get(0).getCount() == 1,
+                    "Paid result changed, was charged twice or blocked input was spent");
         }
-        test.succeed();
+        t.succeed();
     }
 
-    @GameTest(template = "phase2", batch = "elementalImpact", timeoutTicks = 50)
-    public static void actualBoltsDamageAndApplyThreeDifferentNativeAttributes(GameTestHelper test) {
-        var world = test.getLevel();
-        var pos = arena(test);
-        // Nearby batched fixtures can leave frame blocks at projectile height.
-        for (var at : BlockPos.betweenClosed(pos.offset(-5, 0, -1), pos.offset(1, 2, 7))) {
-            if (!world.isEmptyBlock(at)) {
-                world.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }
-        var kinds = ElementKind.values();
-        var targets = new Husk[kinds.length];
-        var owners = new ElementalMob[kinds.length];
-        var projectiles = new ElementalBolt[kinds.length];
-        for (int i = 0; i < kinds.length; i++) {
-            var kind = kinds[i];
-            var at = pos.offset(0, 0, i * 3);
-            var target = husk(world, at);
-            target.getAttribute(Attributes.ARMOR).setBaseValue(12);
-            target.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(10);
-            target.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(.30);
-            targets[i] = target;
-
-            var owner = elemental(world, kind, at.west(4));
-            owner.setNoAi(true);
-            owners[i] = owner;
-            var bolt = EnthalpyElementals.bolt(kind).create(world);
-            projectiles[i] = bolt;
-            bolt.setOwner(owner);
-            bolt.setPos(Vec3.atBottomCenterOf(at.west(2)).add(0, .96, 0));
-            bolt.setDeltaMovement(1.05, 0, 0);
-            world.addFreshEntity(bolt);
-        }
-        test.runAfterDelay(12, () -> {
-            for (int i = 0; i < kinds.length; i++) {
-                var target = targets[i];
-                var kind = kinds[i];
-                test.assertTrue(target.hasEffect(EnthalpyElementals.effect(kind)) && target.getHealth() < target.getMaxHealth(),
-                        "An actual collision must deal damage and apply " + kind.id
-                                + ", health=" + target.getHealth() + ", target=" + target.position()
-                                + ", bolt=" + projectiles[i].position() + ", removed=" + projectiles[i].isRemoved());
-            }
-            test.assertTrue(close(targets[0].getAttributeValue(Attributes.ARMOR), 9)
-                            && close(targets[1].getAttributeValue(Attributes.ATTACK_DAMAGE), 4)
-                            && close(targets[2].getAttributeValue(Attributes.MOVEMENT_SPEED), .21),
-                    "Each status must update its own vanilla attribute");
-            for (int i = 0; i < kinds.length; i++) {
-                projectiles[i].discard();
-                owners[i].discard();
-                targets[i].discard();
-            }
-            test.succeed();
-        });
-    }
-
-    @GameTest(template = "phase2", batch = "basalzOrbit", timeoutTicks = 220)
-    public static void eightBasalzOrbsAreConsumedAndRechargeSurvivesReadback(GameTestHelper test) {
-        var level = test.getLevel();
-        var at = arena(test);
-        var basalz = elemental(level, ElementKind.BASALZ, at.west());
-        var target = husk(level, at.east());
-        basalz.setTarget(target);
-        test.assertTrue(basalz.orbitCount() == 8, "Basalz must begin with eight orbs");
-        test.runAfterDelay(68, () -> {
-            var tag = basalz.saveWithoutId(new CompoundTag());
-            int remaining = tag.getInt("Recharge");
-            test.assertTrue(basalz.orbitCount() == 0 && remaining > 10
-                            && target.hasEffect(EnthalpyElementals.SUNDERED),
-                    "All eight attacks must deplete the ring and start its cooldown, orbs=" + basalz.orbitCount()
-                            + ", caster=" + basalz.position() + ", active target=" + basalz.getTarget());
-            basalz.discard();
-            var restored = EnthalpyElementals.mob(ElementKind.BASALZ).create(level);
-            restored.load(tag);
-            restored.setPersistenceRequired();
-            level.addFreshEntity(restored);
-            test.runAfterDelay(10, () -> {
-                test.assertTrue(restored.orbitCount() == 0, "Reading the entity must not grant a new set of orbs early");
-                test.runAfterDelay(remaining, () -> {
-                    test.assertTrue(restored.orbitCount() == 8, "The saved recharge must eventually restore exactly eight orbs");
-                    restored.discard();
-                    target.discard();
-                    test.succeed();
+    @GameTest(template = "phase2", batch = "enthalpyCoolingLoad", timeoutTicks = 160)
+    public static void loadBasedCoolingRespectsIdleAndCannotStack(GameTestHelper t) {
+        t.setBlock(P, InductionReclaimerBlocks.Variant.BASIC_PULVERIZING.block());
+        InductionReclaimerTile machine = t.getBlockEntity(P);
+        t.setBlock(P.east(), ThermalMediatorBlock.BLOCK.get());
+        t.setBlock(P.west(), ThermalMediatorBlock.BLOCK.get());
+        ThermalMediatorTile a = t.getBlockEntity(P.east()), b = t.getBlockEntity(P.west());
+        a.coolant().setStack(new FluidStack(Fluids.WATER, 1000));
+        b.coolant().setStack(new FluidStack(Fluids.WATER, 1000));
+        for (int index : new int[]{0, 5, 9}) machine.getInventorySlots(null).get(index).setStack(new ItemStack(Items.IRON_ORE, 2));
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(a.coolant().getFluidAmount() + b.coolant().getFluidAmount() == 2000, "Idle cooling consumed water");
+            machine.energy().setEnergy(90_000);
+            t.runAfterDelay(45, () -> {
+                int used = 2000 - a.coolant().getFluidAmount() - b.coolant().getFluidAmount();
+                int progress = machine.progressTicks(0);
+                t.assertTrue(used > 0 && used % 4 == 0 && used <= 36 && Math.abs(progress - 45 - used / 4) <= 1
+                        && machine.energy().getEnergy() == 90_000L - 240L * progress,
+                        "Mediators stacked or duplicated work: " + used + " mB, " + progress + " ticks, " + machine.energy().getEnergy() + " J");
+                machine.energy().setEnergy(0);
+                t.runAfterDelay(12, () -> {
+                    t.assertTrue(2000 - a.coolant().getFluidAmount() - b.coolant().getFluidAmount() == used, "Idle target kept paying");
+                    t.succeed();
                 });
             });
         });
     }
 
-    @GameTest(template = "phase2", batch = "blitzArc", timeoutTicks = 115)
-    public static void blitzAIUsesAnArcAndAttemptsToKeepItsDistance(GameTestHelper test) {
-        var level = test.getLevel();
-        var at = arena(test);
-        var blitz = elemental(level, ElementKind.BLITZ, at);
-        var target = husk(level, at.east(14));
-        blitz.getRandom().setSeed(31713);
-        blitz.setTarget(target);
-        boolean[] observed = new boolean[2];
-        test.succeedWhen(() -> {
-            var shots = level.getEntitiesOfClass(ElementalBolt.class, new AABB(at).inflate(18),
-                    projectile -> projectile.kind() == ElementKind.BLITZ && projectile.getOwner() == blitz);
-            observed[0] |= shots.stream().anyMatch(projectile -> projectile.getDeltaMovement().y > .08);
-            observed[1] |= !blitz.getNavigation().isDone();
-            test.assertTrue(observed[0],
-                    "Within its attack band Blitz must fire upward, caster=" + blitz.position()
-                            + ", target=" + target.position() + ", shots=" + shots.size());
-            test.assertTrue(observed[1], "Blitz should navigate away from a target inside the 20-block retreat band");
-            shots.forEach(ElementalBolt::discard);
-            blitz.discard();
-            target.discard();
+    @GameTest(template = "phase2", batch = "enthalpyHeat", timeoutTicks = 240)
+    public static void cogenerationSuppliesAnActualConductorAndMediator(GameTestHelper t) {
+        var level = t.getLevel();
+        var at = t.absolutePos(P.above(8));
+        level.setBlockAndUpdate(at, Variant.REACTANT.block().defaultBlockState());
+        level.setBlockAndUpdate(at.east(2), ThermalMediatorBlock.BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(at.east(), MekanismBlocks.BASIC_THERMODYNAMIC_CONDUCTOR.get().defaultBlockState());
+        level.setBlockAndUpdate(at.east(3), Variant.SOLID.block().defaultBlockState());
+        var source = (CombustionDynamoTile) level.getBlockEntity(at);
+        var mediator = (ThermalMediatorTile) level.getBlockEntity(at.east(2));
+        var target = (CombustionDynamoTile) level.getBlockEntity(at.east(3));
+        fit(t, source, EnthalpyItems.COGENERATION_AUGMENT.toStack());
+        source.getInventorySlots(null).getFirst().setStack(EnthalpyItems.CRYOTHEUM_DUST.toStack());
+        source.fuelTank().setStack(EnthalpyFluids.PYROTHEUM.asStack(125));
+        mediator.coolant().setStack(EnthalpyFluids.AEROTHEUM.asStack(1000));
+        target.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.COAL, 4));
+        double initial = mediator.temperature();
+        tick(t, source);
+        t.assertTrue(source.energy().getEnergy() == 60 && source.generatedLastTick() == 60 && source.heatShare() == 3750 && source.temperature() > 0,
+                "A 96 J reaction must split into 60 electric and 36 thermal");
+        t.runAfterDelay(120, () -> {
+            int used = 1000 - mediator.coolant().getFluidAmount();
+            t.assertTrue(mediator.temperature() > initial && used > 134 && used <= 200
+                    && Math.abs(target.energy().getEnergy() - (120L + used / 2) * 40) <= 40 && source.energy().getEnergy() % 60 == 0,
+                    "Heat transfer, assisted work or actual burn accounting failed: " + initial + " -> " + mediator.temperature()
+                    + " K, " + used + " mB, " + target.energy().getEnergy() + " J");
+            t.succeed();
         });
     }
-
-    @GameTest(template = "phase2", batch = "blizzHail", timeoutTicks = 155)
-    public static void blizzAIClimbsAndRainsProjectilesAboveItsTarget(GameTestHelper test) {
-        var level = test.getLevel();
-        var at = arena(test);
-        var blizz = elemental(level, ElementKind.BLIZZ, at);
-        var target = husk(level, at.east(4));
-        blizz.setTarget(target);
-        test.succeedWhen(() -> {
-            var bolts = level.getEntitiesOfClass(ElementalBolt.class, new AABB(at).inflate(12),
-                    projectile -> projectile.kind() == ElementKind.BLIZZ && projectile.getOwner() == blizz);
-            test.assertTrue(blizz.getY() > target.getY() + 2 && bolts.size() >= 3
-                            && bolts.stream().allMatch(projectile -> projectile.getDeltaMovement().y < 0),
-                    "A ground-level Blizz must climb and fire a falling burst, height=" + blizz.getY()
-                            + ", target=" + target.position() + ", shots=" + bolts.size() + ", assigned=" + blizz.getTarget()
-                            + ", sees=" + blizz.hasLineOfSight(target) + ", distance=" + blizz.distanceToSqr(target));
-            bolts.forEach(ElementalBolt::discard);
-            blizz.discard();
-            target.discard();
+    @GameTest(template = "phase2", batch = "elementPipe", timeoutTicks = 320)
+    public static void pipeFeedsOnePaidReactionWithoutBurningAtCapacity(GameTestHelper t) {
+        t.setBlock(P, Variant.REACTANT.block());
+        CombustionDynamoTile reactor = t.getBlockEntity(P);
+        var level = t.getLevel();
+        var side = RelativeSide.LEFT.getDirection(reactor.getDirection());
+        var pos = reactor.getBlockPos();
+        var feed = pos.relative(side, 2);
+        level.setBlockAndUpdate(feed, RockMelterBlocks.BLOCK.get().defaultBlockState());
+        var melter = (RockMelterTile) level.getBlockEntity(feed);
+        melter.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
+        level.setBlockAndUpdate(pos.relative(side), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
+        long capacity = reactor.energy().getMaxEnergy();
+        reactor.energy().setEnergy(capacity);
+        reactor.getInventorySlots(null).getFirst().setStack(EnthalpyItems.CRYOTHEUM_DUST.toStack(2));
+        melter.getInventorySlots(null).get(1).setStack(EnthalpyItems.PYROTHEUM_DUST.toStack());
+        melter.energy().setEnergy(10_000);
+        t.runAfterDelay(220, () -> {
+            t.assertTrue(melter.outputTank(0).isEmpty() && reactor.fuelTank().getFluidAmount() == 250
+                    && reactor.burnRemaining() == 0 && reactor.getInventorySlots(null).getFirst().getCount() == 2,
+                    "Pipe lost fluid or full reactor consumed a pair");
+            reactor.energy().setEnergy(capacity - 96);
+            t.runAfterDelay(20, () -> {
+                t.assertTrue(reactor.burnRemaining() == 799 && reactor.fuelTank().getFluidAmount() == 125
+                        && reactor.getInventorySlots(null).getFirst().getCount() == 1 && reactor.energy().getEnergy() == capacity,
+                        "One free tick must start exactly one reaction");
+                t.succeed();
+            });
         });
     }
-
-    @GameTest(template = "phase2")
-    public static void lootTablesDistinguishPlayerKillsFromEnvironmentalKills(GameTestHelper test) {
-        var level = test.getLevel();
-        var at = test.absolutePos(SITE);
-        var player = InnovationEquipmentTest.player(test);
-        try {
-            for (var kind : ElementKind.values()) {
-                var mob = EnthalpyElementals.mob(kind).create(level);
-                var id = ResourceLocation.fromNamespaceAndPath("mekenthalpy", "entities/" + kind.id);
-                var table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
-                var environment = lootParams(level, mob, level.damageSources().generic(), at).create(LootContextParamSets.ENTITY);
-                var credited = lootParams(level, mob, level.damageSources().playerAttack(player), at)
-                        .withParameter(LootContextParams.ATTACKING_ENTITY, player)
-                        .withParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, player)
-                        .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, player)
-                        .create(LootContextParamSets.ENTITY);
-                int playerDrops = 0;
-                var rod = item(kind.id + "_rod");
-                var seeds = RandomSource.create(2057);
-                for (int roll = 0; roll < 32; roll++) {
-                    long seed = seeds.nextLong();
-                    test.assertTrue(table.getRandomItems(environment, seed).isEmpty(), "Environment must not grant a credited rod");
-                    playerDrops += table.getRandomItems(credited, seed).stream()
-                            .filter(stack -> stack.is(rod)).mapToInt(ItemStack::getCount).sum();
-                }
-                test.assertTrue(playerDrops > 0 && playerDrops < 32, "A player kill must have a nontrivial drop chance for " + kind.id);
-            }
-        } finally {
-            level.getServer().getPlayerList().remove(player);
-        }
-        test.succeed();
-    }
-
-    @GameTest(template = "phase2", timeoutTicks = 228)
-    public static void nativeMekCrushersSettleAllThreeRodsAndPowderHasAGameplayUse(GameTestHelper test) {
-        var level = test.getLevel();
-        var recipes = level.getRecipeManager();
-        var kinds = ElementKind.values();
-        var machines = new TileEntityElectricMachine[kinds.length];
-        for (int i = 0; i < kinds.length; i++) {
-            var kind = kinds[i];
-            var pos = SITE.offset(i - 1, 0, 0);
-            test.setBlock(pos, MekanismBlocks.CRUSHER.get());
-            var tile = (TileEntityElectricMachine) level.getBlockEntity(test.absolutePos(pos));
-            machines[i] = tile;
-            tile.getEnergyContainer().setEnergy(tile.getEnergyContainer().getMaxEnergy());
-            tile.getInventorySlots(null).getFirst().setStack(new ItemStack(item(kind.id + "_rod")));
-            var recover = (MetalReclaimingRecipe) recipes.byKey(ResourceLocation.parse("mekenthalpy:elementals/recover_" + kind.id))
-                    .orElseThrow().value();
-            test.assertTrue(recover.byproduct().orElseThrow().chance() == 2500 && recover.result().getCount() == 3,
-                    "The existing machine may recover the accompanying byproduct");
-            var powder = new ItemStack(item(kind.id + "_powder"));
-            var grid = CraftingInput.of(2, 1, List.of(new ItemStack(Items.TNT), powder));
-            var selected = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
-            var charge = switch (kind) {
-                case BASALZ -> Payload.EARTH;
-                case BLITZ -> Payload.LIGHTNING;
-                case BLIZZ -> Payload.ICE;
-            };
-            test.assertTrue(selected.value().assemble(grid, level.registryAccess()).is(EnthalpyExplosives.block(charge).asItem()),
-                    "Every powder must be usable for its own elemental charge");
-        }
-        test.runAfterDelay(209, () -> {
-            for (int i = 0; i < kinds.length; i++) {
-                var slots = machines[i].getInventorySlots(null);
-                var powder = item(kinds[i].id + "_powder");
-                test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), new ItemStack(powder, 3)),
-                        "Actual Mek crushing must consume a rod and deliver exactly three matching powder");
-            }
-            test.succeed();
-        });
-    }
-
-    private static void expectSpawn(GameTestHelper test, String biome, ElementKind kind, int weight, int min, int max) {
-        var entry = test.getLevel().registryAccess().registryOrThrow(Registries.BIOME).get(ResourceLocation.withDefaultNamespace(biome));
-        test.assertTrue(entry.getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().anyMatch(spawn ->
-                spawn.type == EnthalpyElementals.mob(kind) && spawn.getWeight().asInt() == weight
-                        && spawn.minCount == min && spawn.maxCount == max),
-                "The live biome must contain the configured elemental spawn group for " + biome);
-    }
-
-    private static LootParams.Builder lootParams(ServerLevel level, ElementalMob mob, DamageSource source, BlockPos position) {
-        return new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, mob)
-                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(position))
-                .withParameter(LootContextParams.DAMAGE_SOURCE, source);
-    }
-
-    private static boolean close(double left, double right) {
-        return Math.abs(left - right) < .0001;
-    }
-
-    private static Item item(String id) {
-        return registered("mekenthalpy:" + id);
-    }
-
-    private static Item registered(String id) {
-        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElseThrow();
-    }
-
-    private static ElementalMob elemental(ServerLevel level, ElementKind kind, BlockPos at) {
-        var entity = EnthalpyElementals.mob(kind).create(level);
-        entity.setPos(Vec3.atBottomCenterOf(at));
-        entity.setPersistenceRequired();
-        level.addFreshEntity(entity);
-        return entity;
-    }
-
-    private static Husk husk(ServerLevel level, BlockPos at) {
-        var entity = EntityType.HUSK.create(level);
-        entity.setPos(Vec3.atBottomCenterOf(at));
-        entity.setNoAi(true);
-        entity.setPersistenceRequired();
-        entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(240);
-        entity.setHealth(240);
-        level.addFreshEntity(entity);
-        return entity;
-    }
-
-    private static BlockPos arena(GameTestHelper test) {
-        var anchor = test.absolutePos(SITE.above(5));
-        // Keep the short projectile tests and all three stationary targets in the same ticking chunk.
-        var center = new BlockPos((anchor.getX() & ~15) + 7, anchor.getY(), (anchor.getZ() & ~15) + 4);
-        var level = test.getLevel();
-        for (int x = (center.getX() - 16) >> 4; x <= ((center.getX() + 22) >> 4); x++) {
-            for (int z = (center.getZ() - 7) >> 4; z <= ((center.getZ() + 10) >> 4); z++) {
-                level.setChunkForced(x, z, true);
-            }
-        }
-        for (var pos : BlockPos.betweenClosed(center.offset(-16, -1, -7), center.offset(22, -1, 10))) {
-            level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
-        return center;
-    }
-
 }

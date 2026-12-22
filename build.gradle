@@ -95,7 +95,8 @@ repositories {
 
 dependencies {
     compileOnly "mekanism:Mekanism:${mekanism_artifact_version}"
-    runtimeOnly "mekanism:Mekanism:${mekanism_artifact_version}"
+    // Exercise an older supported runtime with the same compiled mod and metadata.
+    runtimeOnly "mekanism:Mekanism:${providers.gradleProperty('mekanism_runtime_version').getOrElse(mekanism_artifact_version)}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_api_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
     compileOnly("com.almostreliable.mods:almostunified-neoforge:${almost_unified_version}:api") { transitive = false }
@@ -210,8 +211,43 @@ tasks.register('checkItemTagNames') {
     }
 }
 
+tasks.register('checkEnthalpyDistribution') {
+    group = 'verification'
+    description = 'Checks the assembled mod for foreign assets, development classes and missing elemental resources.'
+    def archive = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file(archive)
+    doLast {
+        new java.util.zip.ZipFile(archive.get().asFile).withCloseable { zip ->
+            def names = zip.entries().collect { it.name } as Set
+            def unexpected = names.findAll { it.startsWith('assets/thermal/') || it.startsWith('assets/cofh_core/') ||
+                    it.startsWith('dev/mekenthalpy/tests/') || it.startsWith('dev/qa/') ||
+                    (it.endsWith('.class') && !it.startsWith('dev/mekenthalpy/')) || it.endsWith('.jar') }
+            if (unexpected) throw new GradleException("Review bundled code and assets: $unexpected")
+            def required = ['LICENSE', 'META-INF/neoforge.mods.toml']
+            def items = ['thermal_mediator', 'reactant_dynamo']
+            ['pyrotheum', 'cryotheum', 'aerotheum', 'petrotheum'].each { id ->
+                items.add(id + '_dust')
+                required.add("assets/mekenthalpy/models/item/${id}_bucket.json".toString())
+            }
+            ['elemental_catalyzer', 'cogeneration', 'pyro_concentrator', 'tectonic_initiator',
+             'isentropic_reservoir', 'closed_loop_cooling'].each { id ->
+                items.add(id + '_augment')
+                required.add("data/mekenthalpy/mekenthalpy/augments/${id}_augment.json".toString())
+            }
+            items.each { id ->
+                required.add("assets/mekenthalpy/models/item/${id}.json".toString())
+                required.add("data/mekenthalpy/recipe/${id}.json".toString())
+            }
+            def missing = required.findAll { !names.contains(it) }
+            if (missing) throw new GradleException("Missing distribution entries: $missing")
+            def metadata = zip.getInputStream(zip.getEntry('META-INF/neoforge.mods.toml')).getText('UTF-8')
+            if (!metadata.contains('unofficial')) throw new GradleException('Check unofficial status in mod description.')
+        }
+    }
+}
+
 tasks.named('check') {
-    dependsOn('checkItemTagNames')
+    dependsOn('checkItemTagNames', 'checkEnthalpyDistribution')
 }
 
 tasks.register('packAuthoringExample', Zip) {

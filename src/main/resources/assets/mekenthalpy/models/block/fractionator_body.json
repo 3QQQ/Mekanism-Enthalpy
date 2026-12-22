@@ -1,9 +1,6 @@
 {
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
-  "display": {
-    "gui": { "rotation": [26, 146, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625] }
-  },
   "textures": {
     "front": "mekenthalpy:block/machine/fractionator",
     "particle": "#side",

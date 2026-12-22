@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekenthalpy:item/capture_capsule",
+    "layer1": "mekenthalpy:item/capsule_mark/creeper"
+  }
+}

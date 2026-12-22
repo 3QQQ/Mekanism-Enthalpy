@@ -12,16 +12,17 @@ final class ProcessingRounds {
     private int limit = 1;
     private ResourceLocation recipe;
 
-    static long process(ToLongFunction<ProcessingRounds> advance) {
+    static long process(EnthalpyConfigurableTile host, ToLongFunction<ProcessingRounds> advance) {
         var rounds = new ProcessingRounds();
         long energy = 0;
-        for (; rounds.round < rounds.limit; rounds.round++) {
+        for (; rounds.round < rounds.limit && rounds.round < host.roundLimit(); rounds.round++) {
             long paid = advance.applyAsLong(rounds);
             if (paid == 0) {
                 break;
             }
             energy += paid;
         }
+        host.recordRounds(rounds.round);
         return energy;
     }
 
@@ -36,13 +37,15 @@ final class ProcessingRounds {
         return duration == 1 && progress == 0 && match.equals(recipe);
     }
 
-    static void shared(int limit, LongSupplier used, Runnable advance) {
-        for (int round = 0; round < limit; round++) {
+    static void shared(EnthalpyConfigurableTile host, int limit, LongSupplier used, Runnable advance) {
+        int round = 0;
+        for (; round < Math.min(limit, host.roundLimit()); round++) {
             long before = used.getAsLong();
             advance.run();
             if (used.getAsLong() == before) {
                 break;
             }
         }
+        host.recordRounds(round);
     }
 }

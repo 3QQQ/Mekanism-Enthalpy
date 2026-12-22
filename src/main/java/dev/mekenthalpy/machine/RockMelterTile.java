@@ -133,6 +133,13 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         if (outputContainer != null) {
             outputContainer.transferContainer();
         }
+        energyUsed = 0;
+        processWithCooling(this::processWork, () -> energyUsed);
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void processWork() {
         var level = (ServerLevel) getLevel();
         var indexed = RECIPES.entries(level);
         if (isSorting()) {
@@ -142,14 +149,11 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         }
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
-        energyUsed = 0;
         for (int offset = 0; offset < lineCount(); offset++) {
             var line = lines.get((firstLine + offset) % lineCount());
-            energyUsed += ProcessingRounds.process(rounds -> process(level, line, indexed, stats, enabled, rounds));
+            energyUsed += ProcessingRounds.process(this, rounds -> process(level, line, indexed, stats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
-        setActive(energyUsed > 0);
-        return sendUpdate;
     }
 
     private long process(ServerLevel level, Line line, List<MachineRecipeIndex.Entry<RockMeltingRecipe>> indexed,

@@ -13,6 +13,10 @@ import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.integration.mekanism.NativeTankCapacity;
+import dev.mekenthalpy.machine.CombustionDynamoBlocks;
+import dev.mekenthalpy.machine.CombustionDynamoTile;
+import dev.mekenthalpy.machine.InductionReclaimerTile;
+import dev.mekenthalpy.recipe.ElementalRecipe;
 import dev.mekenthalpy.item.AugmentableEquipment;
 import dev.mekenthalpy.item.HardenableEquipment;
 import dev.mekenthalpy.item.EnthalpyItems;
@@ -987,6 +991,62 @@ public final class MachineUpgrades {
         return component == null ? 1 : component.processingRateMultiplier().doubleValue();
     }
 
+    public static boolean hasElementalMode(BlockEntity host, Stats stats, ElementalRecipe.Kind kind) {
+        if (stats.activeAugmentMask() == 0) return false;
+        var expected = switch (kind) {
+            case REACTION -> UpgradeRules.Specialization.ELEMENTAL_CATALYZER;
+            case SMELTING -> UpgradeRules.Specialization.PYRO_CONCENTRATOR;
+            case MILLING -> UpgradeRules.Specialization.TECTONIC_INITIATOR;
+            case ISENTROPIC -> UpgradeRules.Specialization.ISENTROPIC_RESERVOIR;
+            case CLOSED_LOOP -> UpgradeRules.Specialization.CLOSED_LOOP_COOLING;
+            case MEDIATION -> null;
+        };
+        return expected != null && hasActive(host, stats, expected);
+    }
+
+    public static boolean boiler(BlockEntity host, Stats stats) {
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.BOILER);
+    }
+
+    public static boolean turbine(BlockEntity host, Stats stats) {
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.TURBINE);
+    }
+
+    public static boolean resin(BlockEntity host) {
+        var stats = stats(host);
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.RESIN);
+    }
+
+    public static boolean reflux(BlockEntity host, Stats stats) {
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.REFLUX);
+    }
+
+    public static boolean reconstructing(BlockEntity host, Stats stats) {
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.RECONSTRUCTION);
+    }
+
+    public static boolean wirelessCharging(BlockEntity host, Stats stats) {
+        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.WIRELESS_CHARGING);
+    }
+
+    public static boolean processesCreatures(BlockEntity host, Stats stats) {
+        return hasActive(host, stats, UpgradeRules.Specialization.CREATURE_PROCESSING);
+    }
+
+    public static boolean cogenerating(BlockEntity host, Stats stats) {
+        return hasActive(host, stats, UpgradeRules.Specialization.COGENERATION);
+    }
+
+    private static boolean hasActive(BlockEntity host, Stats stats, UpgradeRules.Specialization expected) {
+        var rules = rules(host);
+        for (var socket : state(host).augments()) {
+            if ((stats.activeAugmentMask() & 1 << socket.index()) == 0) continue;
+            var rule = rules.augments().get(itemId(socket.stack()));
+            if (rule != null && rule.specialization().orElse(null) == expected) return true;
+        }
+        return false;
+    }
+
     public static ItemStack activeResonator(BlockEntity host, Stats stats) {
         for (var socket : state(host).augments()) {
             if ((stats.activeAugmentMask() & 1 << socket.index()) != 0
@@ -1086,6 +1146,18 @@ public final class MachineUpgrades {
             case GENERATOR_OUTPUT -> host instanceof GeneratorHost || host instanceof NativeGenerator.OutputLimit;
             case GENERATOR_THROTTLE -> host instanceof GeneratorHost || host instanceof NativeGenerator.Renewable;
             case GENERATOR_FUEL_RECOVERY -> host instanceof GeneratorHost || host instanceof NativeGenerator.BioFuel;
+            case BOILER -> host instanceof CombustionDynamoTile dynamo && dynamo.variant().supportsSteam();
+            case TURBINE -> host instanceof CombustionDynamoTile dynamo && dynamo.variant() == CombustionDynamoBlocks.Variant.STEAM;
+            case RESIN -> MekanismMachineSupport.isNativeSawing(host);
+            case REFLUX -> host instanceof dev.mekenthalpy.machine.FractionatorTile;
+            case RECONSTRUCTION, WIRELESS_CHARGING -> host instanceof dev.mekenthalpy.machine.WorkbenchTile bench && !bench.tinker();
+            case CREATURE_PROCESSING -> host instanceof dev.mekenthalpy.machine.SolidProcessorTile tile
+                  && tile.variant().kind() == dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind.CENTRIFUGING;
+            case COGENERATION, ELEMENTAL_CATALYZER -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.REACTANT;
+            case ISENTROPIC_RESERVOIR -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.LAVA;
+            case CLOSED_LOOP_COOLING -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.LIQUID;
+            case TECTONIC_INITIATOR -> host instanceof InductionReclaimerTile tile && tile.elementKind() == ElementalRecipe.Kind.MILLING;
+            case PYRO_CONCENTRATOR -> host instanceof InductionReclaimerTile tile && tile.elementKind() == ElementalRecipe.Kind.SMELTING;
             case GENERATOR_REACTION_CHAMBER -> host instanceof GeneratorHost;
             case GAS_BURN_RATE -> host instanceof NativeGenerator.Gas;
             case GENERATOR_EFFICIENCY -> host instanceof NativeGenerator.Gas || host instanceof NativeGenerator.ThermalConversion

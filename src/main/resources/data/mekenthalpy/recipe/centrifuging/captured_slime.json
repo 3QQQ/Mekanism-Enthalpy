@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "mekenthalpy:captured_slime",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:slime_ball",
+    "count": 1
+  },
+  "secondary": {
+    "id": "mekenthalpy:capture_capsule",
+    "count": 1
+  },
+  "liquid": {
+    "id": "mekenthalpy:experience",
+    "amount": 20
+  },
+  "ticks": 120,
+  "energy_per_tick": 120
+}

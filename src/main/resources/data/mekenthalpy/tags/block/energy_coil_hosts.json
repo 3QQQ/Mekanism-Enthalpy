@@ -121,6 +121,11 @@
     "mekenthalpy:ultimate_pyrolyzing_factory",
     "mekenthalpy:ultimate_rock_melting_factory",
     "mekenthalpy:ultimate_wet_sieving_factory",
-    "mekenthalpy:wet_sieve"
+    "mekenthalpy:wet_sieve",
+    "mekenthalpy:autonomous_activator",
+    "mekenthalpy:terrain_breaker",
+    "mekenthalpy:creature_encapsulator",
+    "mekenthalpy:arcane_ensorcellator",
+    "mekenthalpy:fluid_fabricator"
   ]
 }

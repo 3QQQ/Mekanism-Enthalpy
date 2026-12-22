@@ -5,8 +5,8 @@
 | 官方模块 | 应覆盖的玩法 | 当前工作 |
 | --- | --- | --- |
 | Thermal Foundation | 矿物与世界资源、金属与合金、加工零件、流体、基础设备和便携容器 | 矿物、合金、工程装备、橡胶木、油砂、三种元素生物、工业流体、流体球、岩棉、储物袋和红图已接入。锡、铅、青铜、钢和硫粉复用 Mekanism。基础设备与两种工作台的验收列在下表。 [矿物与合金](thermal-foundation-materials.md) · [工程装备](thermal-engineering-charges.md) · [橡胶木与油砂](thermal-organic-resources.md) · [元素生物](thermal-elementals.md) · [工业流体与流体球](thermal-portable-fluids.md) · [储物袋与岩棉](thermal-satchel.md) · [红图与配置](thermal-redprint.md) |
-| Thermal Expansion | 冶炼、粉碎、锯切、压制、离心、精炼、熔融、冷却、结晶、热解、灌注、酿造、自动合成，以及各类发电机、储存和机器增幅 | 七类发电机、分区储存及下表加工闭环已接入。五档整体组件、四类作用域及组合规则、工厂储能、四种发电专精、循环加工、副产物溢出和富集、加工液罐与 MEK 原生化学品扩容已验收。 [整体组件等级](integral-component-tiers.md) · [作用域](augment-scopes.md) · [加工增幅](processing-augments.md) · [加工液罐](processing-fluid-capacity.md) · [化学品扩容](native-chemical-capacity.md) |
-| Thermal Dynamics | 能源和流体传输、限流、过滤、主动抽取、物流缓冲、定量供料与补货 | MEK 原生管网承载基础传输。已验收电能限流、过滤方向及红石旁通、普通伺服积攒抽取和涡轮伺服单样品调速。分区储料柜已验收共用与逐槽定量、两种匹配、双路物流、多材料齐套放行及重启续存。 [管线设备验收](thermal-dynamics.md) · [补货与整批放行](buffer-replenishment.md) |
+| Thermal Expansion | 冶炼、粉碎、锯切、压制、离心、精炼、熔融、冷却、结晶、热解、灌注、酿造、自动合成，以及各类发电机、储存和机器增幅 | 八类发电机（含反应能源炉）、热力调节器、分区储存及下表加工闭环已接入。五档整体组件、四类作用域及组合规则、工厂储能、四种发电专精、循环加工、副产物溢出和富集、加工液罐与 MEK 原生化学品扩容已验收。 [整体组件等级](integral-component-tiers.md) · [作用域](augment-scopes.md) · [加工增幅](processing-augments.md) · [加工液罐](processing-fluid-capacity.md) · [化学品扩容](native-chemical-capacity.md) |
+| Thermal Dynamics | 能源和流体传输、限流、过滤、主动抽取、物流缓冲、定量供料与补货 | 已接入三路基础管、信素复合管、管口附件、按缺口补货和优先分流。[管道指南](ducts.md)。保留 MEK 管网和独立设备。已验收电能限流、过滤方向及红石旁通、普通伺服积攒抽取和涡轮伺服单样品调速。分区储料柜已验收共用与逐槽定量、两种匹配、双路物流、多材料齐套放行及重启续存。 [管线设备验收](thermal-dynamics.md) · [补货与整批放行](buffer-replenishment.md) |
 | Thermal Cultivation | 作物、菌菇、霜冻西瓜、餐食、压缩储存、营养土及洒水壶 | 发行包农业内容已接入 MKE。田间栽培、培育、离心、烹饪与包装共用现有设施。 [农业内容与验收](thermal-cultivation.md) |
 | Thermal Innovation | 充能工具、储液和便携器具、范围工具及对应的升级与操作规则 | 七种发行器具均已接入，五档整体组件可带货换装。充能使用 MEK 能量立方和充能工作台，储液兼容 MEK 储液罐。已验收增幅装卸、主动吸取、充电范围与暂停存档、药剂扩容、炼金结算及 Curios 佩戴联动。 [器具说明](thermal-innovation.md) · [工作台](thermal-workbenches.md) |
 | Thermal Locomotion | 轨道、矿车、装卸、铁路自动化及爆炸矿车 | 11 种轨道、3 种运输与乘坐矿车、MEK 装卸和红石发车已接入。能源与储液矿车已验收五档整体组件、车载容器、增幅与货物迁移。10 种爆炸矿车沿用原生发射器及激活轨，可保存引线。 [铁路运输](thermal-locomotion.md) · [爆炸矿车](thermal-engineering-charges.md) |
@@ -536,3 +536,21 @@ Forgebound 联合测试里的余量重熔经实际 MEK 管道回铸成功。锡�
 单机与面板复验覆盖 13 种加工机、7 种能源炉、终极感应工厂、MEK 电力熔炼炉、高级熔炼工厂和基础能量立方。1240×720 和 640×480 各 24 个界面。对 18 次组件窗口检查槽位位置、适用列表与返回按钮，其中 16 次实际取出并重装首个增幅。原版 MEK 的主界面由其自行布置，检查重点为附加页签和窗口。新旧机器槽位顺序一致。工厂四档 52 个型号的布局沿用此前的双尺寸验收。
 
 正式规则组增加了 [石头熔融与回收发电](phase-5-rock-melter.md#012-候选版的可再生石头检查) 检查。带 Mekanism Tweaks 和 Big Stacks 的环境中，16 个速度升级配四个放大器时实测一刻 39 批，每批 14,641 J。24 个速度升级时允许 393 批，本次受输入限制实际结算 128 批，每批 73,205 J。
+
+## 0.2.0 自动化设备与加工
+
+- 新增自动执行器、方块破坏机、生物捕捉器、奥术附魔机及流体合成机。使用现有 MEK 配置、能源、升级和 GUI 框架。离心分离机及对应工厂通过生物分离装置处理捕捉球。
+- 参见[自动化指南](industrial-automation.md)。默认 10 种生物和 12 条定向附魔配方。运行专项使用 `gradlew.bat -PmachineChecks=automation build runPhase2GameTestServer`，历史平衡回归使用 `gradlew.bat build runPhase2GameTestServer`，分开运行。
+- 未覆盖第三方领地模组组合、全部第三方合成配方与整服强制重启。流体合成机只处理普通有序和无序公式。
+
+## 0.2.0 维修与交通
+
+已接入能量灌注机的两种互斥专精、六种功能板、功能板连接器、站点与两种运输管。[使用说明与限制](mobility.md)。专项命令为 `gradlew.bat -PmachineChecks=transit build runPhase2GameTestServer`，基础回归另运行 `gradlew.bat build runPhase2GameTestServer`。
+
+## 0.2.0 蒸汽与材料转换
+
+新增蒸汽能源炉、四种加工专精、五件便携工具，以及当时的材料词典和自动转换机。0.2.0-rc.11 移除词典和转换机，采用原生标签转换器。[使用说明](steam-and-materials.md)。专项命令为 `gradlew.bat -PmachineChecks=industry build runPhase2GameTestServer`，历史平衡回归独立执行。
+
+## 0.2.0-rc.8 清单复核
+
+[历史玩法、修复和剩余范围](legacy-expansion-audit.md)。新增凛冰能量管、红石继电器、照明和流体矿物矿脉。

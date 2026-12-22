@@ -29,6 +29,9 @@
     "mekenthalpy:fluid_transposer",
     "mekenthalpy:fractionator",
     "mekenthalpy:lava_dynamo",
+    "mekenthalpy:steam_dynamo",
+    "mekenthalpy:combustion_dynamo",
+    "mekenthalpy:food_dynamo",
     "mekenthalpy:liquid_fuel_dynamo",
     "mekenthalpy:organic_infuser",
     "mekenthalpy:potion_brewer",
@@ -40,6 +43,20 @@
     "mekenthalpy:ultimate_fractionating_factory",
     "mekenthalpy:ultimate_organic_infusing_factory",
     "mekenthalpy:ultimate_wet_sieving_factory",
-    "mekenthalpy:wet_sieve"
+    "mekenthalpy:wet_sieve",
+    "mekenthalpy:reactant_dynamo",
+    "mekenthalpy:thermal_mediator",
+    "mekenthalpy:induction_reclaimer",
+    "mekenthalpy:basic_metal_reclaiming_factory",
+    "mekenthalpy:advanced_metal_reclaiming_factory",
+    "mekenthalpy:elite_metal_reclaiming_factory",
+    "mekenthalpy:ultimate_metal_reclaiming_factory",
+    "mekenthalpy:pulverizer",
+    "mekenthalpy:basic_pulverizing_factory",
+    "mekenthalpy:advanced_pulverizing_factory",
+    "mekenthalpy:elite_pulverizing_factory",
+    "mekenthalpy:ultimate_pulverizing_factory",
+    "mekenthalpy:arcane_ensorcellator",
+    "mekenthalpy:fluid_fabricator"
   ]
 }

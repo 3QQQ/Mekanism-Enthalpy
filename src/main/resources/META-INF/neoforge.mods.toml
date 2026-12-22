@@ -9,7 +9,7 @@ displayName = "Mekanism: Enthalpy"
 enumExtensions = "META-INF/enumextensions.json"
 description = '''
 通用机械：焓能学
-An independent industrial content add-on for Mekanism.
+An independent, unofficial Mekanism expansion inspired by the Thermal Series.
 '''
 
 [[mixins]]

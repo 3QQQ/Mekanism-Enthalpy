@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/creature_encapsulator",
+  "textures": {
+    "front": "mekenthalpy:block/machine/creature_encapsulator_active"
+  }
+}

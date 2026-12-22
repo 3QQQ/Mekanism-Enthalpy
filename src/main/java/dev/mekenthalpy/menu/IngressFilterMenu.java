@@ -112,6 +112,11 @@ public final class IngressFilterMenu extends AbstractContainerMenu {
                 (expected, preset) -> cart.editInstalledFilter(player, expected, preset)));
     }
 
+    public static boolean openDuct(ServerPlayer player, dev.mekenthalpy.duct.DuctTile tile) {
+        return openInstalled(player, new InstalledSource(tile::canConfigure, tile::filterPart,
+              (expected, preset) -> tile.editFilter(player, expected, preset)));
+    }
+
     private static boolean openInstalled(ServerPlayer player, InstalledSource source) {
         if (!source.access().test(player)) {
             return false;

@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/terrain_breaker",
+  "textures": {
+    "front": "mekenthalpy:block/machine/terrain_breaker_active"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:arcane_infusing",
+  "reagent": {
+    "item": "minecraft:iron_ingot",
+    "count": 12
+  },
+  "experience": 50,
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "minecraft:protection": 3
+        }
+      }
+    }
+  },
+  "ticks": 150,
+  "energy_per_tick": 720
+}

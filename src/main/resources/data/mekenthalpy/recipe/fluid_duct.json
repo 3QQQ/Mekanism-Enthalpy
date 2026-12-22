@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "IPI",
+    " G "
+  ],
+  "key": {
+    "P": {
+      "item": "mekanism:basic_mechanical_pipe"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "I": {
+      "item": "mekenthalpy:invar_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:fluid_duct",
+    "count": 6
+  }
+}

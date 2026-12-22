@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:arcane_infusing",
+  "reagent": {
+    "item": "minecraft:diamond",
+    "count": 3
+  },
+  "experience": 90,
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "minecraft:fortune": 2
+        }
+      }
+    }
+  },
+  "ticks": 190,
+  "energy_per_tick": 720
+}

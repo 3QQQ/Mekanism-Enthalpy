@@ -32,3 +32,7 @@ Minecraft 1.21.1 NeoForge，使用 Mekanism 通用线缆、机械管道和物流
 - 中文客户端连接打包构件独立服，实测加号、分页、主动抽取和过滤方向。使用第 5 页显示第 15 格的岩浆样品。独立服重启后，读回客户端修改的配置、原来的 17,025 J 和 627 mB 水。隔离存档正常保存退出。
 - `alpha.102` 构建和 329 项必需 GameTest 通过。普通伺服在红石暂停期间保持额度，空闲至 1,000 mB 后由两个入口共用脉冲，实际 MEK 管道合计送出 1,300 mB。区块读取和拆装会读取原有额度，配置复制只读取样品。涡轮伺服在 2,200 mB/t 下送出完整的 6,600 mB 岩浆。过滤阀在旁通状态下保持 60 mB/t 进液和 20 mB/t 出液，红石切换后原有 60 mB 完整送达。
 - 中文客户端读到普通伺服的 1,000 mB 额度。涡轮型通过界面改为允许水并设为 2,200 mB/t，玩家手上的水桶完整保留。独立服的源罐排空，目标罐收到 4,500 mB 水。记录见 `run/chemical-capacity-qa/gametest-alpha102-servos-verified.log`、`client-alpha102-servos.log` 和 `server-alpha102-servos.log`。截图位于 `servo-client/screenshots/`。
+
+## 焓能学管道
+
+开发版新增三路独立管道和管口功能件，接入 MEK 能源及 NeoForge 能力。见[使用方法与边界](ducts.md)。

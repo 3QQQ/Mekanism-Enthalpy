@@ -2,6 +2,13 @@
 def profile = providers.gradleProperty('machineChecks').get()
 def groups = [
         generators: ['mekanismgenerators'],
+        magic: ['mekanism_magic', 'naturesaura', 'patchouli'],
+        customMachines: ['mekanismcustommachines', 'kubejs', 'rhino'],
+        empowered: ['mekanism_empowered', 'mekanism_empowered_core', 'kotlinforforge'],
+        tweaks: ['mekanismtweaks'],
+        unleashed: ['mekanism_unleashed'],
+        overclock: ['mekoverclock', 'parallelapi', 'fluxnetworks_ultimate_addon', 'fluxnetworks'],
+        stackProcessor: ['mekanismstackprocessor'],
         extended: ['mekanism_extras', 'evolvedmekanism', 'igleelib', 'mekmm', 'mekanismadvancedgenerators', 'mekanismgizmo',
                    'compactmekanismmachines', 'compactmekanismmachinesplus', 'compactfusionhepheastusedition', 'bfr'],
         extras: ['mekanism_extras'],
@@ -15,6 +22,12 @@ def groups = [
         reload: ['alltheores', 'almostunified', 'mekanism_extras', 'forgebound', 'forgebound_metallurgy', 'productivemetalworks']
 ]
 def suites = [
+        elements: [namespace: 'mekenthalpyelementsqa', groups: []],
+        ducts: [namespace: 'mekenthalpyductqa', groups: []],
+        automation: [namespace: 'mekenthalpyautomationqa', groups: []],
+        transit: [namespace: 'mekenthalpytransitqa', groups: []],
+        industry: [namespace: 'mekenthalpyindustryqa', groups: []],
+        legacyExpansion: [namespace: 'mekenthalpyelementsqa,mekenthalpyductqa,mekenthalpyautomationqa,mekenthalpytransitqa,mekenthalpyindustryqa', groups: []],
         generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
         organic: [namespace: 'mekenthalpycropqa', groups: ['organic']],
         organicPlus: [namespace: 'mekenthalpycropqa', groups: ['organic', 'organicPlus']],
@@ -25,6 +38,13 @@ def suites = [
         extended: [namespace: 'mekenthalpypowerqa', groups: ['generators', 'extended']],
         ejection: [namespace: 'mekenthalpyejectqa', groups: ['ejection'], excluded: groups.storage],
         storage: [namespace: 'mekenthalpyejectqa', groups: ['ejection', 'storage']],
+        magic: [namespace: 'mekenthalpyaddonqa', groups: ['magic', 'storage', 'customMachines']],
+        empowered: [namespace: 'mekenthalpyboostqa,mekenthalpycoverageqa,mekenthalpyspeedqa', groups: ['empowered']],
+        tweaks: [namespace: 'mekenthalpyspeedqa', groups: ['tweaks']],
+        unleashed: [namespace: 'mekenthalpyspeedqa', groups: ['unleashed']],
+        overclock: [namespace: 'mekenthalpyspeedqa', groups: ['overclock']],
+        stackProcessor: [namespace: 'mekenthalpyspeedqa', groups: ['stackProcessor']],
+        stress: [namespace: 'mekenthalpyejectqa,mekenthalpystressqa', groups: ['ejection', 'storage']],
         reload: [namespace: 'mekenthalpyreloadqa', groups: ['generators', 'reload']]
 ]
 def suite = suites[profile]
@@ -69,7 +89,17 @@ tasks.named('runPhase2GameTestServer') { task ->
         }
     }
 }
-if (profile in ['organic', 'organicPlus']) {
+if (profile in ['elements', 'ducts', 'automation', 'transit', 'industry', 'legacyExpansion', 'stress']) {
+    tasks.named('processGameTestResources', ProcessResources) {
+        for (String namespace : suite.namespace.split(',')) {
+            if (!file("src/gameTest/resources/data/${namespace}/structure/phase2.nbt").exists()) {
+                from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
+                    into "data/${namespace}/structure"
+                }
+            }
+        }
+    }
+} else if (profile in ['organic', 'organicPlus']) {
     tasks.named('processGameTestResources', ProcessResources) {
         from('src/gameTest/resources/data/mekenthalpytest/structure/phase2.nbt') {
             into 'data/mekenthalpycropqa/structure'
@@ -110,6 +140,17 @@ if (profile == 'reload') {
             if (!config.exists()) {
                 config.parentFile.mkdirs()
                 config.setText('globalMaxStack = 1024\nonlyIncrease = true\n', 'UTF-8')
+            }
+        }
+    }
+}
+
+if (profile == 'magic') {
+    tasks.named('runPhase2GameTestServer') { task ->
+        doFirst {
+            copy {
+                from('src/gameTest/fixtures/custom-machines/kubejs')
+                into new File(task.gameDirectory.get().asFile, 'kubejs')
             }
         }
     }

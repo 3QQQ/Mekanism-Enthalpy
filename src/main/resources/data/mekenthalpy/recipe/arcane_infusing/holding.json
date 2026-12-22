@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:arcane_infusing",
+  "reagent": {
+    "item": "mekenthalpy:invar_gear",
+    "count": 2
+  },
+  "experience": 60,
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "mekenthalpy:holding": 2
+        }
+      }
+    }
+  },
+  "ticks": 160,
+  "energy_per_tick": 720
+}

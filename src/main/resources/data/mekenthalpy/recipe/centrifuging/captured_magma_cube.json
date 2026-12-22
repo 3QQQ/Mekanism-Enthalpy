@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:centrifuging",
+  "input": {
+    "item": "mekenthalpy:captured_magma_cube",
+    "count": 1
+  },
+  "primary": {
+    "id": "minecraft:magma_cream",
+    "count": 1
+  },
+  "secondary": {
+    "id": "mekenthalpy:capture_capsule",
+    "count": 1
+  },
+  "liquid": {
+    "id": "mekenthalpy:experience",
+    "amount": 40
+  },
+  "ticks": 120,
+  "energy_per_tick": 120
+}

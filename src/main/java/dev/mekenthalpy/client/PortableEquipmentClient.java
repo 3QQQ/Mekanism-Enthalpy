@@ -1,6 +1,10 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.transit.IndustrialLighting;
+import dev.mekenthalpy.transit.Transit;
+import dev.mekenthalpy.item.innovation.IndustrialTool;
+import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.portable.ExperienceCrystalItem;
@@ -26,6 +30,16 @@ public final class PortableEquipmentClient {
     @SubscribeEvent
     public static void models(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            var lampAppearance = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "lamp_appearance");
+            for (var lamp : java.util.List.of(IndustrialLighting.ILLUMINATOR, IndustrialLighting.LUMIUM)) {
+                ItemProperties.register(lamp.asItem(), lampAppearance, (stack, level, holder, seed) -> IndustrialLighting.itemAppearance(stack));
+            }
+            var fluidLevel = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "field_fluid_level");
+            for (var tool : java.util.List.of(InnovationItems.PUMP, InnovationItems.SPONGE)) {
+                ItemProperties.register(tool.get(), fluidLevel, (stack, level, holder, seed) -> IndustrialTool.fillForModel(stack));
+            }
+            ItemProperties.register(Transit.LINK.get(), ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "plate_recorded"),
+                  (stack, level, holder, seed) -> Transit.hasRecordedTarget(stack) ? 1 : 0);
             ItemProperties.register(PortableEquipment.REDPRINT.get(),
                     ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "redprint_recorded"),
                     (stack, level, holder, seed) -> PortableEquipment.REDPRINT.get().hasData(stack) ? 1 : 0);

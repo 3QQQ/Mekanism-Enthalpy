@@ -281,6 +281,19 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         REMOTE_EFFICIENCY("remote_efficiency"),
         PARALLEL_MINING("parallel_mining"),
         VEIN_CONSERVATION("vein_conservation"),
+        BOILER("boiler_conversion"),
+        TURBINE("turbine_conversion"),
+        RESIN("resin_funnel"),
+        REFLUX("reflux_column"),
+        RECONSTRUCTION("reconstruction"),
+        WIRELESS_CHARGING("wireless_charging"),
+        CREATURE_PROCESSING("creature_processing"),
+        COGENERATION("cogeneration"),
+        ELEMENTAL_CATALYZER("elemental_catalyzer"),
+        PYRO_CONCENTRATOR("pyro_concentrator"),
+        TECTONIC_INITIATOR("tectonic_initiator"),
+        ISENTROPIC_RESERVOIR("isentropic_reservoir"),
+        CLOSED_LOOP_COOLING("closed_loop_cooling"),
         MULTI_SOURCE("multi_source");
 
         private static final Codec<Specialization> CODEC = StringRepresentable.fromEnum(Specialization::values);

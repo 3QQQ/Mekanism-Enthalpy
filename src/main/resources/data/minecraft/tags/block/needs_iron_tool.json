@@ -98,6 +98,8 @@
     "mekenthalpy:deepslate_sapphire_ore",
     "mekenthalpy:ruby_block",
     "mekenthalpy:sapphire_block",
-    "mekenthalpy:rose_gold_block"
+    "mekenthalpy:rose_gold_block",
+    "mekenthalpy:reactant_dynamo",
+    "mekenthalpy:thermal_mediator"
   ]
 }

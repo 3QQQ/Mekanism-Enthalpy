@@ -146,6 +146,13 @@ public final class FluidTransposerTile extends ExperienceProducerTile
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
+        energyUsed = 0;
+        processWithCooling(this::processWork, () -> energyUsed);
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void processWork() {
         var indexed = RECIPES.entries((ServerLevel) getLevel());
         if (isSorting()) {
             var idle = lines.stream().filter(line -> line.progress == 0 && !line.inputItem.sealed()).toList();
@@ -158,14 +165,11 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         }
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
-        energyUsed = 0;
         for (int i = 0; i < lineCount(); i++) {
             var line = lines.get((firstLine + i) % lineCount());
-            energyUsed += ProcessingRounds.process(rounds -> process(line, indexed, stats, enabled, rounds));
+            energyUsed += ProcessingRounds.process(this, rounds -> process(line, indexed, stats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
-        setActive(energyUsed > 0);
-        return sendUpdate;
     }
 
     private long process(Line line, List<MachineRecipeIndex.Entry<FluidTransposingRecipe>> indexed, MachineUpgrades.Stats stats,

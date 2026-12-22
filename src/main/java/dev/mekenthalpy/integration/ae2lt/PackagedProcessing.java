@@ -83,7 +83,12 @@ public final class PackagedProcessing implements MultiblockAdapter {
     public boolean recognizesMain(ServerLevel level, BlockPos pos, BlockEntity tile) {
         return tile instanceof SolidProcessorTile || tile instanceof InductionReclaimerTile || tile instanceof OrganicInfuserTile
                 || tile instanceof RockMelterTile || tile instanceof ColdFormerTile || tile instanceof WetSieveTile
-                || tile instanceof FluidTransposerTile || tile instanceof FractionatorTile;
+                || tile instanceof FluidTransposerTile || tile instanceof FractionatorTile
+                || tile instanceof dev.mekenthalpy.machine.AutomationTile automation
+                    && switch (automation.variant()) {
+                        case ARCANE, FABRICATOR -> true;
+                        default -> false;
+                    };
     }
 
     @Override

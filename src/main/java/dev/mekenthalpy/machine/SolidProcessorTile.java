@@ -275,9 +275,15 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             inletContainer.transfer(emptiedContainer);
             outletContainer.transfer(filledContainer);
         }
+        energyUsed = 0;
+        processWithCooling(this::processWork, () -> energyUsed);
+        setActive(energyUsed > 0);
+        return sendUpdate;
+    }
+
+    private void processWork() {
         var level = (ServerLevel) getLevel();
         var stats = MachineUpgrades.stats(this);
-        energyUsed = 0;
         boolean enabled = canFunction();
         var bulk = bulkWork ? selectBulk(level) : null;
         if (bulkWork && bulk == null) {
@@ -307,7 +313,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                     var price = LinkedProcessing.Price.of(this, stats, match.holder().value(), pair);
                     int rounds = price.duration() > 1 || lines.stream().anyMatch(line -> line.progress > 0) ? 1
                             : pair == null ? stats.processingOperations(this, match.holder().value().ticks()) : Math.max(1, pair.rounds(this, stats));
-                    ProcessingRounds.shared(rounds, () -> energyUsed, () -> advance(match, indexed, stats, price, pair != null));
+                    ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advance(match, indexed, stats, price, pair != null));
                 }
             } else if (bulkRecipes != null && enabled) {
                 bulk = selectBulk(level);
@@ -316,7 +322,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         if (bulk != null && enabled) {
             var batch = bulk;
             int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1 : stats.processingOperations(this, batch.rule().ticks());
-            ProcessingRounds.shared(rounds, () -> energyUsed, () -> advanceBulk(batch, stats));
+            ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advanceBulk(batch, stats));
         }
         firstLine = (firstLine + 1) % lineCount();
         if (lines.stream().noneMatch(line -> line.progress > 0)) {
@@ -324,8 +330,6 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             activeRecipe = null;
             signature = "";
         }
-        setActive(energyUsed > 0);
-        return sendUpdate;
     }
 
     private BulkBatch selectBulk(ServerLevel level) {
@@ -465,6 +469,8 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             }
             for (var line : lines) {
                 if (!recipe.input().test(line.input.recipeStack())) continue;
+                if (dev.mekenthalpy.item.CreatureCapsules.occupied(line.input.recipeStack())
+                      && !MachineUpgrades.processesCreatures(this, stats)) continue;
                 var pair = stats.cyclicalProcessing() && recipe.kind().hasExtraOutput() ? links.lookup(indexed, entry) : null;
                 var selected = pair == null ? entry : pair.order();
                 var output = selected.holder().value();
@@ -508,7 +514,9 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 int i = (firstLine + offset) % lineCount();
                 var line = lines.get(i);
                 boolean paid = (paidMask & (1 << i)) != 0;
-                if (paid != resume || !recipe.input().test(line.input.recipeStack())) {
+                if (paid != resume || !recipe.input().test(line.input.recipeStack())
+                      || dev.mekenthalpy.item.CreatureCapsules.occupied(line.input.recipeStack())
+                      && !MachineUpgrades.processesCreatures(this, stats)) {
                     continue;
                 }
                 if (paid) {

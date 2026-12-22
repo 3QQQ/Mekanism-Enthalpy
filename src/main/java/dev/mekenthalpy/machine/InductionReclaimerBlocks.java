@@ -10,7 +10,6 @@ import mekanism.common.block.attribute.AttributeSound;
 import mekanism.common.block.attribute.AttributeTier;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.block.attribute.AttributeUpgradeable;
-import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -24,7 +23,6 @@ import mekanism.common.registries.MekanismSounds;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 
 public final class InductionReclaimerBlocks {
@@ -44,7 +42,7 @@ public final class InductionReclaimerBlocks {
         boolean dryMilling = variant.dryMilling();
         Machine<InductionReclaimerTile> machine = new Machine<>(() -> variant.tile,
                 () -> dryMilling ? "description.mekenthalpy.pulverizer" : "description.mekenthalpy.induction_reclaimer");
-        machine.add(AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY),
+        machine.add(AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID),
                 new AttributeGui(() -> variant.tier == null ? MENU : FACTORY_MENU, null),
                 new AttributeSound(dryMilling ? MekanismSounds.CRUSHER : MekanismSounds.ENERGIZED_SMELTER),
                 new AttributeEnergy(() -> 60L, () -> 48_000L * variant.lines()),
@@ -110,11 +108,11 @@ public final class InductionReclaimerBlocks {
         }
     }
 
-    public static final class ReclaimerBlock extends BlockTile<InductionReclaimerTile, Machine<InductionReclaimerTile>> {
+    public static final class ReclaimerBlock extends FluidMachineBlock<InductionReclaimerTile> {
         private final Variant variant;
 
         private ReclaimerBlock(Machine<InductionReclaimerTile> machine, Variant variant) {
-            super(machine, properties -> properties.mapColor(MapColor.METAL));
+            super(machine);
             this.variant = variant;
         }
 

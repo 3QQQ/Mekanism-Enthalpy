@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/autonomous_activator",
+  "textures": {
+    "front": "mekenthalpy:block/machine/autonomous_activator_active"
+  }
+}

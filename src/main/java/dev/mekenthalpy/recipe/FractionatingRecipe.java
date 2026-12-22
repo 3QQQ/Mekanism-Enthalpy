@@ -26,7 +26,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public record FractionatingRecipe(SizedFluidIngredient feed, FluidStack light, FluidStack heavy, int ticks, int energyPerTick,
-                                  Optional<Residue> residue, int experienceHundredths)
+                                  Optional<Residue> residue, int experienceHundredths, int refluxAmount)
         implements Recipe<FractionatingRecipe.Input> {
     public static final int TANK_CAPACITY = 16_000;
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, Enthalpy.MOD_ID);
@@ -42,15 +42,28 @@ public record FractionatingRecipe(SizedFluidIngredient feed, FluidStack light, F
             Codec.intRange(1, 72_000).fieldOf("ticks").forGetter(FractionatingRecipe::ticks),
             Codec.intRange(1, 1_000_000_000).fieldOf("energy_per_tick").forGetter(FractionatingRecipe::energyPerTick),
             Residue.CODEC.optionalFieldOf("residue").forGetter(FractionatingRecipe::residue),
-            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(FractionatingRecipe::experienceHundredths)
+            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(FractionatingRecipe::experienceHundredths),
+            Codec.intRange(0, TANK_CAPACITY).optionalFieldOf("reflux_mb", 0).forGetter(FractionatingRecipe::refluxAmount)
     ).apply(builder, FractionatingRecipe::new));
     public static final MapCodec<FractionatingRecipe> CODEC = FIELDS.validate(FractionatingRecipe::validate);
     // Experience is awarded at commit, so enabling or adjusting it must not invalidate the saved sample.
     public static final Codec<FractionatingRecipe> PROCESSING_SIGNATURE =
             CODEC.codec().xmap(Function.identity(), recipe -> new FractionatingRecipe(recipe.feed, recipe.light, recipe.heavy,
-                    recipe.ticks, recipe.energyPerTick, recipe.residue, 0));
+                    recipe.ticks, recipe.energyPerTick, recipe.residue, 0, 0));
+
+    public FluidStack lightFraction(int extra) {
+        return extra == 0 ? light : light.copyWithAmount(light.getAmount() + extra);
+    }
+
+    public FluidStack heavyFraction(int extra) {
+        int left = Math.min(heavy.getAmount(), feed.amount() - light.getAmount() - extra);
+        return left <= 0 ? FluidStack.EMPTY : heavy.copyWithAmount(left);
+    }
 
     private static DataResult<FractionatingRecipe> validate(FractionatingRecipe recipe) {
+        if (recipe.refluxAmount > recipe.feed.amount() - recipe.light.getAmount()) {
+            return DataResult.error(() -> "Reflux cannot exceed the feed volume");
+        }
         if (recipe.feed.amount() > TANK_CAPACITY) {
             return DataResult.error(() -> "Fractionating feed exceeds a line's tank capacity");
         }

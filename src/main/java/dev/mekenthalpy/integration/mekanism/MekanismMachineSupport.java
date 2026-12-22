@@ -5,6 +5,7 @@ import dev.mekenthalpy.machine.BatchComposterTile;
 import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.CollectorTile;
 import dev.mekenthalpy.machine.CombustionDynamoTile;
+import dev.mekenthalpy.machine.ThermalMediatorTile;
 import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
 import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.FractionatorTile;
@@ -85,11 +86,11 @@ public final class MekanismMachineSupport {
         return tile instanceof FractionatorTile || tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
                 || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile || tile instanceof WetSieveTile
                 || tile instanceof ColdFormerTile || tile instanceof SolidProcessorTile || tile instanceof CombustionDynamoTile
-                || tile instanceof EnvironmentalGeneratorTile || tile instanceof HiveHopperTile
+                || tile instanceof ThermalMediatorTile || tile instanceof EnvironmentalGeneratorTile || tile instanceof HiveHopperTile
                 || tile instanceof AquaticEntanglerTile || tile instanceof BatchComposterTile || tile instanceof SoilInfuserTile
                 || tile instanceof CollectorTile
                 || tile instanceof PotionDiffuserTile || tile instanceof ExperienceCondenserTile
-                || tile instanceof WorkbenchTile
+                || tile instanceof WorkbenchTile || tile instanceof dev.mekenthalpy.machine.AutomationTile
                 || isNativeUpgradeHost(tile);
     }
 
@@ -142,7 +143,15 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean isNativeSawing(BlockEntity tile) {
-        return tile instanceof TileEntityPrecisionSawmill || tile instanceof TileEntitySawingFactory && isNativeFactory(tile);
+        return tile instanceof TileEntityPrecisionSawmill || tile instanceof TileEntitySawingFactory && isNativeFactory(tile)
+              || tile instanceof ForeignFactoryTiming && isExternalSawingId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock()));
+    }
+
+    public static boolean isExternalSawingId(net.minecraft.resources.ResourceLocation id) {
+        return id.getNamespace().equals("evolvedmekanism") && id.getPath().matches("(dense|overclocked|quantum|multiversal|creative)_sawing_factory")
+              || id.getNamespace().equals("mekanism_extras") && id.getPath().matches("(absolute|supreme|cosmic|infinite)_sawing_factory")
+              || id.getNamespace().equals("mekenergistics") && (id.getPath().equals("me_precision_sawmill")
+                  || id.getPath().matches("me_(basic|advanced|elite|ultimate|dense|overclocked|quantum|multiversal|creative|absolute|supreme|cosmic|infinite|absolute_overclocked|supreme_quantum|cosmic_dense|infinite_multiversal)_sawing_factory"));
     }
 
     public static boolean isNativeSmelting(BlockEntity tile) {

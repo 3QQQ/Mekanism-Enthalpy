@@ -33,6 +33,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class WorkbenchScreen extends GuiConfigurableTile<WorkbenchTile, MekanismTileContainer<WorkbenchTile>> {
     private final List<GuiSlot> sockets = new ArrayList<>();
     private MekanismButton refill;
+    private FluidTankGauge repairTank;
 
     public WorkbenchScreen(MekanismTileContainer<WorkbenchTile> menu, Inventory owner, Component title) {
         super(menu, owner, title);
@@ -53,7 +54,12 @@ public final class WorkbenchScreen extends GuiConfigurableTile<WorkbenchTile, Me
         super.addGuiElements();
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 164, 15));
-        if (!tile.tinker()) return;
+        if (!tile.tinker()) {
+            repairTank = new FluidTankGauge(tile::fluid, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 140, 18);
+            repairTank.visible = tile.service() == 1 || !tile.fluid().isEmpty();
+            addRenderableWidget(repairTank);
+            return;
+        }
         addRenderableWidget(new FluidTankGauge(tile::fluid, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 140, 18));
         addRenderableWidget(new GuiInnerScreen(this, 35, 16, 99, 52, this::summary)
                 .tooltip(() -> List.of(label("tool_hint"), label("shift_hint"), label("stage_hint"))));
@@ -155,6 +161,7 @@ public final class WorkbenchScreen extends GuiConfigurableTile<WorkbenchTile, Me
     @Override
     public void containerTick() {
         super.containerTick();
+        if (repairTank != null) repairTank.visible = tile.service() == 1 || !tile.fluid().isEmpty();
         updateSockets();
     }
 

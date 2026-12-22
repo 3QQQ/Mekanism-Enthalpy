@@ -123,6 +123,35 @@ public final class EnthalpyItems {
             ITEMS.register("vein_resonator_augment", () -> new VeinResonatorItem(false));
     public static final DeferredItem<VeinResonatorItem> REMOTE_VEIN_RESONATOR =
             ITEMS.register("remote_vein_resonator_augment", () -> new VeinResonatorItem(true));
+    private static DeferredItem<Item> elementalPart(String id) {
+        return ITEMS.register(id, () -> new Item(new Item.Properties()) {
+            @Override
+            public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                tooltip.add(Component.translatable("tooltip.mekenthalpy." + id).withStyle(ChatFormatting.GRAY));
+            }
+        });
+    }
+
+    public static final DeferredItem<Item> REDSTONE_MINERAL = ITEMS.registerSimpleItem("destabilized_redstone_mineral");
+    public static final DeferredItem<Item> GLOWSTONE_MINERAL = ITEMS.registerSimpleItem("energized_glowstone_mineral");
+    public static final DeferredItem<Item> ENDER_MINERAL = ITEMS.registerSimpleItem("resonant_ender_mineral");
+    public static final DeferredItem<Item> PYROTHEUM_DUST = ITEMS.registerSimpleItem("pyrotheum_dust");
+    public static final DeferredItem<Item> CRYOTHEUM_DUST = ITEMS.registerSimpleItem("cryotheum_dust");
+    public static final DeferredItem<Item> AEROTHEUM_DUST = ITEMS.registerSimpleItem("aerotheum_dust");
+    public static final DeferredItem<Item> PETROTHEUM_DUST = ITEMS.registerSimpleItem("petrotheum_dust");
+    public static final DeferredItem<Item> BOILER_AUGMENT = elementalPart("boiler_conversion_augment");
+    public static final DeferredItem<Item> TURBINE_AUGMENT = elementalPart("turbine_conversion_augment");
+    public static final DeferredItem<Item> RESIN_AUGMENT = elementalPart("resin_funnel_augment");
+    public static final DeferredItem<Item> REFLUX_AUGMENT = elementalPart("reflux_column_augment");
+    public static final DeferredItem<Item> RECONSTRUCTION_AUGMENT = elementalPart("reconstruction_augment");
+    public static final DeferredItem<Item> WIRELESS_CHARGING_AUGMENT = elementalPart("wireless_charging_augment");
+    public static final DeferredItem<Item> CREATURE_PROCESSING_AUGMENT = elementalPart("creature_processing_augment");
+    public static final DeferredItem<Item> COGENERATION_AUGMENT = elementalPart("cogeneration_augment");
+    public static final DeferredItem<Item> ELEMENTAL_CATALYZER_AUGMENT = elementalPart("elemental_catalyzer_augment");
+    public static final DeferredItem<Item> PYRO_CONCENTRATOR_AUGMENT = elementalPart("pyro_concentrator_augment");
+    public static final DeferredItem<Item> TECTONIC_INITIATOR_AUGMENT = elementalPart("tectonic_initiator_augment");
+    public static final DeferredItem<Item> ISENTROPIC_RESERVOIR_AUGMENT = elementalPart("isentropic_reservoir_augment");
+    public static final DeferredItem<Item> CLOSED_LOOP_COOLING_AUGMENT = elementalPart("closed_loop_cooling_augment");
     public static final DeferredItem<Item> REACTION_CHAMBER_AUGMENT = ITEMS.register("reaction_chamber_augment",
             () -> new Item(new Item.Properties()) {
                 @Override

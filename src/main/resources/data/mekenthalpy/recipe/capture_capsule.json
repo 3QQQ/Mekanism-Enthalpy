@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " G ",
+    "GTG",
+    " R "
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:slime_ball"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:capture_capsule",
+    "count": 4
+  }
+}

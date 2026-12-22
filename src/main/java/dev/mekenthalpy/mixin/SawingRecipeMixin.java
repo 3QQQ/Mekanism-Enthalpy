@@ -28,9 +28,10 @@ abstract class SawingRecipeMixin {
             SawmillRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<ItemStack> inputHandler,
             IOutputHandler<ChanceOutput> outputHandler,
             Operation<OneInputCachedRecipe<ItemStack, ChanceOutput, SawmillRecipe>> original) {
+        var tile = (TileEntityMekanism) (Object) this;
         if (recipe instanceof ReclaimingSawingRecipe reclaiming) {
-            return new RecoverySawingCache((TileEntityMekanism) (Object) this, reclaiming, recheckAllErrors, inputHandler, outputHandler);
+            return new RecoverySawingCache(tile, reclaiming, recheckAllErrors, inputHandler, outputHandler);
         }
-        return original.call(recipe, recheckAllErrors, inputHandler, outputHandler);
+        return original.call(recipe, recheckAllErrors, inputHandler, RecoverySawingCache.sawingOutput(tile, inputHandler, outputHandler));
     }
 }

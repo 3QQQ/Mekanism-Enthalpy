@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IPI",
+    "GTG",
+    "ICI"
+  ],
+  "key": {
+    "T": {
+      "item": "mekenthalpy:capture_capsule"
+    },
+    "I": {
+      "tag": "c:ingots/invar"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:creature_encapsulator",
+    "count": 1
+  }
+}

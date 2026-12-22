@@ -52,9 +52,16 @@ public final class EnthalpyCreativeTab {
                 order.put(tier.prefix() + "_" + family[1] + "_factory", order.size());
             }
         }
-        for (String id : List.of("combustion_dynamo", "lava_dynamo", "liquid_fuel_dynamo", "food_dynamo", "gem_dynamo",
+        for (String id : List.of("combustion_dynamo", "steam_dynamo", "lava_dynamo", "liquid_fuel_dynamo", "reactant_dynamo", "thermal_mediator", "food_dynamo", "gem_dynamo",
                 "coin_dynamo", "disenchantment_dynamo", "material_buffer", "dual_reservoir", "energy_limiter", "fluid_valve",
-                "fluid_servo", "fluid_turbo_servo", "charge_bench", "tinker_bench", "arboreal_extractor",
+                "fluid_servo", "fluid_turbo_servo", "item_duct", "fluid_duct", "energy_duct", "cryo_energy_duct", "redstone_relay", "glowstone_illuminator", "lumium_lamp",
+                "signalum_item_duct", "signalum_fluid_duct", "duct_distributor", "duct_servo",
+                "duct_turbo_servo", "duct_retriever", "duct_regulator", "duct_cap", "duct_cover",
+                "viaduct", "express_viaduct", "viaduct_station", "plate_link", "signal_plate", "impulse_plate",
+                "shift_plate", "charge_plate", "traction_plate", "teleport_plate", "charge_bench", "tinker_bench",
+                "autonomous_activator", "terrain_breaker", "creature_encapsulator", "capture_capsule",
+                "creature_processing_augment", "arcane_ensorcellator", "fluid_fabricator",
+                "flux_transfuser", "fluivac", "flux_chiller", "flux_igniter", "heatproof_sponge", "arboreal_extractor",
                 "aqueous_accumulator", "igneous_extruder", "hive_hopper", "aquatic_entangler", "batch_composter",
                 "phyto_soil_infuser", "vacuumulator", "nullifier", "decoctive_diffuser", "insightful_condenser",
                 "vein_prospector", "processing_packaged_core", "hardened_integral_component", "reinforced_integral_component", "resonant_integral_component",

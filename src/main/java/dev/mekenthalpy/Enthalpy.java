@@ -49,6 +49,8 @@ import dev.mekenthalpy.recipe.AdaptiveProcessingRule;
 import dev.mekenthalpy.recipe.BulkBrewingRecipe;
 import dev.mekenthalpy.recipe.ColdFormingRecipe;
 import dev.mekenthalpy.rail.RailTransport;
+import dev.mekenthalpy.machine.ThermalMediatorBlock;
+import dev.mekenthalpy.recipe.ElementalRecipe;
 import dev.mekenthalpy.recipe.DynamoFuelRecipe;
 import dev.mekenthalpy.recipe.DiffuserReagentRecipe;
 import dev.mekenthalpy.recipe.CompostContributionRecipe;
@@ -90,10 +92,14 @@ public final class Enthalpy {
     public Enthalpy(IEventBus modBus, ModContainer mod) {
         UpgradeServerConfig.register(modBus, mod);
         FieldToolServerConfig.register(mod);
+        dev.mekenthalpy.config.DuctServerConfig.register(mod);
         EnthalpyCrops.register(modBus);
         CultivationBlocks.register(modBus);
         CultivationEffects.register(modBus);
         EnthalpyItems.register(modBus);
+        dev.mekenthalpy.duct.Ducts.register(modBus);
+        dev.mekenthalpy.transit.Transit.register(modBus);
+        dev.mekenthalpy.transit.IndustrialLighting.register(modBus);
         if (ModList.get().isLoaded("ae2ltpp")) {
             dev.mekenthalpy.integration.ae2lt.PackagedProcessing.register(modBus);
         }
@@ -147,6 +153,9 @@ public final class Enthalpy {
         DiffuserReagentRecipe.register(modBus);
         AlchemyDeviceBlocks.register(modBus);
         WorkbenchBlocks.register(modBus);
+        dev.mekenthalpy.machine.AutomationBlocks.register(modBus);
+        dev.mekenthalpy.item.CreatureCapsules.register(modBus);
+        dev.mekenthalpy.recipe.ArcaneRecipe.register(modBus);
         RockMelterBlocks.register(modBus);
         WetSievingRecipe.register(modBus);
         WetSieveBlocks.register(modBus);
@@ -161,7 +170,9 @@ public final class Enthalpy {
         HigherFactories.register(modBus);
         DynamoFuelRecipe.register(modBus);
         FluidDynamoFuelRecipe.register(modBus);
+        ElementalRecipe.register(modBus);
         CombustionDynamoBlocks.register(modBus);
+        ThermalMediatorBlock.register(modBus);
         BufferBlocks.register(modBus);
         modBus.addListener(this::onCommonSetup);
     }

@@ -27,6 +27,52 @@ import org.jetbrains.annotations.Nullable;
 public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMachine implements MachineUpgrades.FluidCapacityHost {
     private static final String AUTO_SORT = "mekenthalpy_auto_sort";
     private boolean sorting;
+    private net.minecraft.core.BlockPos coolingSource;
+    private long lastOffer = Long.MIN_VALUE, lastChecked = Long.MIN_VALUE;
+    private int offeredChance, peakRounds, roundLimit = Integer.MAX_VALUE;
+
+    final void offerCooling(ThermalMediatorTile source) {
+        long now = getLevel().getGameTime();
+        if (now != lastOffer || source.chance() > offeredChance) {
+            coolingSource = source.getBlockPos().immutable();
+            offeredChance = source.chance();
+            lastOffer = now;
+        }
+    }
+
+    protected final void tryCooling(long load, java.util.function.BooleanSupplier work) {
+        if (coolingSource == null || !(getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        long now = level.getGameTime();
+        if (lastChecked == now) return;
+        lastChecked = now;
+        if (now - lastOffer > 1 || !level.isLoaded(coolingSource)
+                || !(level.getBlockEntity(coolingSource) instanceof ThermalMediatorTile source)) {
+            coolingSource = null;
+            return;
+        }
+        source.accelerate(load, work);
+    }
+
+    // The second pass runs only paid processing. It shares the existing server cap
+    // with the first pass and never ticks inventory transfer, ejection or upgrades.
+    protected final void processWithCooling(Runnable work, java.util.function.LongSupplier paid) {
+        peakRounds = 0;
+        work.run();
+        if (coolingSource == null || paid.getAsLong() == 0) return;
+        roundLimit = dev.mekenthalpy.config.UpgradeServerConfig.limits().maxProcessingOperationsPerTick() - peakRounds;
+        try {
+            if (roundLimit > 0) tryCooling(paid.getAsLong(), () -> {
+                long before = paid.getAsLong();
+                work.run();
+                return paid.getAsLong() > before;
+            });
+        } finally {
+            roundLimit = Integer.MAX_VALUE;
+        }
+    }
+
+    final int roundLimit() { return roundLimit; }
+    final void recordRounds(int paid) { peakRounds = Math.max(peakRounds, paid); }
 
     protected EnthalpyConfigurableTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);

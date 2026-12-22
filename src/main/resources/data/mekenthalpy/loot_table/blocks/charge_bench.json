@@ -19,6 +19,7 @@
               "include": [
                 "minecraft:custom_name",
                 "mekanism:items",
+                "mekanism:fluids",
                 "mekanism:energy",
                 "mekanism:ejector",
                 "mekanism:owner",

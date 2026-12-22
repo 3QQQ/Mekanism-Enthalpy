@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " S ",
+    "TPT",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:anvil"
+    },
+    "C": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "S": {
+      "tag": "c:plates/signalum"
+    },
+    "T": {
+      "item": "mekanism:basic_fluid_tank"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:reconstruction_augment",
+    "count": 1
+  }
+}

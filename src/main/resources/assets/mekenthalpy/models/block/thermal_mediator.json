@@ -1,0 +1,6 @@
+{
+  "parent": "mekenthalpy:block/fractionator_body",
+  "textures": {
+    "front": "mekenthalpy:block/machine/thermal_mediator"
+  }
+}

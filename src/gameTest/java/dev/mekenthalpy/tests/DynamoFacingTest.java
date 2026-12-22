@@ -94,7 +94,8 @@ public final class DynamoFacingTest {
         var level = test.getLevel();
         if (tile.usesFluid()) {
             var port = level.getCapability(Capabilities.FluidHandler.BLOCK, tile.getBlockPos(), side);
-            var sample = tile.variant() == Variant.LAVA ? new FluidStack(Fluids.LAVA, 1_000) : EnthalpyFluids.TREE_OIL.asStack(1_000);
+            var sample = tile.isReactant() ? new FluidStack(Fluids.WATER, 1_000)
+                    : tile.variant() == Variant.LAVA ? new FluidStack(Fluids.LAVA, 1_000) : EnthalpyFluids.TREE_OIL.asStack(1_000);
             return port != null && port.fill(sample, FluidAction.SIMULATE) == sample.getAmount();
         }
         var port = level.getCapability(Capabilities.ItemHandler.BLOCK, tile.getBlockPos(), side);

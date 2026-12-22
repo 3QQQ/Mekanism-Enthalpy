@@ -62,7 +62,8 @@ public final class WorkbenchBlocks {
 
         private BenchBlock createBlock() {
             var type = new Machine<>(() -> tile, () -> "description.mekenthalpy." + id);
-            type.add(AttributeSideConfig.create(TransmissionType.ENERGY, secondary), new AttributeGui(() -> MENU, null),
+            type.add(this == CHARGER ? AttributeSideConfig.create(TransmissionType.ENERGY, TransmissionType.ITEM, TransmissionType.FLUID)
+                  : AttributeSideConfig.create(TransmissionType.ENERGY, secondary), new AttributeGui(() -> MENU, null),
                     new AttributeEnergy(() -> this == CHARGER ? 400L : 200L, () -> capacity));
             return new BenchBlock(type, this);
         }

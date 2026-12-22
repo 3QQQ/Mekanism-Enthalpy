@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " S ",
+    "GTG",
+    " S "
+  ],
+  "key": {
+    "T": {
+      "item": "mekenthalpy:capture_capsule"
+    },
+    "G": {
+      "tag": "c:gears/iron"
+    },
+    "S": {
+      "tag": "c:plates/signalum"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:creature_processing_augment",
+    "count": 1
+  }
+}

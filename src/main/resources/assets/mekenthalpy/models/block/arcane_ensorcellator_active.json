@@ -1,0 +1,18 @@
+{
+  "parent": "mekenthalpy:block/fractionator_body",
+  "loader": "neoforge:composite",
+  "textures": {
+    "front": "mekenthalpy:block/machine/arcane_ensorcellator_active"
+  },
+  "children": {
+    "chamber": {
+      "parent": "mekenthalpy:block/fractionator_body",
+      "textures": {
+        "front": "mekenthalpy:block/machine/arcane_ensorcellator_active"
+      }
+    },
+    "fluid_input": {
+      "parent": "mekenthalpy:block/machine/rear_fluid_port"
+    }
+  }
+}
