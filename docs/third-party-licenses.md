@@ -435,3 +435,11 @@ Mekanism 团队的 10.7.19.85 与 10.7.20.86 核心模组按独立依赖加载�
 ## 0.2.0-rc.15 蒸汽能源炉面板
 
 参考 Mekanism 团队 10.7.20.86 的气液转换机对储槽和转换方向的表达。面板布局、模式映射和中英文提示由焓能学编写。储槽、方向箭头和横向电量条直接调用已安装 Mekanism 的界面组件，水滴沿用焓能学已有绘制方式。[上游面板](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/src/main/java/mekanism/client/gui/machine/GuiRotaryCondensentrator.java) · [Mekanism 许可证](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/LICENSE)
+
+## 附属 Mixin 的加载条件
+
+按运行环境中 FML Loader 4.0.45 的 `LoadingModList` 和 Fabric 分发的 Sponge Mixin 0.16.4+mixin.0.8.7 的 `MixinInfo.readDeclaredTargets` 核对调用顺序。焓能学独立实现选择条件，运行时使用加载器提供的资源查询和 Mixin 插件接口。回归测试用 ASM 读取焓能学自身的注解。[架构决策 ADR-230](architecture-decisions.md#adr-230在-mixin-解析附属目标类之前逐个判断)
+
+## Custom Machines 1.0.0 转化机
+
+核对 TGMM 的 Custom Machines 1.0.0 实际 JAR、两种转化机的构造器及 Mekanism 10.7.19.85、10.7.20.86 的弹出接口。Custom Machines 构件的元数据标注 All Rights Reserved。本项目独立编写调用适配与回归测试，第三方机器及资源由玩家另行安装。验证使用焓能学的 KubeJS 测试配方。[上游机器实现](https://github.com/TGMM/mekanism-custom-machines/blob/3646c7d08cf7c7852dc87403428f493c8a7ef9fb/src/main/java/com/kaliumstudios/mekanismcustommachines/impl/tile/GenericFluidToFluidTile.java) · [MEK 弹出接口变更](https://github.com/mekanism/Mekanism/pull/8655)

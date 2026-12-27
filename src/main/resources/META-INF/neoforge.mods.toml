@@ -16,6 +16,9 @@ An independent, unofficial Mekanism expansion inspired by the Thermal Series.
 config = "mekenthalpy.mixins.json"
 
 [[mixins]]
+config = "mekenthalpy.optional.mixins.json"
+
+[[mixins]]
 config = "mekenthalpy.eco_omni.mixins.json"
 requiredMods = ["neoecoae", "ae2omnicells"]
 

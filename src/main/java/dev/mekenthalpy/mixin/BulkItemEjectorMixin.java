@@ -2,6 +2,7 @@ package dev.mekenthalpy.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.mekenthalpy.integration.mekanism.CustomMachineHost;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.EnumMap;
@@ -54,7 +55,8 @@ abstract class BulkItemEjectorMixin {
             target = "Lmekanism/common/tile/component/config/ConfigInfo;getSlotInfo(Lmekanism/common/tile/component/config/DataType;)Lmekanism/common/tile/component/config/slot/ISlotInfo;"))
     private ISlotInfo mekenthalpy$productTanksOnly(ConfigInfo config, DataType type, Operation<ISlotInfo> original) {
         var view = original.call(config, type);
-        if (type == DataType.INPUT_OUTPUT && tile instanceof EnthalpyConfigurableTile && view instanceof FluidSlotInfo
+        if (type == DataType.INPUT_OUTPUT && view instanceof FluidSlotInfo
+                && (tile instanceof EnthalpyConfigurableTile || tile instanceof CustomMachineHost)
                 && config.getSlotInfo(DataType.OUTPUT) instanceof FluidSlotInfo output) {
             return output;
         }

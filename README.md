@@ -4,7 +4,7 @@ Mekanism: Enthalpy is an independent, unofficial Mekanism expansion and compatib
 
 | Minecraft | Loader | Download | Requirements |
 | --- | --- | --- | --- |
-| 1.21.1 | NeoForge | [0.1.5](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.5) | Java 21, Mekanism 10.7.19.85 or 10.7.20.86 |
+| 1.21.1 | NeoForge | [0.1.6](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.6) | Java 21, Mekanism 10.7.19.85 or 10.7.20.86 |
 | 1.20.1 | Forge | [1.4.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.4.0) | Java 17, Mekanism. Install Thermal Expansion with its dependencies for the integration. |
 
 **NeoForge 1.21.1** adds Thermal-style machines, factories, integral components and augments powered by Mekanism. All 13 factory families can [upgrade beyond Ultimate](docs/higher-factories.md) with Mekanism Extras or Evolved Mekanism. Use the [Vein Prospector](docs/virtual-mining.md) to find ores, then bind a Remote Vein Resonator from the map to mine across dimensions. When official Thermal support becomes available, overlapping features will prioritize integration while preserving existing worlds and original content.
@@ -19,7 +19,7 @@ Mekanism: Enthalpy is an independent, unofficial Mekanism expansion and compatib
 
 | Minecraft | 加载器 | 下载 | 运行要求 |
 | --- | --- | --- | --- |
-| 1.21.1 | NeoForge | [0.1.5](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.5) | Java 21，Mekanism 10.7.19.85 或 10.7.20.86 |
+| 1.21.1 | NeoForge | [0.1.6](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/v0.1.6) | Java 21，Mekanism 10.7.19.85 或 10.7.20.86 |
 | 1.20.1 | Forge | [1.4.0](https://github.com/3QQQ/Mekanism-Enthalpy/releases/tag/forge-1.20.1-v1.4.0) | Java 17、Mekanism。启用热力联动需安装 Thermal Expansion 及其前置。 |
 
 **NeoForge 1.21.1** 基于 MEK 提供热力风格的机器、工厂、整合组件和增幅。13 类工厂都能[从终极继续升档](docs/higher-factories.md)，配合 Mekanism Extras 最高 17 线，配合 Evolved Mekanism 最高 19 线。用矿脉探测仪搜索矿物、设置路标，还能在地图上绑定远程谐振器，交给数字型采矿机跨维开采。官方热力支持这个版本后，优先为重合功能提供联动，并保留原创玩法与已有存档。
